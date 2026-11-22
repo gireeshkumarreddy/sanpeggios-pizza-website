@@ -1057,7 +1057,7 @@
     const fit = () => window.FILM && FILM.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2));
     try {
       // ordering comes first: if the drawings are not here quickly (slow data), skip straight to the app
-      await Promise.race([(async () => { await loadScript('js/film.js?v=24'); await FILM.init(cv, 'assets/', { ext: '.webp', logo: 'img/app/logo-900.webp' }); })(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 1400))]);
+      await Promise.race([(async () => { await loadScript('js/film.js?v=25'); await FILM.init(cv, 'assets/', { ext: '.webp', logo: 'img/app/logo-900.webp' }); })(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 1400))]);
     } catch (e) { if (!done) { done = true; seen(); fade(); } return; }
     if (done) return;
     fit(); addEventListener('resize', fit); wrap.classList.add('playing');

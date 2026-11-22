@@ -119,8 +119,11 @@
     choose(id, name) { Crew.react(LINES[id] || `${name}? ${pick(GOOD)}`); },
     added(id, name) { Crew.react(`${pick(ADDED)}${name ? ` ${name} is in your bag.` : ''}`); },
     deal(id) { Crew.react(LINES[id === 'breadsticks' ? 'breadsticks_deal' : id] || pick(GOOD)); },
-    cheer(text) {
-      if (!ready) return; const a = anchor();
+    cheer(text, tries = 0) {
+      if (!ready) return;
+      // the three of them need room: wait until any open sheet is closed
+      if (document.body.classList.contains('sheet-open')) { if (tries < 8) setTimeout(() => Crew.cheer(text, tries + 1), 1500); return; }
+      const a = anchor();
       ['L', 'M', 'R'].forEach((c, i) => { place(c, a); setTimeout(() => show(c, 'pop', c === 'M' ? text : '', 3000), i * 140); });
       busy = Date.now();
     },
