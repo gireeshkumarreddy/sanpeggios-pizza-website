@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sanpeggio's Pizza | Happiness is Handmade</title>
+<meta name="description" content="Hand-tossed dough, patient sauces and honest toppings. Neighborhood pizza, handcrafted for 25 years.">
+<meta name="theme-color" content="#E30613">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400;900&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="assets/img/pizza.webp" media="(min-width: 760px)">
+<link rel="preload" as="image" href="assets/img/pizza-m.webp" media="(max-width: 759px)">
+<link rel="stylesheet" href="css/site.css?v=13">
+</head>
+<body class="booting">
+
+<div id="intro" aria-hidden="true">
+  <canvas id="intro-canvas"></canvas>
+  <button id="intro-skip" type="button">Skip intro</button>
+</div>
+
+<!-- @header -->
+<header class="bar" id="bar">
+  <a class="brand" href="index.html" aria-label="Sanpeggio's Pizza, home"><img src="assets/img/logo.png" alt="Sanpeggio's Pizza" width="1610" height="993"></a>
+  <nav class="links" aria-label="Main"><a href="our-story.html">Our story</a><a href="menu.html">Menu</a><a href="catering.html">Catering</a><a href="offers.html">Offers</a><a href="franchise.html">Franchise</a></nav>
+  <div class="bar-cta">
+    <a class="pill pill-cream" href="https://order.sanpeggiopizza.com/" rel="noopener">Order now</a>
+    <button class="pill pill-line menu-btn" type="button" aria-expanded="false" aria-controls="sheet"><span>Menu</span><i></i></button>
+  </div>
+</header>
+<div class="sheet" id="sheet" hidden>
+  <nav aria-label="Mobile"><a href="our-story.html">Our story</a><a href="menu.html">Menu</a><a href="catering.html">Catering</a><a href="offers.html">Offers</a><a href="franchise.html">Franchise</a><a href="https://order.sanpeggiopizza.com/" rel="noopener">Order now</a></nav>
+  <p class="sheet-more"><a href="locations.html">Locations</a><a href="gift-cards.html">Gift cards</a><a href="contact-us.html">Contact us</a><a href="join-team.html">Join team</a><a href="loyalty.html">Loyalty</a></p>
+</div>
+<!-- /@header -->
+
+<main>
+  <!-- hero: a pinned scene driven by scroll -->
+  <section class="hero" id="top" aria-label="Sanpeggio's Pizza">
+    <div class="stage" id="stage">
+      <h1 class="sr">Sanpeggio's Pizza. Happiness is handmade.</h1>
+      <div class="rows" aria-hidden="true">
+        <div class="row fill"></div><div class="row line"></div><div class="row fill"></div><div class="row line"></div><div class="row fill"></div>
+      </div>
+      <div class="hero-pizza" id="pizza"><picture><source media="(max-width: 759px)" srcset="assets/img/pizza-m.webp"><img src="assets/img/pizza.webp" alt="" width="1300" height="1301" decoding="async"></picture></div>
+      <div class="shout" id="shout" aria-hidden="true"><div class="sh-l"><span>Happiness</span><span>is</span></div><div class="sh-r"><span>Hand</span><span>made</span></div></div>
+      <div class="tops tops-back" id="tops-back" aria-hidden="true"></div>
+
+      <div class="panel" id="story">
+        <div class="panel-top"><span>Our story</span><i></i><span class="hint">Scroll</span></div>
+        <div class="panel-copy" id="panel-copy">
+          <p class="kicker">Our story</p>
+          <h2>25 years of handcrafting happiness.</h2>
+          <p>For 25 years, we have been hand-tossing dough, simmering sauces, and choosing honest ingredients to bring warm, neighborhood pizza to your table.</p>
+          <a class="pill pill-red" href="#make">See how we make it <b></b></a>
+        </div>
+      </div>
+
+      <div class="lady" id="lady"><picture><source media="(max-width: 759px)" srcset="assets/img/lady-m.webp?v=13"><img src="assets/img/lady.webp?v=13" alt="A woman in red sunglasses and a black shirt holding out an oversized pepperoni pizza" data-pizza="0.4945,0.7790,0.4427,0.1581,0.7" decoding="async"></picture></div>
+      <div class="tops tops-front" id="tops-front" aria-hidden="true"></div>
+
+      <div class="hero-copy" id="hero-copy">
+        <p class="kicker">25 years of handcrafting happiness</p>
+        <div class="pills"><a class="pill pill-cream" href="#make">Explore how it's made</a><a class="pill pill-line" href="#order">Order now</a></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker" aria-hidden="true"><div class="ticker-in"></div></div>
+
+  <section class="make" id="make">
+    <div class="wrap">
+      <header class="sec-head rv">
+        <p class="kicker">How we make it</p>
+        <h2>Built by hand, <em>every single pie.</em></h2>
+      </header>
+      <div class="r-segs rv" id="r-segs" role="tablist" aria-label="Steps">
+        <button type="button" role="tab" class="r-seg" aria-label="Step 1, dough"><i></i></button>
+        <button type="button" role="tab" class="r-seg" aria-label="Step 2, sauce"><i></i></button>
+        <button type="button" role="tab" class="r-seg" aria-label="Step 3, cheese and toppings"><i></i></button>
+        <button type="button" role="tab" class="r-seg" aria-label="Step 4, built your way"><i></i></button>
+      </div>
+      <div class="reel rv" id="reel" tabindex="0" aria-label="How we make it: four short videos that play one after another. Left and right arrows change step, space pauses.">
+        <article class="r-panel on">
+          <video muted playsinline preload="none" poster="assets/video/01-dough.webp?v=13" data-d="assets/video/01-dough.mp4?v=13" data-m="assets/video/01-dough-m.mp4?v=13" aria-label="A pizza maker tossing dough high into the air"></video>
+          <div class="r-cap r-cap-h"><b>01</b><h3>Hand-tossed dough, daily.</h3><p>Stretched by hand and thrown high, every morning.</p></div>
+          <div class="r-cap r-cap-v" aria-hidden="true"><b>01</b><span>Dough</span></div>
+        </article>
+        <article class="r-panel">
+          <video muted playsinline preload="none" poster="assets/video/02-sauce.webp?v=13" data-d="assets/video/02-sauce.mp4?v=13" data-m="assets/video/02-sauce-m.mp4?v=13" aria-label="Tomato sauce spread over the pizza base with a ladle"></video>
+          <div class="r-cap r-cap-h"><b>02</b><h3>Sauces stirred with patience.</h3><p>Spread in slow spirals, right to the edge.</p></div>
+          <div class="r-cap r-cap-v" aria-hidden="true"><b>02</b><span>Sauce</span></div>
+        </article>
+        <article class="r-panel">
+          <video muted playsinline preload="none" poster="assets/video/03-cheese.webp?v=13" data-d="assets/video/03-cheese.mp4?v=13" data-m="assets/video/03-cheese-m.mp4?v=13" aria-label="Mozzarella and toppings falling onto the sauced base"></video>
+          <div class="r-cap r-cap-h"><b>03</b><h3>Real ingredients. Real taste.</h3><p>A shower of mozzarella, then the toppings.</p></div>
+          <div class="r-cap r-cap-v" aria-hidden="true"><b>03</b><span>Cheese</span></div>
+        </article>
+        <article class="r-panel">
+          <video muted playsinline preload="none" poster="assets/video/04-pull.webp?v=13" data-d="assets/video/04-pull.mp4?v=13" data-m="assets/video/04-pull-m.mp4?v=13" aria-label="A slice lifted from a baked pizza with a long cheese pull"></video>
+          <div class="r-cap r-cap-h"><b>04</b><h3>Built your way.</h3><p>Out of the oven, the way you ordered it.</p></div>
+          <div class="r-cap r-cap-v" aria-hidden="true"><b>04</b><span>Your way</span></div>
+        </article>
+        <div class="r-flash" aria-hidden="true"></div>
+      </div>
+      <div class="r-foot rv">
+        <p class="r-hint"><span class="r-hint-d">Drag across a video to scrub, hold it for slow motion.</span><span class="r-hint-m">Swipe across a video to scrub, hold it for slow motion.</span></p>
+        <p class="pills"><button type="button" class="pill pill-ink" id="r-play" aria-pressed="false">Pause</button><a class="pill pill-red" href="#build">Customize your pie <b></b></a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="build" id="build">
+    <div class="wrap build-grid">
+      <div class="b-stage rv">
+        <div class="b-pizza" id="b-pizza"><img src="assets/img/cheese-pie.webp?v=13" alt="A plain cheese pizza seen from above" loading="lazy" width="1100" height="1100"><div class="b-layer" id="b-layer" aria-hidden="true"></div></div>
+      </div>
+      <div class="b-copy rv">
+        <p class="kicker">Built your way</p>
+        <h2>Build your <em>own pie.</em></h2>
+        <p>Pick your toppings and watch them land. Every pizza is made to order on a hand-tossed, New York-style crust.</p>
+        <div class="chips" id="chips" role="group" aria-label="Toppings">
+          <button type="button" class="chip" data-kind="pepperoni" aria-pressed="false">Pepperoni</button>
+          <button type="button" class="chip" data-kind="mushrooms" aria-pressed="false">Mushrooms</button>
+          <button type="button" class="chip" data-kind="olives" aria-pressed="false">Black olives</button>
+          <button type="button" class="chip" data-kind="peppers" aria-pressed="false">Green peppers</button>
+          <button type="button" class="chip" data-kind="tomatoes" aria-pressed="false">Tomatoes</button>
+          <button type="button" class="chip" data-kind="hot" aria-pressed="false">Hot peppers</button>
+          <button type="button" class="chip" data-kind="cheese" aria-pressed="false">Extra cheese</button>
+        </div>
+        <p class="b-sum" id="b-sum" aria-live="polite">Cheese pizza. Add a topping.</p>
+        <p class="pills"><a class="pill pill-cream" href="https://order.sanpeggiopizza.com/" rel="noopener">Order this pie <b></b></a><button type="button" class="pill pill-line" id="b-reset">Start over</button></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="why" id="why">
+    <div class="roller" id="roller" aria-hidden="true"><img src="assets/img/pizza-m.webp" alt="" loading="lazy" width="760" height="761"></div>
+    <div class="wrap why-grid">
+      <div class="why-copy rv">
+        <p class="kicker">Why Sanpeggio's</p>
+        <h2>Made like it's going to <em>our own family dinner.</em></h2>
+        <p>We start with what matters: fresh dough, thoughtful sauces, and toppings chosen for flavour and honest quality. Every pizza is made to order, and every order is prepared like it were going to our own family dinner. That care shows up in the crust, in the cheese pull, and in the smiles that come with every delivery.</p>
+        <a class="pill pill-cream" href="#favorites">See the favorites <b></b></a>
+      </div>
+      <div class="why-art">
+        <figure class="card photo rv" data-tilt><img class="rise" src="assets/img/toss-shirt.webp" alt="A Sanpeggio's pizza maker tossing dough high in the kitchen" loading="lazy" width="1100" height="1375"></figure>
+        <div class="card stat rv" data-tilt><strong>25</strong><span>years of hand-tossed, neighborhood pizza</span></div>
+        <figure class="card photo wide rv" data-tilt><img class="rise" src="assets/img/store.webp" alt="A Sanpeggio's Pizza restaurant front" loading="lazy" width="1600" height="1160"></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="favs" id="favorites">
+    <div class="wrap">
+      <header class="sec-head rv">
+        <p class="kicker">Neighborhood favorites</p>
+        <h2>Can’t decide? <em>Try a favorite.</em></h2>
+      </header>
+      <ul class="fav-list" id="fav-list">
+        <li class="rv"><a href="https://www.sanpeggiopizza.com/menu" rel="noopener" data-pizza="mr-meaty"><b>01</b><h3>Mr. Meaty</h3><p>Pepperoni, ham, bacon, beef and sausage.</p><img class="fav-thumb" src="assets/img/favs/mr-meaty.webp?v=13" alt="" loading="lazy" width="600" height="600"><i></i></a></li>
+        <li class="rv"><a href="https://www.sanpeggiopizza.com/menu" rel="noopener" data-pizza="supreme"><b>02</b><h3>Supreme</h3><p>Pepperoni, beef and sausage, mushrooms, green peppers and onion.</p><img class="fav-thumb" src="assets/img/favs/supreme.webp?v=13" alt="" loading="lazy" width="600" height="600"><i></i></a></li>
+        <li class="rv"><a href="https://www.sanpeggiopizza.com/menu" rel="noopener" data-pizza="veggie"><b>03</b><h3>Very Veggie</h3><p>Mushroom, onions, green peppers, black olives and tomatoes.</p><img class="fav-thumb" src="assets/img/favs/veggie.webp?v=13" alt="" loading="lazy" width="600" height="600"><i></i></a></li>
+        <li class="rv"><a href="https://www.sanpeggiopizza.com/menu" rel="noopener" data-pizza="tikka"><b>04</b><h3>Chicken Tikka Masala</h3><p>Signature tikka masala sauce, tikka masala chicken, red onions, jalapeños and arugula.</p><img class="fav-thumb" src="assets/img/favs/tikka.webp?v=13" alt="" loading="lazy" width="600" height="600"><i></i></a></li>
+        <li class="rv"><a href="https://www.sanpeggiopizza.com/menu" rel="noopener" data-pizza="hawaiian"><b>05</b><h3>Hawaiian Punch</h3><p>A melted medley of cheeses and sauce, topped with ham and pineapple.</p><img class="fav-thumb" src="assets/img/favs/hawaiian.webp?v=13" alt="" loading="lazy" width="600" height="600"><i></i></a></li>
+        <li class="rv"><a href="https://www.sanpeggiopizza.com/menu" rel="noopener" data-pizza="meatballs"><b>06</b><h3>Chef’s Meatballs</h3><p>Our pizza chef Dan’s favorite, with meatballs, spinach, mushrooms and red onions.</p><img class="fav-thumb" src="assets/img/favs/meatballs.webp?v=13" alt="" loading="lazy" width="600" height="600"><i></i></a></li>
+      </ul>
+      <p class="center rv"><a class="pill pill-red" href="https://www.sanpeggiopizza.com/menu" rel="noopener">See the full menu <b></b></a></p>
+    </div>
+    <div class="fav-disc" id="fav-disc" aria-hidden="true"><div class="fd-spin"><img class="fd-a" alt=""><img class="fd-b" alt=""></div><span class="fd-name"></span></div>
+  </section>
+
+  <section class="loved" id="loved">
+    <div class="wrap loved-grid">
+      <header class="sec-head rv">
+        <p class="kicker">Reviews</p>
+        <h2>Loved across <em>the neighborhood.</em></h2>
+      </header>
+      <figure class="card quote rv" data-tilt>
+        <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+        <blockquote>The pizza was the best I’d ever had. The sauce was smooth, and they were very generous with the toppings. It was prepared fast and the staff were pleasant and helpful. Overall I think this is the best pizza experience I’ve had in years, and will definitely be coming back.</blockquote>
+        <figcaption>Gail Sanchez</figcaption>
+      </figure>
+      <figure class="card photo rv" data-tilt><img class="rise" src="assets/img/pie-red.webp" alt="A slice being lifted from a pepperoni pizza" loading="lazy" width="1600" height="900"></figure>
+    </div>
+  </section>
+
+  <!-- @closing -->
+  <section class="order" id="order">
+    <div class="wrap order-in">
+      <h2 class="rv">Happiness is <em>handmade.</em></h2>
+      <p class="rv">Delivery, takeout and catering, made to order.</p>
+      <p class="pills rv"><a class="pill pill-red" href="https://order.sanpeggiopizza.com/" rel="noopener">Order now <b></b></a><a class="pill pill-ink" href="https://www.instagram.com/sanpeggiospizza" rel="noopener">@sanpeggiospizza</a></p>
+      <p class="toy-hint rv">Psst, the toppings below are yours to toss around</p>
+    </div>
+    <footer class="foot wrap">
+      <a class="foot-logo" href="index.html" aria-label="Home"><img src="assets/img/logo.png" alt="" width="1610" height="993" loading="lazy"></a>
+      <nav aria-label="Footer"><a href="our-story.html">Our story</a><a href="menu.html">Menu</a><a href="catering.html">Catering</a><a href="offers.html">Offers</a><a href="franchise.html">Franchise</a></nav>
+      <ul class="foot-more"><li><a href="locations.html">Locations</a></li><li><a href="gift-cards.html">Gift cards</a></li><li><a href="contact-us.html">Contact us</a></li><li><a href="join-team.html">Join team</a></li><li><a href="loyalty.html">Loyalty</a></li><li><a href="https://www.instagram.com/sanpeggiospizza" rel="noopener">@sanpeggiospizza</a></li></ul>
+      <p>© 2026 by Sanpeggio's Pizza. Concept redesign for review; photography from sanpeggiopizza.com.</p>
+    </footer>
+  </section>
+  <!-- /@closing -->
+</main>
+
+<script src="js/film.js?v=13"></script>
+<script src="js/site.js?v=13"></script>
+<script src="js/reel.js?v=13"></script>
+<script src="js/play.js?v=13"></script>
+</body>
+</html>
