@@ -178,8 +178,8 @@
   }
   function renderRail() {
     const rail = $('#rail'); if (!rail) return;
-    rail.innerHTML = `<p class="k">Menu</p>${D.cats.map(c => `<a class="cat" href="#menu/${c.k}" data-cat="${c.k}"><img src="${img(c.img)}" alt="" loading="lazy">${c.n}</a>`).join('')}
-      <a class="cat" href="#deals"><img src="${img('pepperoni')}" alt="" loading="lazy">Deals</a>
+    rail.innerHTML = `<p class="k">Menu</p>${D.cats.map(c => `<a class="cat" href="#menu/${c.k}" data-cat="${c.k}"><img src="${img(c.img)}" alt="" loading="lazy" fetchpriority="low" decoding="async">${c.n}</a>`).join('')}
+      <a class="cat" href="#deals"><img src="${img('pepperoni')}" alt="" loading="lazy" fetchpriority="low" decoding="async">Deals</a>
       <div class="rail-foot"><a href="catering.html">Catering</a> · <a href="gift-cards.html">Gift cards</a> · <a href="locations.html">Locations</a><br><a href="our-story.html">Our story</a> · <a href="franchise.html">Franchise</a> · <a href="join-team.html">Careers</a> · <a href="contact-us.html">Contact</a></div>`;
   }
   function renderPane() {
@@ -468,7 +468,7 @@
       const pre = new Set(it.kind === 'pizza' ? it.tops : []);
       h = `<h2>Toppings</h2><div class="seg" role="radiogroup" aria-label="Where the next topping goes" style="--n:3;--at:${['left', 'whole', 'right'].indexOf(B.place)};margin-bottom:8px">${['left', 'whole', 'right'].map(w => `<button type="button" role="radio" aria-checked="${B.place === w}" data-act="b-half" data-w="${w}">${w === 'whole' ? 'Whole' : w[0].toUpperCase() + w.slice(1) + ' half'}</button>`).join('')}</div>
         <p>Tap a side of the pizza, or choose above. Tap a topping again for <b style="color:var(--ink)">extra</b>, a third time to take it off. ${money(D.byo.top[c.size])} each on a ${D.sizes[c.size].in}.</p>
-        <div class="tiles">${D.tops.filter(t => t.byo || pre.has(t.k)).map(t => { const v = c.tops[t.k]; return `<button type="button" class="tile${v ? ' on' : ''}${pre.has(t.k) ? ' preset' : ''}" data-act="b-top" data-k="${t.k}" aria-pressed="${!!v}" aria-label="${esc(t.n)}${v ? `, on the ${v.w === 'whole' ? 'whole pizza' : v.w + ' half'}${v.x > 1 ? ', extra' : ''}` : ''}">${v ? `<span class="where">${v.w.toUpperCase()}${v.x > 1 ? ' ×2' : ''}</span>` : ''}<img src="${topImg(t.k)}" alt="" loading="lazy">${esc(t.n)}<small>${pre.has(t.k) ? 'On this pizza' : '+' + money(D.byo.top[c.size])}</small></button>`; }).join('')}</div>`;
+        <div class="tiles">${D.tops.filter(t => t.byo || pre.has(t.k)).map(t => { const v = c.tops[t.k]; return `<button type="button" class="tile${v ? ' on' : ''}${pre.has(t.k) ? ' preset' : ''}" data-act="b-top" data-k="${t.k}" aria-pressed="${!!v}" aria-label="${esc(t.n)}${v ? `, on the ${v.w === 'whole' ? 'whole pizza' : v.w + ' half'}${v.x > 1 ? ', extra' : ''}` : ''}">${v ? `<span class="where">${v.w.toUpperCase()}${v.x > 1 ? ' ×2' : ''}</span>` : ''}<img src="${topImg(t.k)}" alt="" loading="lazy" fetchpriority="low" decoding="async">${esc(t.n)}<small>${pre.has(t.k) ? 'On this pizza' : '+' + money(D.byo.top[c.size])}</small></button>`; }).join('')}</div>`;
     }
     P.innerHTML = h;
     const price = unit(l) * B.qty, last = B.step === 4;
@@ -510,17 +510,17 @@
   addEventListener('scroll', heroState, { passive: true });
 
   function card(it, i) {
-    if (it.id === 'byo') return `<article class="item wide fx" data-id="byo"><button class="item-hit" type="button" data-act="build" aria-label="Build your own pizza"></button><div class="ph"><img src="${img('cheese')}" alt="" loading="lazy" width="360" height="360"></div><div class="grow"><h3>Build your own</h3><p class="meta">4 sizes · 3 crusts · 18 toppings · half-and-half</p><div class="pr"><span class="price">from ${money(D.byo.base[0])}</span><button class="plus go" type="button" data-act="build" aria-label="Open the pizza builder">${ic('right')}</button></div></div></article>`;
+    if (it.id === 'byo') return `<article class="item wide fx" data-id="byo"><button class="item-hit" type="button" data-act="build" aria-label="Build your own pizza"></button><div class="ph"><img src="${img('cheese')}" alt="" loading="lazy" fetchpriority="low" decoding="async" width="360" height="360"></div><div class="grow"><h3>Build your own</h3><p class="meta">4 sizes · 3 crusts · 18 toppings · half-and-half</p><div class="pr"><span class="price">from ${money(D.byo.base[0])}</span><button class="plus go" type="button" data-act="build" aria-label="Open the pizza builder">${ic('right')}</button></div></div></article>`;
     return `<article class="item fx${it.small ? ' small' : ''}" style="--d:${(i % 3) * 60}ms" data-id="${it.id}">
       <button class="item-hit" type="button" data-act="item" data-id="${it.id}" aria-label="${esc(it.n)}: see sizes and options"></button>
       ${it.tag ? `<span class="badge">${esc(it.tag)}</span>` : ''}
-      <div class="ph">${it.img ? `<img src="${img(it.img)}" alt="${esc(it.n)}" loading="lazy" width="360" height="360">` : `<span class="mark" aria-hidden="true">${it.mark}</span>`}</div>
+      <div class="ph">${it.img ? `<img src="${img(it.img)}" alt="${esc(it.n)}" loading="lazy" fetchpriority="low" decoding="async" width="360" height="360">` : `<span class="mark" aria-hidden="true">${it.mark}</span>`}</div>
       <h3>${esc(it.n)}</h3><p class="meta">${esc(metaTxt(it))}</p>
       <div class="pr"><span class="price">${fromPrice(it)}</span><button class="plus" type="button" data-act="quick" data-id="${it.id}" aria-label="Add ${esc(it.kind === 'simple' ? it.n : 'a large ' + it.n)} to your bag">${ic('plus')}</button></div></article>`;
   }
   function dealTicket(d, i, big) {
     const act = d.id === 'free' ? 'Switch' : 'Add deal';
-    return `<div class="deal ${d.tone}${big ? '' : ' fx'}" style="--d:${i * 70}ms${big ? ';width:auto' : ''}"><span class="tag">${esc(d.id === 'bogo' ? 'Code ' + d.code : d.id === 'free' ? 'Delivery' : 'Online only · ' + d.small)}</span><span class="big">${esc(d.big)}${d.id !== 'double' ? ` <small>${esc(d.small)}</small>` : ''}</span><p>${esc(d.line)}</p>${d.img ? `<img src="${img(d.img)}" alt="" loading="lazy">` : ''}<button class="chip add" type="button" data-act="deal" data-id="${d.id}">${act}</button>${d.parts ? `<button class="sr" type="button" data-act="deal-open" data-id="${d.id}">Customize ${esc(d.title)}</button>` : ''}</div>`;
+    return `<div class="deal ${d.tone}${big ? '' : ' fx'}" style="--d:${i * 70}ms${big ? ';width:auto' : ''}"><span class="tag">${esc(d.id === 'bogo' ? 'Code ' + d.code : d.id === 'free' ? 'Delivery' : 'Online only · ' + d.small)}</span><span class="big">${esc(d.big)}${d.id !== 'double' ? ` <small>${esc(d.small)}</small>` : ''}</span><p>${esc(d.line)}</p>${d.img ? `<img src="${img(d.img)}" alt="" loading="lazy" fetchpriority="low" decoding="async">` : ''}<button class="chip add" type="button" data-act="deal" data-id="${d.id}">${act}</button>${d.parts ? `<button class="sr" type="button" data-act="deal-open" data-id="${d.id}">Customize ${esc(d.title)}</button>` : ''}</div>`;
   }
   function ptsBar() {
     if (!S.profile) return '';
@@ -551,13 +551,13 @@
     rest.innerHTML = `${greet ? `<div class="welcome fx"><h1 class="disp">${S.profile ? 'Welcome back, ' + esc(S.profile.name.split(' ')[0]) : 'Welcome back'}</h1>${ptsBar()}</div>${usualHTML()}${S.favs.length ? `<div class="sec-h" style="padding-top:18px"><h2 style="font-size:24px">Your favorites</h2><small>One tap</small></div><div class="favs">${S.favs.map(favCard).join('')}</div>` : ''}` : ''}
       <div class="sec-h"><h2>Online deals</h2><a class="link" href="#deals">See all</a></div>
       <div class="strip">${D.deals.map((d, i) => dealTicket(d, i)).join('')}</div>
-      <nav class="cats" id="cats" aria-label="Menu categories">${D.cats.map((c, i) => `<a class="cat${i ? '' : ' on'}" href="#menu/${c.k}" data-cat="${c.k}"><img src="${img(c.img)}" alt="" loading="lazy">${esc(c.n)}</a>`).join('')}</nav>
+      <nav class="cats" id="cats" aria-label="Menu categories">${D.cats.map((c, i) => `<a class="cat${i ? '' : ' on'}" href="#menu/${c.k}" data-cat="${c.k}"><img src="${img(c.img)}" alt="" loading="lazy" fetchpriority="low" decoding="async">${esc(c.n)}</a>`).join('')}</nav>
       ${secs}
       <section class="brand fx" aria-label="More from Sanpeggio’s"><p class="k" style="margin-bottom:10px">Handmade is happiness</p><div class="brand-grid">
-        <a class="bcard c1" href="catering.html"><img src="${img('wings')}" alt="" loading="lazy"><b>Catering</b><small>Feed 5 to 50+</small></a>
-        <a class="bcard c2" href="our-story.html"><img src="${img('superduper')}" alt="" loading="lazy"><b>Our story</b><small>Since 2000, in Chelsea</small></a>
-        <a class="bcard c3" href="inside.html"><img src="${img('pepperoni')}" alt="" loading="lazy"><b>Inside the kitchen</b><small>How every pie is made</small></a>
-        <a class="bcard c4" href="franchise.html"><img src="${img('cheese')}" alt="" loading="lazy"><b>Franchise</b><small>Open a Sanpeggio’s</small></a></div></section>
+        <a class="bcard c1" href="catering.html"><img src="${img('wings')}" alt="" loading="lazy" fetchpriority="low" decoding="async"><b>Catering</b><small>Feed 5 to 50+</small></a>
+        <a class="bcard c2" href="our-story.html"><img src="${img('superduper')}" alt="" loading="lazy" fetchpriority="low" decoding="async"><b>Our story</b><small>Since 2000, in Chelsea</small></a>
+        <a class="bcard c3" href="inside.html"><img src="${img('pepperoni')}" alt="" loading="lazy" fetchpriority="low" decoding="async"><b>Inside the kitchen</b><small>How every pie is made</small></a>
+        <a class="bcard c4" href="franchise.html"><img src="${img('cheese')}" alt="" loading="lazy" fetchpriority="low" decoding="async"><b>Franchise</b><small>Open a Sanpeggio’s</small></a></div></section>
       <footer class="foot"><nav aria-label="Footer"><a href="locations.html">Locations</a><a href="gift-cards.html">Gift cards</a><a href="loyalty.html">Rewards</a><a href="join-team.html">Careers</a><a href="contact-us.html">Contact</a><a href="menu.html">Full menu</a></nav><p>© 2026 Sanpeggio’s Pizza · Preview build: orders are not sent to a store and no card is charged.</p></footer>`;
     view.append(rest); fillBars();
     // categories follow the scroll
@@ -602,7 +602,7 @@
       <div class="lines">${S.cart.map(l => `<div class="line" data-uid="${l.uid}">${lineMark(l) ? `<span class="mark">${lineMark(l)}</span>` : `<img src="${lsrc(l)}" alt="">`}<div class="grow"><b>${esc(lineTitle(l))}</b><span class="ds">${esc(lineDesc(l))}</span><span class="acts">${l.free ? '' : `<button class="link" type="button" data-act="edit" data-uid="${l.uid}">Edit</button>`}<button class="link" type="button" data-act="remove" data-uid="${l.uid}" style="color:var(--mute)">Remove</button></span></div><div class="r"><span class="price money" style="font-size:19px">${l.free ? 'Free' : money(unit(l) * l.qty)}</span>${l.free ? '' : `<span class="mini-q"><button type="button" data-act="qty" data-uid="${l.uid}" data-d="-1" aria-label="One less ${esc(lineTitle(l))}">${ic(l.qty > 1 ? 'minus' : 'trash')}</button><b>${l.qty}</b><button type="button" data-act="qty" data-uid="${l.uid}" data-d="1" aria-label="One more ${esc(lineTitle(l))}">${ic('plus')}</button></span>`}</div></div>`).join('')}</div>
       ${freeBar}
       ${canRedeem ? `<button class="reward-row" type="button" data-act="redeem">${ic('star')}<span class="grow">Use ${R.reward} points: a free small cheese bread</span><span class="link">Add</span></button>` : ''}
-      ${sugg.length ? `<p class="k" style="margin-top:4px">Goes great with · tap + to add</p><div class="addons">${sugg.map(id => { const it = ITEM[id]; return `<div class="addon"><img src="${img(it.img)}" alt="" loading="lazy"><b>${esc(it.n)}</b><small>${fromPrice(it).replace('from ', '')}</small><button class="plus" type="button" data-act="quick" data-id="${id}" aria-label="Add ${esc(it.n)}">${ic('plus')}</button></div>`; }).join('')}</div>` : ''}
+      ${sugg.length ? `<p class="k" style="margin-top:4px">Goes great with · tap + to add</p><div class="addons">${sugg.map(id => { const it = ITEM[id]; return `<div class="addon"><img src="${img(it.img)}" alt="" loading="lazy" fetchpriority="low" decoding="async"><b>${esc(it.n)}</b><small>${fromPrice(it).replace('from ', '')}</small><button class="plus" type="button" data-act="quick" data-id="${id}" aria-label="Add ${esc(it.n)}">${ic('plus')}</button></div>`; }).join('')}</div>` : ''}
       <div class="code"><input id="code" placeholder="Deal or promo code" aria-label="Deal or promo code" value="${esc(S.code)}" autocapitalize="characters"><button class="btn dark sm" type="button" data-act="code">${S.code ? 'Change' : 'Apply'}</button></div>
       ${S.code ? (t.disc ? `<p class="code-ok">${ic('check')}${esc(S.code)}: ${esc(t.dn)}</p>` : `<p class="code-bad">${esc(S.code)} is on, but needs a second qualifying item: ${esc(D.codes[S.code].n)}.</p>`) : ''}
       <div><div class="sum"><span>Subtotal</span><span class="money">${money(t.sub)}</span></div>${t.disc ? `<div class="sum g"><span>Deal</span><span class="money">−${money(t.disc)}</span></div>` : ''}${S.mode === 'delivery' ? `<div class="sum"><span>Delivery</span><span class="money">${t.fee ? money(t.fee) : 'Free'}</span></div>` : ''}<div class="sum"><span>Estimated tax</span><span class="money">${money(t.tax)}</span></div><div class="sum t"><span>Total</span><span class="money">${money(t.total)}</span></div></div>
@@ -773,7 +773,7 @@
     view.innerHTML = `<div class="vw"><div class="page-h"><a class="hbtn" href="#menu" aria-label="Back">${ic('left')}</a><h1 class="disp">Search</h1></div><div class="srch"><input id="q" type="search" placeholder="Pizza, wings, salad…" aria-label="Search the menu" autocomplete="off"></div><div class="pad" id="q-res" style="margin-top:8px"></div></div>`;
     const q = $('#q'), res = $('#q-res');
     const draw = () => { const v = q.value.trim().toLowerCase(); const its = D.items.filter(i => !v || (i.n + ' ' + i.d + ' ' + i.sec).toLowerCase().includes(v)).slice(0, 30);
-      res.innerHTML = its.map(i => `<div class="res"><button type="button" class="row grow" data-act="item" data-id="${i.id}" style="text-align:left">${i.img ? `<img src="${img(i.img)}" alt="" loading="lazy">` : `<span class="mark">${i.mark}</span>`}<span class="grow"><b>${esc(i.n)}</b><small>${esc(i.sec)} · ${fromPrice(i)}</small></span></button>${i.id === 'byo' ? '' : `<button class="plus" type="button" data-act="quick" data-id="${i.id}" aria-label="Add ${esc(i.n)}">${ic('plus')}</button>`}</div>`).join('') || '<p class="note">Nothing matches. Try “wings” or “alfredo”.</p>'; };
+      res.innerHTML = its.map(i => `<div class="res"><button type="button" class="row grow" data-act="item" data-id="${i.id}" style="text-align:left">${i.img ? `<img src="${img(i.img)}" alt="" loading="lazy" fetchpriority="low" decoding="async">` : `<span class="mark">${i.mark}</span>`}<span class="grow"><b>${esc(i.n)}</b><small>${esc(i.sec)} · ${fromPrice(i)}</small></span></button>${i.id === 'byo' ? '' : `<button class="plus" type="button" data-act="quick" data-id="${i.id}" aria-label="Add ${esc(i.n)}">${ic('plus')}</button>`}</div>`).join('') || '<p class="note">Nothing matches. Try “wings” or “alfredo”.</p>'; };
     q.addEventListener('input', draw); draw(); setTimeout(() => q.focus(), 80);
   }
   function openAccount() {

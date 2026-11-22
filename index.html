@@ -27,8 +27,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400;900&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="assets/img/app/superduper-l.webp" imagesrcset="assets/img/app/superduper.webp 360w, assets/img/app/superduper-l.webp 720w" imagesizes="300px">
-<link rel="stylesheet" href="css/app.css?v=19">
+<link rel="preload" as="image" href="assets/img/app/hero.webp" media="(max-width: 1023px)" fetchpriority="high">
+<link rel="stylesheet" href="css/app.css?v=20">
 <script>try { var s = JSON.parse(localStorage.getItem('sp-app') || '{}'); if (s.store) document.documentElement.classList.add('has-store'); } catch (e) {}</script>
 </head>
 <body class="app">
@@ -48,7 +48,7 @@
   <main id="view" tabindex="-1">
     <section class="hero" id="hero">
       <div class="hero-rows" aria-hidden="true"><div>Handmade handmade</div><div class="o">is happiness is</div><div>Handmade handmade</div><div class="o">is happiness is</div></div>
-      <img class="hero-pz" src="assets/img/app/superduper-l.webp" srcset="assets/img/app/superduper.webp 360w, assets/img/app/superduper-l.webp 720w" sizes="300px" alt="" width="720" height="720" fetchpriority="high">
+      <picture><source media="(min-width: 1024px)" srcset="assets/img/app/superduper-l.webp"><img class="hero-pz" src="assets/img/app/hero.webp" alt="" width="520" height="520" fetchpriority="high"></picture>
       <div class="hero-in">
         <h1 class="disp">Hot pizza,<br><em>your way.</em></h1>
         <p class="hero-sub">Hand-tossed in Birmingham since 2000. Order ahead, skip the wait.</p>
@@ -115,7 +115,7 @@
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
 </svg>
 
-<script src="js/app-data.js?v=19" defer></script>
-<script src="js/app.js?v=19" defer></script>
+<script src="js/app-data.js?v=20" defer></script>
+<script src="js/app.js?v=20" defer></script>
 </body>
 </html>
