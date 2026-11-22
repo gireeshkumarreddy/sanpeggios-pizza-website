@@ -384,3 +384,13 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
   .ticker-in, .panel-top .hint { animation: none; }
   body.hero-in .hero-pizza picture, body.hero-in .rows, body.hero-in .hero-copy { animation-duration: .01s; animation-delay: 0s; }
 }
+
+/* ------------------------------------------------------------------ sitewide fades (js/fade.js) */
+html.fx body { animation: pageIn .7s ease; }
+html.fx.leaving body { opacity: .01; transition: opacity .32s ease; }
+html.fx .fd { opacity: .01; }
+html.fx .fdin { animation: fdIn .8s ease var(--fdd, 0ms) backwards; }
+html.fx .fdup { animation: fdUp .85s var(--ease) var(--fdd, 0ms) backwards; }
+@keyframes pageIn { from { opacity: .01; } }
+@keyframes fdIn { from { opacity: .01; } }
+@keyframes fdUp { from { opacity: .01; translate: 0 18px; } }
