@@ -879,13 +879,68 @@
     e.preventDefault(); const s = $('#c-' + a.getAttribute('href').split('/')[1]); s && s.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
   });
 
+  // ------------------------------------------------------------------ logo animation: the 10 s brand film, played in about 2.3 s on the first visit
+  // real seconds -> seconds on the film's timeline (monotone cubic, like the website intro)
+  const WARP = [[0, .10], [.28, 1.10], [.50, 2.00], [.78, 3.10], [1.04, 4.10], [1.32, 5.20], [1.62, 6.30], [1.80, 7.00], [2.08, 8.00], [2.30, 8.50]];
+  function pchip(P) {
+    const n = P.length, xs = P.map(p => p[0]), ys = P.map(p => p[1]), h = [], d = [], m = new Array(n);
+    for (let i = 0; i < n - 1; i++) { h[i] = xs[i + 1] - xs[i]; d[i] = (ys[i + 1] - ys[i]) / h[i]; }
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) { if (d[i - 1] * d[i] <= 0) m[i] = 0; else { const w1 = 2 * h[i] + h[i - 1], w2 = h[i] + 2 * h[i - 1]; m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]); } }
+    return x => { if (x <= xs[0]) return ys[0]; if (x >= xs[n - 1]) return ys[n - 1]; let i = 0; while (x > xs[i + 1]) i++; const t = (x - xs[i]) / h[i], t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h[i] * m[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h[i] * m[i + 1]; };
+  }
+  const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.append(s); });
+  async function runIntro() {
+    const wrap = $('#intro'), cv = $('#intro-canvas'), html = document.documentElement;
+    if (!wrap || html.classList.contains('no-intro')) { wrap && wrap.remove(); return; }
+    let done = false;
+    const seen = () => { try { sessionStorage.setItem('sp:app-intro', '1'); } catch (e) { /* private mode */ } };
+    const fade = () => { wrap.style.transition = 'opacity .3s'; wrap.style.opacity = 0; setTimeout(() => { wrap.remove(); html.classList.add('no-intro'); }, 320); };
+    const skip = $('#intro-skip'); skip.tabIndex = 0;
+    skip.addEventListener('click', () => { if (done) return; done = true; seen(); fade(); });
+    const fit = () => window.FILM && FILM.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2));
+    try {
+      // ordering comes first: if the drawings are not here quickly (slow data), skip straight to the app
+      await Promise.race([(async () => { await loadScript('js/film.js?v=21'); await FILM.init(cv, 'assets/', { ext: '.webp', logo: 'img/app/logo-900.webp' }); })(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 1400))]);
+    } catch (e) { if (!done) { done = true; seen(); fade(); } return; }
+    if (done) return;
+    fit(); addEventListener('resize', fit); wrap.classList.add('playing');
+    const warp = pchip(WARP), END = WARP[WARP.length - 1][0];
+    if (/[?&]intro=seek/.test(location.search)) { window.__intro = t => { fit(); FILM.draw(warp(t)); }; FILM.draw(warp(0)); return; }
+    const t0 = performance.now();
+    const loop = now => { if (done) return; const t = (now - t0) / 1000; FILM.draw(warp(Math.min(t, END))); if (t >= END) { done = true; seen(); removeEventListener('resize', fit); handOver(wrap, cv); return; } requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+  // the finished logo flies into the app header while its red oval floods the screen and opens onto the order screen
+  function handOver(wrap, cv) {
+    FILM.draw(8.5);
+    const r = FILM.logoRect(), d = r.ovalR * 2 * .98, html = document.documentElement;
+    const logo = new Image(); logo.src = 'assets/img/app/logo-900.webp'; logo.className = 'intro-logo'; logo.alt = '';
+    Object.assign(logo.style, { width: r.w + 'px', height: r.h + 'px', transform: `translate(${r.x}px, ${r.y}px)` });
+    const flood = document.createElement('div'); flood.className = 'intro-flood';
+    flood.style.cssText = `left:${r.ovalX - d / 2}px;top:${r.ovalY - d / 2}px;width:${d}px;height:${d}px`;
+    document.body.append(flood, logo);
+    const far = Math.hypot(Math.max(r.ovalX, innerWidth - r.ovalX), Math.max(r.ovalY, innerHeight - r.ovalY));
+    const go = () => {
+      // the header shows the logo cropped to its artwork (289,69 to 1321,924 of the 1610 x 993 file)
+      const tg = $('.ah-logo img').getBoundingClientRect(), s = tg.width / (1032 / 1610 * r.w);
+      cv.style.opacity = 0; const sk = $('#intro-skip'); sk && sk.remove();
+      flood.style.transition = 'transform .6s cubic-bezier(.6, 0, .2, 1)'; flood.style.transform = `scale(${far / (d / 2) * 1.08})`;
+      logo.style.transition = 'transform .7s cubic-bezier(.6, 0, .2, 1) .04s';
+      logo.style.transform = `translate(${tg.left - 289 / 1610 * r.w * s}px, ${tg.top - 69 / 993 * r.h * s}px) scale(${s})`;
+      setTimeout(() => { wrap.remove(); html.classList.add('no-intro'); flood.style.transition = 'opacity .4s'; flood.style.opacity = 0; heroState(); }, 480);
+      setTimeout(() => { logo.remove(); flood.remove(); }, 900);
+    };
+    logo.decode ? logo.decode().then(go, go) : go();
+  }
+
   // ------------------------------------------------------------------ boot
   const qs = new URLSearchParams(location.search);
   if (qs.get('store') && STORE[qs.get('store')]) { S.store = qs.get('store'); S.mode = qs.get('mode') === 'delivery' ? 'delivery' : 'pickup'; persist(); history.replaceState(null, '', location.pathname + (location.hash || '')); }
   renderRail();
   addEventListener('resize', (() => { let w = isWide(); return () => { if (isWide() !== w) { w = isWide(); refresh(); } }; })());
-  refresh(); route();
+  refresh(); route(); runIntro();
   // if the phone already allows location, quietly suggest the nearest store on the first screen
   if (!S.store && navigator.permissions && navigator.geolocation) navigator.permissions.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted') locate(); }).catch(() => {});
-  window.__app = { get state() { return S; }, totals, unit, go, route };
+  window.__app = { get state() { return S; }, totals, unit, go, route, ready: true };
 })();

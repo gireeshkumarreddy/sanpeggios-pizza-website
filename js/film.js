@@ -69,12 +69,12 @@ function cloudSVG(seed) {
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 800 500"><defs><filter id="k" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="${seed}"/><feDisplacementMap in="SourceGraphic" scale="8" xChannelSelector="R" yChannelSelector="G"/></filter></defs><g filter="url(#k)">${g}</g></svg>`;
 }
-async function init(canvas, base = 'assets/') {
+async function init(canvas, base = 'assets/', o = {}) {
   cv = canvas; ctx = cv.getContext('2d');
   SP = await (await fetch(base + 'sprites/sprites.json')).json();
-  const names = Object.keys(SP).filter(k => !k.startsWith('_'));
-  await Promise.all(names.map(async n => { IMG[n] = await load(`${base}sprites/${n}.png`); }));
-  IMG.logo = await load(base + 'img/logo.png');
+  const names = Object.keys(SP).filter(k => !k.startsWith('_')), ext = o.ext || '.png';
+  await Promise.all(names.map(async n => { IMG[n] = await load(`${base}sprites/${n}${ext}`); }));
+  IMG.logo = await load(base + (o.logo || 'img/logo.png'));
   IMG.pizza = await load(svgURL(pizzaSVG()));
   IMG.cloud = await Promise.all([3, 5, 8].map(s => load(svgURL(cloudSVG(s)))));
 }

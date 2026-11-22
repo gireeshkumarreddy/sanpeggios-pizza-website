@@ -21,6 +21,18 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .money { font-variant-numeric: tabular-nums; }
 
+/* ------------------------------------------------------------ logo animation (first visit) */
+#intro { position: fixed; inset: 0; z-index: 200; background: var(--paper); }
+html.no-intro #intro { display: none; }
+#intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .25s; }
+#intro.playing canvas { opacity: 1; }
+.intro-mark { position: absolute; left: 50%; top: 50%; width: 120px; height: auto; translate: -50% -50%; animation: markIn .6s var(--spring) both; }
+#intro.playing .intro-mark { opacity: 0; transition: opacity .2s; }
+@keyframes markIn { from { scale: .6; opacity: 0; } }
+#intro-skip { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(26px, calc(env(safe-area-inset-bottom) + 12px)); height: 40px; padding: 0 18px; border-radius: 999px; background: rgba(255, 248, 234, .85); box-shadow: inset 0 0 0 1.5px rgba(77, 32, 28, .35); font: 800 13px/1 Nunito, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.intro-flood { position: fixed; z-index: 201; border-radius: 50%; background: var(--red); pointer-events: none; will-change: transform; }
+.intro-logo { position: fixed; z-index: 202; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; will-change: transform; max-width: none; }
+
 /* ------------------------------------------------------------ header */
 .ah { position: sticky; top: 0; z-index: 60; height: var(--hdr); display: flex; align-items: center; gap: 10px; padding: 0 var(--gut); padding-top: env(safe-area-inset-top, 0px); background: rgba(255, 248, 234, .92); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); box-shadow: 0 1px 0 var(--line); transition: background .3s, box-shadow .3s, color .3s; }
 .ah-logo img { height: 46px; width: auto; transition: transform .3s var(--spring); }
