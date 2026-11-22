@@ -26,25 +26,26 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400;900&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=18">
-<link rel="stylesheet" href="css/pages.css?v=18">
-<link rel="stylesheet" href="css/menu.css?v=18">
-<script src="js/fade.js?v=18"></script>
+<link rel="stylesheet" href="css/site.css?v=19">
+<link rel="stylesheet" href="css/pages.css?v=19">
+<link rel="stylesheet" href="css/appbar.css?v=19">
+<link rel="stylesheet" href="css/menu.css?v=19">
+<script src="js/fade.js?v=19"></script>
 </head>
 <body class="page logo-landed page-menu">
 
 <!-- @header -->
 <header class="bar" id="bar">
   <a class="brand" href="index.html" aria-label="Sanpeggio's Pizza, home"><img src="assets/img/logo.png" alt="Sanpeggio's Pizza" width="1610" height="993"></a>
-  <nav class="links" aria-label="Main"><a href="our-story.html">Our story</a><a href="menu.html" aria-current="page">Menu</a><a href="catering.html">Catering</a><a href="offers.html">Offers</a><a href="franchise.html">Franchise</a></nav>
+  <nav class="links" aria-label="Main"><a href="index.html#menu">Menu</a><a href="index.html#deals">Deals</a><a href="catering.html">Catering</a><a href="our-story.html">Our story</a><a href="franchise.html">Franchise</a></nav>
   <div class="bar-cta">
-    <a class="pill pill-cream" href="https://order.sanpeggiopizza.com/" rel="noopener">Order now</a>
+    <a class="pill pill-cream" href="index.html" rel="noopener">Order now</a>
     <button class="pill pill-line menu-btn" type="button" aria-expanded="false" aria-controls="sheet"><span>Menu</span><i></i></button>
   </div>
 </header>
 <div class="sheet" id="sheet" hidden>
-  <nav aria-label="Mobile"><a href="our-story.html">Our story</a><a href="menu.html" aria-current="page">Menu</a><a href="catering.html">Catering</a><a href="offers.html">Offers</a><a href="franchise.html">Franchise</a><a href="https://order.sanpeggiopizza.com/" rel="noopener">Order now</a></nav>
-  <p class="sheet-more"><a href="build.html">Build your own</a><a href="locations.html">Locations</a><a href="gift-cards.html">Gift cards</a><a href="contact-us.html">Contact us</a><a href="join-team.html">Join team</a><a href="loyalty.html">Loyalty</a></p>
+  <nav aria-label="Mobile"><a href="index.html#menu">Menu</a><a href="index.html#deals">Deals</a><a href="catering.html">Catering</a><a href="our-story.html">Our story</a><a href="franchise.html">Franchise</a><a href="index.html" rel="noopener">Order now</a></nav>
+  <p class="sheet-more"><a href="index.html#build">Build your own</a><a href="locations.html">Locations</a><a href="gift-cards.html">Gift cards</a><a href="menu.html" aria-current=page>Full menu</a><a href="offers.html">Spin for a deal</a><a href="inside.html">Inside the kitchen</a><a href="contact-us.html">Contact us</a><a href="join-team.html">Join team</a><a href="loyalty.html">Loyalty</a></p>
 </div>
 <!-- /@header -->
 
@@ -79,14 +80,14 @@
 
   <section class="teaser tz-paper" id="build-teaser">
     <div class="wrap">
-      <a class="tz" href="build.html" aria-label="Build your own pizza. Open the builder">
+      <a class="tz" href="index.html#build" aria-label="Build your own pizza. Open the builder">
         <div class="tz-copy">
           <p class="kicker">Make it yours</p>
           <h2>Build <em>your own.</em></h2>
           <p>4 sizes, 3 crusts, 18 toppings. Watch every topping land, then order it.</p>
           <span class="pill pill-cream">Open the builder <b></b></span>
         </div>
-        <div class="tz-pie" aria-hidden="true"><div class="tz-spin"><img src="assets/img/cheese-pie.webp?v=18" alt="" loading="lazy" width="1100" height="1106"><div class="tz-layer"></div></div></div>
+        <div class="tz-pie" aria-hidden="true"><div class="tz-spin"><img src="assets/img/cheese-pie.webp?v=19" alt="" loading="lazy" width="1100" height="1106"><div class="tz-layer"></div></div></div>
         <div class="tz-steps" aria-hidden="true">
           <span class="tz-step"><i>1</i>Size<b>14”</b></span>
           <span class="tz-step"><i>2</i>Crust<b>NY</b></span>
@@ -229,7 +230,7 @@
     <div class="pk-bar">
       <button type="button" class="pk-open" aria-expanded="false" aria-controls="pk-list"><span class="pk-thumbs" aria-hidden="true"></span><span class="pk-count">0 items</span></button>
       <strong class="pk-total">$0.00</strong>
-      <a class="pill pill-red" href="https://order.sanpeggiopizza.com/" rel="noopener">Order online <b></b></a>
+      <a class="pill pill-red" href="index.html" rel="noopener">Order online <b></b></a>
     </div>
   </aside>
   <script type="application/json" id="menu-data">{"wheel": [{"ring": "Build", "kick": "Build your own", "title": "Build your own", "desc": "Your size, your crust and up to 18 toppings on hand-tossed New York-style dough.", "price": "from $8.49", "img": "assets/img/cheese-pie.webp", "href": "build.html", "cta": "Open the builder"}, {"ring": "Specialty", "kick": "Specialty", "title": "Super-Duper Supreme", "desc": "Pepperoni, mushrooms, green peppers, onions, beef, sausage, black olives, bacon, ham & pineapple.", "price": "$21.99 · 14” Large", "img": "assets/img/menu/superduper.webp", "href": "#m-pies", "cta": "See every pizza"}, {"ring": "Gourmet", "kick": "Gourmet", "title": "BBQ Chicken", "desc": "Barbecue sauce, cheese medley & chicken.", "price": "$20.99 · 14” Large", "img": "assets/img/menu/bbq.webp", "href": "#m-pies", "cta": "See every pizza"}, {"ring": "Pastas", "kick": "Pastas", "title": "Spaghetti", "desc": "Classic Italian, served with fresh-from-the-oven buttery garlic bread.", "price": "$10.99", "img": "assets/img/menu/pasta.webp", "href": "#m-pastas", "cta": "See the pastas"}, {"ring": "Calzones", "kick": "Calzones", "title": "Super Supreme Calzone", "desc": "Folded pizza crust stuffed with cheese and toppings, served with homemade sauce dip.", "price": "$11.99", "img": "assets/img/menu/calzone.webp", "href": "#m-calzones", "cta": "See the calzones"}, {"ring": "Salads", "kick": "Salads", "title": "Greek Salad", "desc": "Crisp greens topped with fresh veggies, plus house-made dressing.", "price": "S $6.99 · L $8.99", "img": "assets/img/menu/salad.webp", "href": "#m-salads", "cta": "See the salads"}, {"ring": "Subs", "kick": "Subs", "title": "Italian Sub", "desc": "Fresh bread topped with meats, cheese and veggies.", "price": "$10.99", "img": "assets/img/menu/sub.webp", "href": "#m-subs", "cta": "See the subs"}, {"ring": "Wings", "kick": "Wings", "title": "Traditional Wings", "desc": "Mild or hot? Either way, get enough to share. Served with Ranch.", "price": "6 pcs $9.99 · 12 pcs $19.99", "img": "assets/img/menu/wings.webp", "href": "#m-wings", "cta": "See the wings"}, {"ring": "Breads", "kick": "Breads", "title": "Cheese Bread", "desc": "Baked fresh in our ovens.", "price": "S $8.99 · L $12.99", "img": "assets/img/menu/breads.webp", "href": "#m-breads", "cta": "See the breads"}, {"ring": "Desserts", "kick": "Desserts", "title": "8” Chocolate Chip Cookie", "desc": "Delectable sweet treats.", "price": "$10.99", "img": "assets/img/menu/desserts.webp", "href": "#m-desserts", "cta": "See the desserts"}, {"ring": "Drinks", "kick": "Drinks", "title": "Fountain Drinks", "desc": "Ice-cold favorites. Fountain drinks at select locations.", "price": "16 oz $3.49", "img": "assets/img/menu/drinks.webp", "href": "#m-drinks", "cta": "See the drinks"}], "pies": [{"n": "Mr. Meaty", "d": "Pepperoni, Ham, Bacon, Beef & Sausage", "x": 0, "g": "Specialty", "img": "assets/img/favs/mr-meaty.webp?v=9"}, {"n": "Supreme", "d": "Pepperoni, Beef & Sausage, Mushrooms, Green Peppers & Onion", "x": 0, "g": "Specialty", "img": "assets/img/favs/supreme.webp?v=9"}, {"n": "Very Veggie", "d": "Mushroom, Onions, Green Peppers, Black Olives & Tomatoes", "x": 0, "g": "Specialty", "img": "assets/img/favs/veggie.webp?v=9"}, {"n": "Super-Duper Supreme", "d": "Pepperoni, Mushrooms, Green Peppers, Onions, Beef, Sausage, Black Olives, Bacon, Ham & Pineapple", "x": 1.0, "g": "Specialty", "img": "assets/img/menu/superduper.webp"}, {"n": "Chicken Tikka Masala", "d": "Signature Tikka Masala Sauce, Tikka Masala Chicken, Red Onions, Jalapeños, and Arugula", "x": 2.0, "g": "Gourmet", "img": "assets/img/favs/tikka.webp?v=9"}, {"n": "Hawaiian Punch", "d": "Melted Medley of Cheeses & Sauce Topped with Ham & Pineapple", "x": 0, "g": "Gourmet", "img": "assets/img/favs/hawaiian.webp?v=9"}, {"n": "Fajita Fiesta", "d": "Melted Medley of Cheeses & Sauce Topped with Fajita Chicken, Green Peppers & Onions", "x": 0, "g": "Gourmet", "img": "assets/img/menu/fajita.webp"}, {"n": "Chef’s Meatballs", "d": "Our Pizza Chef Dan’s Favorite with Meatballs, Spinach, Mushrooms & Red Onions", "x": 0, "g": "Gourmet", "img": "assets/img/favs/meatballs.webp?v=9"}, {"n": "BBQ Chicken", "d": "Barbecue Sauce, Cheese Medley & Chicken", "x": 0, "g": "Gourmet", "img": "assets/img/menu/bbq.webp"}, {"n": "Buffalo Chicken", "d": "Mild Buffalo Sauce, Cheese Medley & Chicken", "x": 0, "g": "Gourmet", "img": "assets/img/menu/buffalo.webp"}, {"n": "White", "d": "Alfredo Sauce, Cheese Medley & Garlic", "x": 0, "g": "Gourmet", "img": "assets/img/menu/white.webp"}, {"n": "Spinach & Bacon Alfredo", "d": "Alfredo Sauce, Cheese Medley, Bacon & Spinach", "x": 0, "g": "Gourmet", "img": "assets/img/menu/alfredo.webp"}, {"n": "Pesto", "d": "Fresh Pesto Sauce, Sun-Dried Tomatoes Topped with Cheese Medley", "x": 0, "g": "Gourmet", "img": "assets/img/menu/pesto.webp"}], "sizes": [["7”", "Small", 10.99], ["12”", "Medium", 17.99], ["14”", "Large", 20.99], ["16”", "X-Large", 23.99], ["12”", "Cauliflower", 20.99]]}</script>
@@ -238,22 +239,24 @@
     <div class="wrap order-in">
       <h2 class="rv">Happiness is <em>handmade.</em></h2>
       <p class="rv">Delivery, takeout and catering, made to order.</p>
-      <p class="pills rv"><a class="pill pill-red" href="https://order.sanpeggiopizza.com/" rel="noopener">Order now <b></b></a><a class="pill pill-ink" href="https://www.instagram.com/sanpeggiospizza" rel="noopener">@sanpeggiospizza</a></p>
+      <p class="pills rv"><a class="pill pill-red" href="index.html" rel="noopener">Order now <b></b></a><a class="pill pill-ink" href="https://www.instagram.com/sanpeggiospizza" rel="noopener">@sanpeggiospizza</a></p>
       <p class="toy-hint rv">Psst, the toppings below are yours to toss around</p>
     </div>
     <footer class="foot wrap">
       <a class="foot-logo" href="index.html" aria-label="Home"><img src="assets/img/logo.png" alt="" width="1610" height="993" loading="lazy"></a>
-      <nav aria-label="Footer"><a href="our-story.html">Our story</a><a href="menu.html">Menu</a><a href="catering.html">Catering</a><a href="offers.html">Offers</a><a href="franchise.html">Franchise</a></nav>
-      <ul class="foot-more"><li><a href="build.html">Build your own</a></li><li><a href="locations.html">Locations</a></li><li><a href="gift-cards.html">Gift cards</a></li><li><a href="contact-us.html">Contact us</a></li><li><a href="join-team.html">Join team</a></li><li><a href="loyalty.html">Loyalty</a></li><li><a href="https://www.instagram.com/sanpeggiospizza" rel="noopener">@sanpeggiospizza</a></li></ul>
+      <nav aria-label="Footer"><a href="index.html#menu">Menu</a><a href="index.html#deals">Deals</a><a href="catering.html">Catering</a><a href="our-story.html">Our story</a><a href="franchise.html">Franchise</a></nav>
+      <ul class="foot-more"><li><a href="index.html#build">Build your own</a></li><li><a href="locations.html">Locations</a></li><li><a href="gift-cards.html">Gift cards</a></li><li><a href="menu.html">Full menu</a></li><li><a href="offers.html">Spin for a deal</a></li><li><a href="inside.html">Inside the kitchen</a></li><li><a href="contact-us.html">Contact us</a></li><li><a href="join-team.html">Join team</a></li><li><a href="loyalty.html">Loyalty</a></li><li><a href="https://www.instagram.com/sanpeggiospizza" rel="noopener">@sanpeggiospizza</a></li></ul>
       <p>© 2026 by Sanpeggio's Pizza. Concept redesign for review; photography from sanpeggiopizza.com.</p>
     </footer>
   </section>
   <!-- /@closing -->
 </main>
 
-<script src="js/pages.js?v=18"></script>
-<script src="js/play.js?v=18"></script>
-<script src="js/teaser.js?v=18"></script>
-<script src="js/menu.js?v=18"></script>
+<script src="js/pages.js?v=19"></script>
+<script src="js/play.js?v=19"></script>
+<script src="js/teaser.js?v=19"></script>
+<script src="js/menu.js?v=19"></script>
+<script src="js/app-data.js?v=19"></script>
+<script src="js/appbar.js?v=19"></script>
 </body>
 </html>

@@ -62,9 +62,11 @@
     return { add };
   });
   const flash = b => { b.classList.add('added'); setTimeout(() => b.classList.remove('added'), 900); };
+  // picks go straight into the ordering app's bag when it is on the page (js/appbar.js)
+  const addPick = (it, el) => window.SPBag ? window.SPBag.add({ kind: 'fixed', id: 'fixed', n: it.n, unit: it.p, img: it.i }, el) : Picks && Picks.add(it, el);
   $$('[data-pick]').forEach(b => b.addEventListener('click', () => {
     let it; try { it = JSON.parse(b.dataset.pick); } catch (_) { return; }
-    Picks && Picks.add(it, b); flash(b);
+    addPick(it, b); flash(b);
   }));
 
   // ------------------------------------------------------------------ the category wheel
@@ -200,7 +202,7 @@
     $('.wib-x', dlg).addEventListener('click', () => dlg.close());
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
     dlg.addEventListener('close', () => { timers.forEach(clearTimeout); timers = []; });
-    $('.wib-add', dlg).addEventListener('click', e => { if (!cur || !Picks) return; Picks.add({ n: `${cur.pie.n} · ${cur.sizeLabel}`, p: cur.price, i: cur.pie.img }, $('.wib-stage', dlg)); flash(e.currentTarget); });
+    $('.wib-add', dlg).addEventListener('click', e => { if (!cur) return; addPick({ n: `${cur.pie.n} · ${cur.sizeLabel}`, p: cur.price, i: cur.pie.img }, $('.wib-stage', dlg)); flash(e.currentTarget); });
     return { open };
   });
 
@@ -245,7 +247,7 @@
     sizeBtns.forEach((b, s) => b.addEventListener('click', () => { size = s; sizeBtns.forEach((x, k) => x.setAttribute('aria-pressed', k === s ? 'true' : 'false')); }));
     const watch = () => { const from = pies[cur]; WIB ? WIB.open(P[cur], size, priceOf(cur, size), sizeLabel(size), from) : null; };
     $('.mpz-watch').addEventListener('click', watch);
-    $('.mpz-add').addEventListener('click', e => { Picks && Picks.add({ n: `${P[cur].n} · ${sizeLabel(size)}`, p: priceOf(cur, size), i: P[cur].img }, $('img', pies[cur])); flash(e.currentTarget); });
+    $('.mpz-add').addEventListener('click', e => { addPick({ n: `${P[cur].n} · ${sizeLabel(size)}`, p: priceOf(cur, size), i: P[cur].img }, $('img', pies[cur])); flash(e.currentTarget); });
     track.addEventListener('keydown', e => {
       if (e.key === 'ArrowRight') { e.preventDefault(); goTo(cur + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(cur - 1); }
       else if (e.key === 'Enter' && e.target === track) watch();

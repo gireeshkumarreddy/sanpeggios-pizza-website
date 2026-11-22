@@ -3,227 +3,119 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sanpeggio's Pizza | Happiness is Handmade</title>
-<meta name="description" content="Hand-tossed dough, patient sauces and honest toppings. Neighborhood pizza, handcrafted for 25 years.">
+<title>Order Sanpeggio’s Pizza | Pickup & Delivery</title>
+<meta name="description" content="Order Sanpeggio’s hand-tossed pizza, wings and pasta for pickup or delivery from seven Birmingham-area kitchens. Online-only deals.">
 <meta name="theme-color" content="#E30613">
 <!-- @meta -->
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sanpeggio’s Pizza">
-<meta property="og:title" content="Sanpeggio&#x27;s Pizza | Happiness is Handmade">
-<meta property="og:description" content="Hand-tossed dough, patient sauces and honest toppings. Neighborhood pizza, handcrafted for 25 years.">
+<meta property="og:title" content="Order Sanpeggio’s Pizza | Pickup & Delivery">
+<meta property="og:description" content="Hand-tossed pizza, wings and pasta from seven Birmingham-area kitchens. Order ahead, skip the wait.">
 <meta property="og:url" content="https://sanpeggios-pizza.vercel.app/">
 <meta property="og:image" content="https://sanpeggios-pizza.vercel.app/assets/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The Sanpeggio’s Pizza logo next to a pepperoni pizza on red">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Sanpeggio&#x27;s Pizza | Happiness is Handmade">
-<meta name="twitter:description" content="Hand-tossed dough, patient sauces and honest toppings. Neighborhood pizza, handcrafted for 25 years.">
+<meta name="twitter:title" content="Order Sanpeggio’s Pizza | Pickup & Delivery">
+<meta name="twitter:description" content="Hand-tossed pizza, wings and pasta from seven Birmingham-area kitchens. Order ahead, skip the wait.">
 <meta name="twitter:image" content="https://sanpeggios-pizza.vercel.app/assets/img/og.jpg">
 <!-- /@meta -->
+<link rel="manifest" href="assets/img/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400;900&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="assets/img/pizza.webp" media="(min-width: 760px)">
-<link rel="preload" as="image" href="assets/img/pizza-m.webp" media="(max-width: 759px)">
-<link rel="stylesheet" href="css/site.css?v=18">
-<script src="js/fade.js?v=18"></script>
+<link href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400;900&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="assets/img/app/superduper-l.webp" imagesrcset="assets/img/app/superduper.webp 360w, assets/img/app/superduper-l.webp 720w" imagesizes="300px">
+<link rel="stylesheet" href="css/app.css?v=19">
+<script>try { var s = JSON.parse(localStorage.getItem('sp-app') || '{}'); if (s.store) document.documentElement.classList.add('has-store'); } catch (e) {}</script>
 </head>
-<body class="booting">
+<body class="app">
+<a class="skip" href="#view">Skip to the menu</a>
 
-<div id="intro" aria-hidden="true">
-  <canvas id="intro-canvas"></canvas>
-  <button id="intro-skip" type="button">Skip intro</button>
-</div>
-
-<!-- @header -->
-<header class="bar" id="bar">
-  <a class="brand" href="index.html" aria-label="Sanpeggio's Pizza, home"><img src="assets/img/logo.png" alt="Sanpeggio's Pizza" width="1610" height="993"></a>
-  <nav class="links" aria-label="Main"><a href="our-story.html">Our story</a><a href="menu.html">Menu</a><a href="catering.html">Catering</a><a href="offers.html">Offers</a><a href="franchise.html">Franchise</a></nav>
-  <div class="bar-cta">
-    <a class="pill pill-cream" href="https://order.sanpeggiopizza.com/" rel="noopener">Order now</a>
-    <button class="pill pill-line menu-btn" type="button" aria-expanded="false" aria-controls="sheet"><span>Menu</span><i></i></button>
-  </div>
+<header class="ah" id="ah">
+  <a class="ah-logo" href="#menu" aria-label="Sanpeggio’s Pizza, menu"><img src="assets/img/app/logo.webp" alt="Sanpeggio’s Pizza" width="181" height="150"></a>
+  <button class="op" id="op" type="button" data-act="store" aria-label="Change pickup or delivery, store and time"><span class="op-ic" id="op-ic"><svg class="i"><use href="#i-box"/></svg></span><span class="op-tx"><b id="op-a">Choose pickup or delivery</b><span id="op-b">7 kitchens around Birmingham</span></span><svg class="i op-dn"><use href="#i-down"/></svg></button>
+  <nav class="ah-nav" aria-label="Main"><a href="#menu" data-nav="menu">Menu</a><a href="#deals" data-nav="deals">Deals</a><a href="#orders" data-nav="orders">Orders</a><a href="#more" data-nav="more">More</a></nav>
+  <button class="hbtn" type="button" data-act="search" aria-label="Search the menu"><svg class="i"><use href="#i-search"/></svg></button>
+  <button class="ah-acct" id="ah-acct" type="button" data-act="account"><svg class="i"><use href="#i-user"/></svg><span>Sign in</span></button>
+  <button class="ah-bag" id="ah-bag" type="button" data-act="go" data-to="bag" aria-label="Bag"><svg class="i"><use href="#i-bag"/></svg><span class="bag-t">Bag</span><em class="bag-n" hidden>0</em></button>
 </header>
-<div class="sheet" id="sheet" hidden>
-  <nav aria-label="Mobile"><a href="our-story.html">Our story</a><a href="menu.html">Menu</a><a href="catering.html">Catering</a><a href="offers.html">Offers</a><a href="franchise.html">Franchise</a><a href="https://order.sanpeggiopizza.com/" rel="noopener">Order now</a></nav>
-  <p class="sheet-more"><a href="build.html">Build your own</a><a href="locations.html">Locations</a><a href="gift-cards.html">Gift cards</a><a href="contact-us.html">Contact us</a><a href="join-team.html">Join team</a><a href="loyalty.html">Loyalty</a></p>
+
+<div class="shell">
+  <aside class="rail" id="rail" aria-label="Menu categories"></aside>
+  <main id="view" tabindex="-1">
+    <section class="hero" id="hero">
+      <div class="hero-rows" aria-hidden="true"><div>Handmade handmade</div><div class="o">is happiness is</div><div>Handmade handmade</div><div class="o">is happiness is</div></div>
+      <img class="hero-pz" src="assets/img/app/superduper-l.webp" srcset="assets/img/app/superduper.webp 360w, assets/img/app/superduper-l.webp 720w" sizes="300px" alt="" width="720" height="720" fetchpriority="high">
+      <div class="hero-in">
+        <h1 class="disp">Hot pizza,<br><em>your way.</em></h1>
+        <p class="hero-sub">Hand-tossed in Birmingham since 2000. Order ahead, skip the wait.</p>
+      </div>
+      <form class="card ticket" id="ticket" onsubmit="return false">
+        <div class="seg" role="radiogroup" aria-label="Pickup or delivery"><button type="button" role="radio" aria-checked="true" data-act="mode" data-mode="pickup"><svg class="i"><use href="#i-box"/></svg>Pickup</button><button type="button" role="radio" aria-checked="false" data-act="mode" data-mode="delivery"><svg class="i"><use href="#i-moto"/></svg>Delivery</button></div>
+        <button class="ln" type="button" data-act="store"><span class="ln-ic"><svg class="i"><use href="#i-store"/></svg></span><span class="ln-tx"><b id="tk-a">Choose your store</b><small id="tk-b">7 kitchens around Birmingham</small></span><span class="ch">CHOOSE</span></button>
+        <button class="ln" type="button" data-act="store" data-focus="when"><span class="ln-ic"><svg class="i"><use href="#i-clock"/></svg></span><span class="ln-tx"><b id="tk-c">ASAP</b><small id="tk-d">or pick a time, up to 7 days ahead</small></span><span class="ch">CHANGE</span></button>
+        <button class="btn" type="button" data-act="start" id="start">Start my order<svg class="i"><use href="#i-right"/></svg></button>
+      </form>
+    </section>
+    <div id="home-rest"></div>
+  </main>
+  <aside class="pane" id="pane" aria-label="Your bag"></aside>
 </div>
-<!-- /@header -->
 
-<main>
-  <!-- hero: a pinned scene driven by scroll -->
-  <section class="hero" id="top" aria-label="Sanpeggio's Pizza">
-    <div class="stage" id="stage">
-      <h1 class="sr">Sanpeggio's Pizza. Happiness is handmade.</h1>
-      <div class="rows" aria-hidden="true">
-        <div class="row fill"></div><div class="row line"></div><div class="row fill"></div><div class="row line"></div><div class="row fill"></div>
-      </div>
-      <div class="hero-pizza" id="pizza"><picture><source media="(max-width: 759px)" srcset="assets/img/pizza-m.webp"><img src="assets/img/pizza.webp" alt="" width="1300" height="1301" decoding="async"></picture></div>
-      <div class="shout" id="shout" aria-hidden="true"><div class="sh-l"><span>Happiness</span><span>is</span></div><div class="sh-r"><span>Hand</span><span>made</span></div></div>
-      <div class="tops tops-back" id="tops-back" aria-hidden="true"></div>
+<nav class="tabs" id="tabs" aria-label="App">
+  <a href="#menu" data-nav="menu"><svg class="i"><use href="#i-slice"/></svg>Menu</a>
+  <a href="#deals" data-nav="deals"><svg class="i"><use href="#i-tag"/></svg>Deals</a>
+  <a href="#bag" data-nav="bag" class="tab-bag" id="tab-bag" aria-label="Bag"><svg class="i"><use href="#i-bag"/></svg><span class="bag-t">Bag</span><em class="bag-n" hidden>0</em></a>
+  <a href="#orders" data-nav="orders"><svg class="i"><use href="#i-rcpt"/></svg>Orders</a>
+  <a href="#more" data-nav="more"><svg class="i"><use href="#i-more"/></svg>More</a>
+</nav>
 
-      <div class="panel" id="story">
-        <div class="panel-top"><span>Our story</span><i></i><span class="hint">Scroll</span></div>
-        <div class="panel-copy" id="panel-copy">
-          <p class="kicker">Our story</p>
-          <h2>25 years of handcrafting happiness.</h2>
-          <p>For 25 years, we have been hand-tossing dough, simmering sauces, and choosing honest ingredients to bring warm, neighborhood pizza to your table.</p>
-          <a class="pill pill-red" href="#make">See how we make it <b></b></a>
-        </div>
-      </div>
+<div class="scrim" id="scrim" hidden data-act="close"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Details" hidden></section>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-      <div class="lady" id="lady"><picture><source media="(max-width: 759px)" srcset="assets/img/lady-m.webp?v=18"><img src="assets/img/lady.webp?v=18" alt="A woman in red sunglasses and a black shirt holding out an oversized pepperoni pizza" data-pizza="0.4945,0.7790,0.4427,0.1581,0.7" decoding="async"></picture></div>
-      <div class="tops tops-front" id="tops-front" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-slice" viewBox="0 0 24 24"><path d="M3.5 7.5c5.5-3.3 11.5-3.3 17 0L12 21.5 3.5 7.5z"/><path d="M5 10c4.6-2.4 9.4-2.4 14 0"/><circle cx="10" cy="12.5" r="1.2"/><circle cx="14" cy="14.5" r="1.2"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8" r="1.6"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1.2 13H6.2L5 8z"/><path d="M9 10V6.5a3 3 0 016 0V10"/></symbol>
+  <symbol id="i-rcpt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.6 7-12a7 7 0 10-14 0c0 5.4 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0112 7.3a4.2 4.2 0 017.5 2.5C19.5 15.4 12 20 12 20z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/></symbol>
+  <symbol id="i-loc" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8-8-2z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.2-6.2 8-6.2s7 2 8 6.2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M3.5 9L5 4h14l1.5 5"/><path d="M3.5 9h17v1.5a3 3 0 01-5.7 1.3 3 3 0 01-5.6 0A3 3 0 013.5 10.5V9z"/><path d="M5 13v8h14v-8M10 21v-5h4v5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 8.5L12 4l9 4.5-9 4.5-9-4.5z"/><path d="M3 8.5v8L12 21l9-4.5v-8M12 13v8"/></symbol>
+  <symbol id="i-moto" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h5l2-6h-4M16 11l2 6M4 11h6v3"/><path d="M12 7h3"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a1 1 0 01-1 1A16 16 0 014 5a1 1 0 011-1z"/></symbol>
+  <symbol id="i-nav" viewBox="0 0 24 24"><path d="M12 2l7 19-7-4-7 4 7-19z"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11.5" rx="1.5"/><path d="M3.5 13h17M12 9v11.5M12 9C10 5 6.5 5 7 7.5S12 9 12 9zM12 9c2-4 5.5-4 5-1.5S12 9 12 9z"/></symbol>
+  <symbol id="i-cater" viewBox="0 0 24 24"><path d="M3 18h18M5 18a7 7 0 0114 0M12 8v3M10 7h4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z"/><path d="M5 17a3 3 0 013-3h11"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></symbol>
+  <symbol id="i-brief" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/></symbol>
+  <symbol id="i-spin" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7"/><path d="M20 4v5h-5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+</svg>
 
-      <div class="hero-copy" id="hero-copy">
-        <p class="kicker">25 years of handcrafting happiness</p>
-        <div class="pills"><a class="pill pill-cream" href="#make">Explore how it's made</a><a class="pill pill-line" href="#order">Order now</a></div>
-      </div>
-    </div>
-  </section>
-
-  <div class="ticker" aria-hidden="true"><div class="ticker-in"></div></div>
-
-  <section class="make" id="make">
-    <div class="wrap">
-      <header class="sec-head rv">
-        <p class="kicker">How we make it</p>
-        <h2>Built by hand, <em>every single pie.</em></h2>
-      </header>
-      <div class="r-segs rv" id="r-segs" role="tablist" aria-label="Steps">
-        <button type="button" role="tab" class="r-seg" aria-label="Step 1, dough"><i></i></button>
-        <button type="button" role="tab" class="r-seg" aria-label="Step 2, sauce"><i></i></button>
-        <button type="button" role="tab" class="r-seg" aria-label="Step 3, cheese and toppings"><i></i></button>
-        <button type="button" role="tab" class="r-seg" aria-label="Step 4, built your way"><i></i></button>
-      </div>
-      <div class="reel rv" id="reel" tabindex="0" aria-label="How we make it: four short videos that play one after another. Left and right arrows change step, space pauses.">
-        <article class="r-panel on">
-          <video muted playsinline preload="none" poster="assets/video/01-dough.webp?v=18" data-d="assets/video/01-dough.mp4?v=18" data-m="assets/video/01-dough-m.mp4?v=18" aria-label="A pizza maker tossing dough high into the air"></video>
-          <div class="r-cap r-cap-h"><b>01</b><h3>Hand-tossed dough, daily.</h3><p>Stretched by hand and thrown high, every morning.</p></div>
-          <div class="r-cap r-cap-v" aria-hidden="true"><b>01</b><span>Dough</span></div>
-        </article>
-        <article class="r-panel">
-          <video muted playsinline preload="none" poster="assets/video/02-sauce.webp?v=18" data-d="assets/video/02-sauce.mp4?v=18" data-m="assets/video/02-sauce-m.mp4?v=18" aria-label="Tomato sauce spread over the pizza base with a ladle"></video>
-          <div class="r-cap r-cap-h"><b>02</b><h3>Sauces stirred with patience.</h3><p>Spread in slow spirals, right to the edge.</p></div>
-          <div class="r-cap r-cap-v" aria-hidden="true"><b>02</b><span>Sauce</span></div>
-        </article>
-        <article class="r-panel">
-          <video muted playsinline preload="none" poster="assets/video/03-cheese.webp?v=18" data-d="assets/video/03-cheese.mp4?v=18" data-m="assets/video/03-cheese-m.mp4?v=18" aria-label="Mozzarella and toppings falling onto the sauced base"></video>
-          <div class="r-cap r-cap-h"><b>03</b><h3>Real ingredients. Real taste.</h3><p>A shower of mozzarella, then the toppings.</p></div>
-          <div class="r-cap r-cap-v" aria-hidden="true"><b>03</b><span>Cheese</span></div>
-        </article>
-        <article class="r-panel">
-          <video muted playsinline preload="none" poster="assets/video/04-pull.webp?v=18" data-d="assets/video/04-pull.mp4?v=18" data-m="assets/video/04-pull-m.mp4?v=18" aria-label="A slice lifted from a baked pizza with a long cheese pull"></video>
-          <div class="r-cap r-cap-h"><b>04</b><h3>Built your way.</h3><p>Out of the oven, the way you ordered it.</p></div>
-          <div class="r-cap r-cap-v" aria-hidden="true"><b>04</b><span>Your way</span></div>
-        </article>
-        <div class="r-flash" aria-hidden="true"></div>
-      </div>
-      <div class="r-foot rv">
-        <p class="r-hint"><span class="r-hint-d">Drag across a video to scrub, hold it for slow motion.</span><span class="r-hint-m">Swipe across a video to scrub, hold it for slow motion.</span></p>
-        <p class="pills"><button type="button" class="pill pill-ink" id="r-play" aria-pressed="false">Pause</button><a class="pill pill-red" href="#build">Customize your pie <b></b></a></p>
-      </div>
-    </div>
-  </section>
-
-  <!-- @teaser -->
-  <section class="teaser tz-cream" id="build-teaser">
-    <div class="wrap">
-      <a class="tz" href="build.html" aria-label="Build your own pizza. Open the builder">
-        <div class="tz-copy">
-          <p class="kicker">Make it yours</p>
-          <h2>Build <em>your own.</em></h2>
-          <p>4 sizes, 3 crusts, 18 toppings. Watch every topping land, then order it.</p>
-          <span class="pill pill-cream">Open the builder <b></b></span>
-        </div>
-        <div class="tz-pie" aria-hidden="true"><div class="tz-spin"><img src="assets/img/cheese-pie.webp?v=18" alt="" loading="lazy" width="1100" height="1106"><div class="tz-layer"></div></div></div>
-        <div class="tz-steps" aria-hidden="true">
-          <span class="tz-step"><i>1</i>Size<b>14”</b></span>
-          <span class="tz-step"><i>2</i>Crust<b>NY</b></span>
-          <span class="tz-step tz-on"><i>3</i>Toppings<b class="tz-n">0</b></span>
-          <strong class="tz-price">$14.49</strong>
-        </div>
-      </a>
-    </div>
-  </section>
-  <!-- /@teaser -->
-
-  <section class="why" id="why">
-    <div class="roller" id="roller" aria-hidden="true"><img src="assets/img/pizza-m.webp" alt="" loading="lazy" width="760" height="761"></div>
-    <div class="wrap why-grid">
-      <div class="why-copy rv">
-        <p class="kicker">Why Sanpeggio's</p>
-        <h2>Made like it's going to <em>our own family dinner.</em></h2>
-        <p>We start with what matters: fresh dough, thoughtful sauces, and toppings chosen for flavour and honest quality. Every pizza is made to order, and every order is prepared like it were going to our own family dinner. That care shows up in the crust, in the cheese pull, and in the smiles that come with every delivery.</p>
-        <a class="pill pill-cream" href="#favorites">See the favorites <b></b></a>
-      </div>
-      <div class="why-art">
-        <figure class="card photo rv" data-tilt><img class="rise" src="assets/img/toss-shirt.webp" alt="A Sanpeggio's pizza maker tossing dough high in the kitchen" loading="lazy" width="1100" height="1375"></figure>
-        <div class="card stat rv" data-tilt><strong>25</strong><span>years of hand-tossed, neighborhood pizza</span></div>
-        <figure class="card photo wide rv" data-tilt><img class="rise" src="assets/img/store.webp" alt="A Sanpeggio's Pizza restaurant front" loading="lazy" width="1600" height="1160"></figure>
-      </div>
-    </div>
-  </section>
-
-  <section class="favs" id="favorites">
-    <div class="wrap">
-      <header class="sec-head rv">
-        <p class="kicker">Neighborhood favorites</p>
-        <h2>Can’t decide? <em>Try a favorite.</em></h2>
-      </header>
-      <ul class="fav-list" id="fav-list">
-        <li class="rv"><a href="menu.html#m-specialty" data-pizza="mr-meaty"><b>01</b><h3>Mr. Meaty</h3><p>Pepperoni, ham, bacon, beef and sausage.</p><img class="fav-thumb" src="assets/img/favs/mr-meaty.webp?v=18" alt="" loading="lazy" width="600" height="600"><i></i></a></li>
-        <li class="rv"><a href="menu.html#m-specialty" data-pizza="supreme"><b>02</b><h3>Supreme</h3><p>Pepperoni, beef and sausage, mushrooms, green peppers and onion.</p><img class="fav-thumb" src="assets/img/favs/supreme.webp?v=18" alt="" loading="lazy" width="600" height="600"><i></i></a></li>
-        <li class="rv"><a href="menu.html#m-specialty" data-pizza="veggie"><b>03</b><h3>Very Veggie</h3><p>Mushroom, onions, green peppers, black olives and tomatoes.</p><img class="fav-thumb" src="assets/img/favs/veggie.webp?v=18" alt="" loading="lazy" width="600" height="600"><i></i></a></li>
-        <li class="rv"><a href="menu.html#m-specialty" data-pizza="tikka"><b>04</b><h3>Chicken Tikka Masala</h3><p>Signature tikka masala sauce, tikka masala chicken, red onions, jalapeños and arugula.</p><img class="fav-thumb" src="assets/img/favs/tikka.webp?v=18" alt="" loading="lazy" width="600" height="600"><i></i></a></li>
-        <li class="rv"><a href="menu.html#m-specialty" data-pizza="hawaiian"><b>05</b><h3>Hawaiian Punch</h3><p>A melted medley of cheeses and sauce, topped with ham and pineapple.</p><img class="fav-thumb" src="assets/img/favs/hawaiian.webp?v=18" alt="" loading="lazy" width="600" height="600"><i></i></a></li>
-        <li class="rv"><a href="menu.html#m-specialty" data-pizza="meatballs"><b>06</b><h3>Chef’s Meatballs</h3><p>Our pizza chef Dan’s favorite, with meatballs, spinach, mushrooms and red onions.</p><img class="fav-thumb" src="assets/img/favs/meatballs.webp?v=18" alt="" loading="lazy" width="600" height="600"><i></i></a></li>
-      </ul>
-      <p class="center rv"><a class="pill pill-red" href="menu.html">See the full menu <b></b></a></p>
-    </div>
-    <div class="fav-disc" id="fav-disc" aria-hidden="true"><div class="fd-spin"><img class="fd-a" alt=""><img class="fd-b" alt=""></div><span class="fd-name"></span></div>
-  </section>
-
-  <section class="loved" id="loved">
-    <div class="wrap loved-grid">
-      <header class="sec-head rv">
-        <p class="kicker">Reviews</p>
-        <h2>Loved across <em>the neighborhood.</em></h2>
-      </header>
-      <figure class="card quote rv" data-tilt>
-        <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
-        <blockquote>The pizza was the best I’d ever had. The sauce was smooth, and they were very generous with the toppings. It was prepared fast and the staff were pleasant and helpful. Overall I think this is the best pizza experience I’ve had in years, and will definitely be coming back.</blockquote>
-        <figcaption>Gail Sanchez</figcaption>
-      </figure>
-      <figure class="card photo rv" data-tilt><img class="rise" src="assets/img/pie-red.webp" alt="A slice being lifted from a pepperoni pizza" loading="lazy" width="1600" height="900"></figure>
-    </div>
-  </section>
-
-  <!-- @closing -->
-  <section class="order" id="order">
-    <div class="wrap order-in">
-      <h2 class="rv">Happiness is <em>handmade.</em></h2>
-      <p class="rv">Delivery, takeout and catering, made to order.</p>
-      <p class="pills rv"><a class="pill pill-red" href="https://order.sanpeggiopizza.com/" rel="noopener">Order now <b></b></a><a class="pill pill-ink" href="https://www.instagram.com/sanpeggiospizza" rel="noopener">@sanpeggiospizza</a></p>
-      <p class="toy-hint rv">Psst, the toppings below are yours to toss around</p>
-    </div>
-    <footer class="foot wrap">
-      <a class="foot-logo" href="index.html" aria-label="Home"><img src="assets/img/logo.png" alt="" width="1610" height="993" loading="lazy"></a>
-      <nav aria-label="Footer"><a href="our-story.html">Our story</a><a href="menu.html">Menu</a><a href="catering.html">Catering</a><a href="offers.html">Offers</a><a href="franchise.html">Franchise</a></nav>
-      <ul class="foot-more"><li><a href="build.html">Build your own</a></li><li><a href="locations.html">Locations</a></li><li><a href="gift-cards.html">Gift cards</a></li><li><a href="contact-us.html">Contact us</a></li><li><a href="join-team.html">Join team</a></li><li><a href="loyalty.html">Loyalty</a></li><li><a href="https://www.instagram.com/sanpeggiospizza" rel="noopener">@sanpeggiospizza</a></li></ul>
-      <p>© 2026 by Sanpeggio's Pizza. Concept redesign for review; photography from sanpeggiopizza.com.</p>
-    </footer>
-  </section>
-  <!-- /@closing -->
-</main>
-
-<script src="js/film.js?v=18"></script>
-<script src="js/site.js?v=18"></script>
-<script src="js/reel.js?v=18"></script>
-<script src="js/play.js?v=18"></script>
-<script src="js/teaser.js?v=18"></script>
+<script src="js/app-data.js?v=19" defer></script>
+<script src="js/app.js?v=19" defer></script>
 </body>
 </html>
