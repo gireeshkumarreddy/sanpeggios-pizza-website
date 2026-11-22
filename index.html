@@ -26,13 +26,14 @@
 <link rel="manifest" href="assets/img/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400;900&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/img/app/hero.webp" media="(max-width: 1023px)" fetchpriority="high">
-<link rel="stylesheet" href="css/app.css?v=21">
+<link rel="stylesheet" href="css/app.css?v=24">
+<link rel="stylesheet" href="css/crew.css?v=24">
 <script>try { var s = JSON.parse(localStorage.getItem('sp-app') || '{}'); if (s.store) document.documentElement.classList.add('has-store'); } catch (e) {}
 // the logo animation plays once per visit on the home screen; deep links, repeat views and reduced motion go straight to ordering
 try { var q = location.search, h = location.hash, intro = /[?&]intro/.test(q) || (!/nointro/.test(q) && !matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('sp:app-intro') && (!h || h === '#' || h === '#menu') && !/[?&]store=/.test(q));
-  if (!intro) document.documentElement.classList.add('no-intro'); else ['js/film.js?v=21', 'assets/sprites/sprites.json'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.href = u; l.as = /json$/.test(u) ? 'fetch' : 'script'; if (/json$/.test(u)) l.crossOrigin = 'anonymous'; document.head.appendChild(l); });
+  if (!intro) document.documentElement.classList.add('no-intro'); else ['js/film.js?v=24', 'assets/sprites/sprites.json'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.href = u; l.as = /json$/.test(u) ? 'fetch' : 'script'; if (/json$/.test(u)) l.crossOrigin = 'anonymous'; document.head.appendChild(l); });
 } catch (e) { document.documentElement.classList.add('no-intro'); }</script>
 </head>
 <body class="app">
@@ -81,6 +82,7 @@ try { var q = location.search, h = location.hash, intro = /[?&]intro/.test(q) ||
 <div class="scrim" id="scrim" hidden data-act="close"></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Details" hidden></section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Photo, zoomed"><div class="zoom-stage"><img alt=""></div><button class="sh-x zoom-x" type="button" data-act="zoom-close" aria-label="Close the photo"><svg class="i"><use href="#i-x"/></svg></button><p class="zoom-hint">Pinch, scroll or tap to zoom</p></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-slice" viewBox="0 0 24 24"><path d="M3.5 7.5c5.5-3.3 11.5-3.3 17 0L12 21.5 3.5 7.5z"/><path d="M5 10c4.6-2.4 9.4-2.4 14 0"/><circle cx="10" cy="12.5" r="1.2"/><circle cx="14" cy="14.5" r="1.2"/></symbol>
@@ -120,7 +122,8 @@ try { var q = location.search, h = location.hash, intro = /[?&]intro/.test(q) ||
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
 </svg>
 
-<script src="js/app-data.js?v=21" defer></script>
-<script src="js/app.js?v=21" defer></script>
+<script src="js/app-data.js?v=24" defer></script>
+<script src="js/app.js?v=24" defer></script>
+<script src="js/crew.js?v=24" defer></script>
 </body>
 </html>

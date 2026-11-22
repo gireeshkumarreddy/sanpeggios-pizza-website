@@ -7,14 +7,14 @@
 .fh-copy .lede { max-width: 32em; margin-bottom: 26px; }
 .fh-nums { display: flex; flex-wrap: wrap; gap: 14px clamp(22px, 3vw, 44px); margin-bottom: 28px; }
 .fh-nums strong { display: block; font: 900 clamp(3.4rem, 5.6vw, 5.4rem)/.9 var(--display); color: var(--red); }
-.fh-nums span { font: 800 var(--t-small)/1.2 var(--body); letter-spacing: .12em; text-transform: uppercase; }
+.fh-nums span { font: 600 var(--t-small)/1.2 var(--body); letter-spacing: .12em; text-transform: uppercase; }
 .fh .pills { display: flex; flex-wrap: wrap; gap: 10px; }
 .fmap { position: relative; aspect-ratio: 790 / 740; border-radius: 28px; background: var(--cream); overflow: hidden; box-shadow: inset 0 0 0 2px rgba(77, 32, 28, .06); }
 .fmap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rd-b { fill: none; stroke: rgba(77, 32, 28, .13); stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; }
 .rd { fill: none; stroke: var(--white); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
-.rd-t { font: 800 13px/1 var(--body); letter-spacing: 1.5px; fill: rgba(77, 32, 28, .5); }
-.fmap-note { position: absolute; left: 18px; bottom: 14px; font: 800 .64rem/1 var(--body); letter-spacing: .12em; text-transform: uppercase; opacity: .55; }
+.rd-t { font: 600 13px/1 var(--body); letter-spacing: 1.5px; fill: rgba(77, 32, 28, .5); }
+.fmap-note { position: absolute; left: 18px; bottom: 14px; font: 600 .64rem/1 var(--body); letter-spacing: .12em; text-transform: uppercase; opacity: .55; }
 .fpin { --s: clamp(38px, 4.2vw, 58px); position: absolute; z-index: 2; width: 0; height: 0; border: 0; padding: 0; background: none; cursor: pointer; }
 .fpin::after { content: ""; position: absolute; left: calc(var(--s) / -2); top: calc(var(--s) * -1.25); width: var(--s); height: calc(var(--s) * 1.25); }
 .fpin i { position: absolute; left: calc(var(--s) / -2); top: calc(var(--s) * -1.207); width: var(--s); height: var(--s); border-radius: 50% 50% 50% 0; rotate: -45deg; background: var(--red); border: 3px solid var(--paper); box-shadow: -3px 6px 12px rgba(60, 10, 5, .3); display: grid; place-items: center; font-style: normal; transition: scale .3s var(--ease); }
@@ -26,8 +26,8 @@
 .fpin:focus-visible { outline: none; }
 .fpin span { position: absolute; left: calc(var(--s) * .6); top: calc(var(--s) * -1.5); z-index: 3; white-space: nowrap; background: var(--paper); color: var(--ink); border-radius: 12px; padding: .55em .8em; box-shadow: 0 10px 22px rgba(60, 10, 5, .18); text-align: left; opacity: 0; translate: 0 6px; transition: opacity .25s, translate .3s var(--ease); pointer-events: none; }
 .fpin.fl span { left: auto; right: calc(var(--s) * .6); }
-.fpin span b { display: block; font: 800 .72rem/1.1 var(--body); letter-spacing: .1em; text-transform: uppercase; }
-.fpin span small { display: block; font: 700 .72rem/1.2 var(--body); opacity: .7; margin-top: 2px; }
+.fpin span b { display: block; font: 600 .72rem/1.1 var(--body); letter-spacing: .1em; text-transform: uppercase; }
+.fpin span small { display: block; font: 500 .72rem/1.2 var(--body); opacity: .7; margin-top: 2px; }
 .fpin:hover span, .fpin.on span, .fpin:focus-visible span { opacity: 1; translate: 0 0; }
 .fpin.on, .fpin:hover, .fpin:focus-visible { z-index: 4; }
 .fpin.ghost i { background: var(--paper); border: 3px dashed var(--red); box-shadow: none; font-size: 0; }
@@ -58,7 +58,7 @@
 .fbox[aria-expanded="true"] .fb-lid { transform: rotateX(-102deg); }
 .fb-label { margin-top: 16px; font: 900 clamp(1.05rem, 1.5vw, 1.45rem)/1.05 var(--display); text-transform: uppercase; opacity: .55; transition: opacity .3s; }
 .fboxes li.on .fb-label { opacity: 1; }
-.fwhy-text { margin-top: clamp(26px, 3vw, 44px); min-height: 4.6em; max-width: 46em; font: 700 clamp(1.05rem, 1.4vw, 1.35rem)/1.5 var(--body); }
+.fwhy-text { margin-top: clamp(26px, 3vw, 44px); min-height: 4.6em; max-width: 46em; font: 500 clamp(1.05rem, 1.4vw, 1.35rem)/1.5 var(--body); }
 .fwhy-text p { animation: popIn .45s var(--ease); }
 .fwhy-text b { color: var(--cream); font-family: var(--display); font-size: 1.15em; letter-spacing: .02em; text-transform: uppercase; }
 @keyframes popIn { from { opacity: 0; transform: translateY(12px); } }

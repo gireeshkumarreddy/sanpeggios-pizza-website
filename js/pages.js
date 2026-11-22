@@ -196,8 +196,8 @@
         const r = card.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2); w = r.width; h = r.height; cv.width = w * dpr; cv.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
         const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#FFE9BD'); gr.addColorStop(.5, '#F6D89A'); gr.addColorStop(1, '#FFE9BD'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
         g.fillStyle = 'rgba(77,32,28,.08)'; for (let y = 0; y < h; y += 26) for (let x = (y / 26) % 2 * 13; x < w; x += 26) { g.beginPath(); g.arc(x, y, 3, 0, 6.283); g.fill(); }
-        g.fillStyle = '#B00510'; g.font = '900 54px "Londrina Solid", Impact, sans-serif'; g.textAlign = 'center'; g.fillText('SCRATCH ME', w / 2, h / 2 - 6);
-        g.font = '800 13px Nunito, sans-serif'; g.fillStyle = '#4D201C'; g.fillText('A HANDMADE DEAL IS HIDING HERE', w / 2, h / 2 + 24);
+        g.fillStyle = '#B00510'; g.font = '400 58px "Bebas Neue", Impact, sans-serif'; g.textAlign = 'center'; g.fillText('SCRATCH ME', w / 2, h / 2 - 6);
+        g.font = '600 13px Inter, sans-serif'; g.fillStyle = '#4D201C'; g.fillText('A HANDMADE DEAL IS HIDING HERE', w / 2, h / 2 + 24);
       };
       const reveal = () => { cv.classList.add('done'); card.querySelector('.offer-in').animate([{ transform: 'scale(.96)' }, { transform: 'scale(1.02)' }, { transform: 'none' }], { duration: 500 }); };
       const scratchAt = (x, y) => { g.globalCompositeOperation = 'destination-out'; g.lineWidth = 46; g.lineCap = 'round'; g.beginPath(); if (last) g.moveTo(last[0], last[1]); else g.moveTo(x, y); g.lineTo(x, y); g.stroke(); last = [x, y]; };

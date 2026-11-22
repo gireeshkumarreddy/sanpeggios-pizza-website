@@ -53,6 +53,7 @@
       if (ex) ex.qty += 1; else s.cart.push({ ...line, qty: 1, uid: Math.random().toString(36).slice(2, 9) });
       store(s); paint(); fly(from, line.kind === 'fixed' ? line.img : `assets/img/app/${(D.ITEM[line.id] || {}).img || 'cheese'}.webp`);
       toast(`Added: ${label || line.n || (D.ITEM[line.id] || {}).n}`, s.store ? '' : 'Pick your store when you check out');
+      setTimeout(() => { if (window.Crew) window.Crew.added(line.id, label || line.n || (D.ITEM[line.id] || {}).n); }, 450);
     },
   };
 

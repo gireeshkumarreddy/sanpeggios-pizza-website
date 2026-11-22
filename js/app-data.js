@@ -69,18 +69,26 @@ window.SP = (() => {
     S('fountain', 'sweets', 'Drinks', 'Fountain drink, 16 oz', 'At select locations.', 'drinks', one(3.49)),
   ];
 
+  // the offers running on sanpeggiopizza.com/offers (22 Nov 2026), with the ad pictures from that page (assets/img/ads)
   const deals = [
-    { id: 'double', price: 39.99, big: '$39.99', small: '2 for', title: 'The Double-Up Deal', line: '2 large pizzas + 2 boneless wings', tone: 'ink', img: 'wings',
-      parts: [{ n: 'Large pizza 1', kind: 'top1' }, { n: 'Large pizza 2', kind: 'top1' }, { n: 'Boneless wings ×2', kind: 'flav' }] },
-    { id: 'duo', price: 24.00, big: '$12', small: 'each', title: 'Grab your duo', line: '2 large 2-topping pizzas', tone: 'red', img: 'pepperoni',
+    { id: 'family', ad: 'family', img: 'superduper', price: 34.99, was: 54, title: 'Family night', tag: 'Save $19', line: '1 large specialty + 1 large 1-topping pizza + breadsticks + 2-litre soda. Feeds 4 to 6.',
+      parts: [{ n: 'Large specialty pizza', kind: 'spec' }, { n: 'Large pizza', kind: 'top1' }, { n: '2-litre soda', kind: 'soda' }] },
+    { id: 'duo', ad: 'duo', img: 'pepperoni', price: 24.00, title: '2 large 2-topping pizzas', tag: '$12 each', line: 'Get 2 large 2-topping pizzas at just $12 each. Website orders only.',
       parts: [{ n: 'Large pizza 1', kind: 'top2' }, { n: 'Large pizza 2', kind: 'top2' }] },
-    { id: 'bogo', code: 'BOGOPIZZA', big: '50%', small: 'off', title: 'Double the cravings', line: 'the 2nd large pizza, wings or pasta', tone: 'green', img: 'alfredo' },
-    { id: 'free', big: '$0', small: 'delivery', title: 'Free delivery', line: 'on delivery orders over $40', tone: 'gd', img: null },
+    { id: 'bogopasta', ad: 'bogo-pasta', img: 'pasta', code: 'BOGOPASTA', title: '2nd Alfredo pasta 50% off', tag: 'Code BOGOPASTA', line: 'Buy 1 Alfredo pasta, get the 2nd at 50% off. Website orders only.', adds: ['alfredo-pasta', 2] },
+    { id: 'bogowings', ad: 'bogo-wings', img: 'wings', code: 'BOGOWINGS', title: '2nd 12 pc wings 50% off', tag: 'Code BOGOWINGS', line: 'Buy 12 pc traditional wings, get the 2nd at 50% off. Website orders only.', adds: ['wings', 2, { size: 1 }] },
+    { id: 'bogopizza', ad: 'bogo-pizza', img: 'cheese', code: 'BOGOPIZZA', title: '2nd large pizza 50% off', tag: 'Code BOGOPIZZA', line: 'Buy 1 14” large cheese pizza, get the 2nd at 50% off. Toppings at extra. Website orders only.', adds: ['cheese', 2] },
+    { id: 'freedel', ad: 'free-delivery', img: null, code: 'FREEDEL50', title: 'Free delivery over $40', tag: 'Code FREEDEL50', line: 'Free delivery on all orders above $40. Website orders only; cannot be combined with other offers.' },
+    { id: 'breadsticks', ad: 'free-breadsticks', img: 'breads', code: 'FREEBRDSTKS', title: 'Free breadsticks', tag: 'Code FREEBRDSTKS', line: 'Free breadsticks on your first website order.', adds: ['breadsticks', 1] },
+    { id: 'lunch', ad: 'lunch', img: 'pepperoni', dine: true, title: 'Lunch under $7, in under 7 minutes', tag: 'Dine-in', line: '2 slices + a 16 oz fountain drink for $6.99, or it’s free. Add a salad for $2.99. Monday to Thursday, 11 AM to 2 PM, dine-in at Valleydale, Hoover, Highway 280 and Chelsea.' },
   ];
+  const large = l => !l.free && (l.kind === 'pizza' || l.kind === 'byo') && l.cfg.size === 2;
   const codes = {
-    BOGOPIZZA: { n: '2nd large pizza 50% off', test: l => !l.free && (l.kind === 'pizza' || l.kind === 'byo') && l.cfg.size === 2 },
-    BOGOWINGS: { n: '2nd 12 pc traditional wings 50% off', test: l => l.id === 'wings' && l.cfg.sel && l.cfg.sel.size === 1 },
-    BOGOPASTA: { n: '2nd Fettuccine Alfredo 50% off', test: l => l.id === 'alfredo-pasta' },
+    BOGOPIZZA: { n: '2nd large pizza 50% off', kind: 'bogo', need: 'a second large pizza', test: large },
+    BOGOWINGS: { n: '2nd 12 pc traditional wings 50% off', kind: 'bogo', need: 'a second 12 pc traditional wings', test: l => !l.free && l.id === 'wings' && l.cfg.sel && l.cfg.sel.size === 1 },
+    BOGOPASTA: { n: '2nd Fettuccine Alfredo 50% off', kind: 'bogo', need: 'a second Fettuccine Alfredo', test: l => !l.free && l.id === 'alfredo-pasta' },
+    FREEDEL50: { n: 'Free delivery on orders over $40', kind: 'delivery' },
+    FREEBRDSTKS: { n: 'Free breadsticks on your first website order', kind: 'free', item: 'breadsticks' },
   };
 
   const stores = [

@@ -25,7 +25,7 @@
 .sign-card { width: 100%; padding: 14px 16px; border-radius: 18px; background: var(--white); color: var(--ink); box-shadow: 0 16px 30px rgba(60, 10, 5, .2); display: grid; gap: 4px; text-align: left; }
 .s0 .sign-card { background: var(--red); color: var(--cream); rotate: -4deg; } .s1 .sign-card { rotate: 3deg; } .s2 .sign-card { rotate: -2deg; }
 .sign-card b { font: 900 clamp(1.2rem, 1.8vw, 1.9rem)/1 var(--display); text-transform: uppercase; }
-.sign-card span { font: 800 .68rem/1 var(--body); letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+.sign-card span { font: 600 .68rem/1 var(--body); letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
 .sign-card strong { font: 900 clamp(1.9rem, 3vw, 3rem)/1 var(--display); color: var(--red); }
 .s0 .sign-card strong { color: var(--cream); }
 .sign i { width: 10px; height: clamp(90px, 16vh, 200px); background: var(--ink); border-radius: 0 0 3px 3px; }
@@ -51,13 +51,13 @@
 .pack img { position: absolute; left: 50%; top: -54px; width: 112px; translate: -50% 0; filter: drop-shadow(0 12px 14px rgba(60, 10, 5, .35)); transition: rotate .8s var(--ease); }
 .pack:hover img { rotate: 160deg; }
 .pack b { font: 900 clamp(1.5rem, 2vw, 2rem)/1 var(--display); text-transform: uppercase; }
-.pack span { font: 800 .7rem/1 var(--body); letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+.pack span { font: 600 .7rem/1 var(--body); letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
 .pack strong { font: 900 clamp(2.4rem, 3.4vw, 3.4rem)/1 var(--display); color: var(--red); margin-top: 4px; }
-.pack em { font: 700 .78rem/1.2 var(--body); font-style: normal; opacity: .75; }
+.pack em { font: 500 .78rem/1.2 var(--body); font-style: normal; opacity: .75; }
 .ride-feed { position: absolute; z-index: 7; left: 6%; bottom: calc(clamp(104px, 16svh, 170px) + 30px); max-width: 44%; color: var(--cream); opacity: 0; will-change: transform, opacity; }
 .ride-shout { font: 900 clamp(2.4rem, 4.6vw, 5rem)/.9 var(--display); text-transform: uppercase; text-wrap: balance; }
-.ride-adds { font: 800 .9rem/1.4 var(--body); margin: 12px 0 18px; }
-.ride-hint { position: absolute; z-index: 8; left: 50%; bottom: calc(clamp(104px, 16svh, 170px) + 18px); translate: -50% 0; font: 800 var(--t-small)/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--red-deep); background: var(--cream); padding: .8em 1.2em; border-radius: 999px; box-shadow: 0 10px 20px rgba(60, 10, 5, .15); }
+.ride-adds { font: 600 .9rem/1.4 var(--body); margin: 12px 0 18px; }
+.ride-hint { position: absolute; z-index: 8; left: 50%; bottom: calc(clamp(104px, 16svh, 170px) + 18px); translate: -50% 0; font: 600 var(--t-small)/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--red-deep); background: var(--cream); padding: .8em 1.2em; border-radius: 999px; box-shadow: 0 10px 20px rgba(60, 10, 5, .15); }
 .ride-hint span { display: inline-block; animation: nudge 1.4s ease-in-out infinite; }
 
 /* ---------- the catering menu, unfolding out of the box ---------- */
@@ -66,7 +66,7 @@
 .cm-head .kicker { color: var(--red-deep); }
 .cm-head p:last-child { font-weight: 700; }
 .cm-tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: clamp(26px, 3.6vw, 48px); }
-.cm-tabs button { font: 800 var(--t-small)/1 var(--body); letter-spacing: .1em; text-transform: uppercase; padding: .9em 1.25em; border-radius: 999px; border: 1.5px solid rgba(77, 32, 28, .3); background: var(--white); color: var(--ink); cursor: pointer; transition: background-color .25s, color .25s, transform .25s var(--ease), border-color .25s; }
+.cm-tabs button { font: 600 var(--t-small)/1 var(--body); letter-spacing: .1em; text-transform: uppercase; padding: .9em 1.25em; border-radius: 999px; border: 1.5px solid rgba(77, 32, 28, .3); background: var(--white); color: var(--ink); cursor: pointer; transition: background-color .25s, color .25s, transform .25s var(--ease), border-color .25s; }
 .cm-tabs button:hover { transform: translateY(-2px); border-color: var(--ink); }
 .cm-tabs button[aria-selected="true"] { background: var(--red); border-color: var(--red); color: var(--white); }
 .cm-panel { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
@@ -77,7 +77,7 @@
 .cm-copy > p { max-width: 38em; margin-bottom: 20px; font-weight: 600; }
 .cm-copy .tiers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .cm-copy .tier { min-height: 220px; }
-.tier-each { font: 700 .78rem/1.2 var(--body); opacity: .75; }
+.tier-each { font: 500 .78rem/1.2 var(--body); opacity: .75; }
 .cm-copy .tier-pies { position: static; width: 100%; justify-content: flex-start; order: 3; margin: 6px 0 4px; }
 .cm-copy .tier strong { order: 4; font-size: clamp(2.3rem, 3.2vw, 3.4rem); }
 .cm-copy .tier-name { font-size: clamp(1.5rem, 2vw, 2rem); }
@@ -86,7 +86,7 @@
 .ccard { display: grid; gap: 8px; align-content: space-between; padding: 18px 20px; border-radius: 18px; background: var(--white); box-shadow: 0 12px 26px rgba(60, 10, 5, .1); transition: transform .35s var(--ease), box-shadow .35s; animation: popIn .5s var(--ease) both; animation-delay: calc(var(--n, 0) * 60ms); }
 .ccard:hover { transform: translateY(-5px) rotate(-.6deg); box-shadow: 0 22px 40px rgba(60, 10, 5, .18); }
 .ccard span { font: 900 1.4rem/1.02 var(--display); text-transform: uppercase; }
-.ccard small { display: block; font: 800 .7rem/1 var(--body); letter-spacing: .1em; opacity: .7; margin-top: 5px; }
+.ccard small { display: block; font: 600 .7rem/1 var(--body); letter-spacing: .1em; opacity: .7; margin-top: 5px; }
 .ccard b { font: 900 2rem/1 var(--display); color: var(--red); }
 @keyframes popIn { from { opacity: 0; transform: scale(.6) translateY(16px); } }
 

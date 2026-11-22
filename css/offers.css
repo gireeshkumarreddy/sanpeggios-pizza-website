@@ -28,14 +28,14 @@
 .sw-slice { opacity: 0; transition: transform .7s var(--ease), opacity .15s, filter .7s; }
 .sw-slice.up { opacity: 1; filter: drop-shadow(0 24px 22px rgba(0, 0, 0, .55)); }
 .sw-pointer { position: absolute; z-index: 3; left: 50%; top: -3%; translate: -50% 0; width: 0; height: 0; border-left: clamp(12px, 1.6vw, 18px) solid transparent; border-right: clamp(12px, 1.6vw, 18px) solid transparent; border-top: clamp(22px, 2.8vw, 32px) solid var(--cream); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .4)); }
-.sw-hint { position: absolute; z-index: 3; left: 50%; bottom: -1%; translate: -50% 0; font: 800 .72rem/1 var(--body); letter-spacing: .14em; text-transform: uppercase; background: var(--cream); color: var(--green-deep); padding: .7em 1.1em; border-radius: 999px; transition: opacity .4s; pointer-events: none; }
+.sw-hint { position: absolute; z-index: 3; left: 50%; bottom: -1%; translate: -50% 0; font: 600 .72rem/1 var(--body); letter-spacing: .14em; text-transform: uppercase; background: var(--cream); color: var(--green-deep); padding: .7em 1.1em; border-radius: 999px; transition: opacity .4s; pointer-events: none; }
 .spin-wheel.used .sw-hint { opacity: 0; }
 .spin-side { min-height: 31em; display: grid; align-content: center; }
 .spin-side-k { opacity: .7; margin-bottom: 10px; }
 .spin-list { display: grid; }
 .spin-list button { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; text-align: left; background: none; border: 0; border-bottom: 1.5px solid rgba(255, 233, 189, .18); padding: 12px 0; color: inherit; cursor: pointer; opacity: .62; transition: opacity .25s, padding .3s var(--ease); }
 .spin-list button span { font: 900 clamp(1.15rem, 1.6vw, 1.6rem)/1.05 var(--display); text-transform: uppercase; }
-.spin-list button b { font: 800 .7rem/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase; text-align: right; }
+.spin-list button b { font: 600 .7rem/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase; text-align: right; }
 .spin-list button:hover, .spin-list button.on { opacity: 1; padding-left: 8px; }
 .spin-side.has-deal .spin-list, .spin-side.has-deal .spin-side-k { display: none; }
 .deal { position: relative; background: var(--cream); color: var(--ink); border-radius: 24px; padding: clamp(22px, 2.6vw, 34px); box-shadow: 0 30px 60px rgba(0, 0, 0, .35); outline: none; animation: dealIn .6s var(--ease); }
@@ -65,3 +65,13 @@
   .spin-wheel { width: min(86vw, 520px); }
 }
 @media (prefers-reduced-motion: reduce) { .spin-rows div { animation: none; } .deal { animation: none; } }
+
+/* all offers: the ad pictures from sanpeggiopizza.com/offers */
+.s-ads { padding: clamp(60px, 8vw, 110px) 0 clamp(20px, 3vw, 40px); }
+.ads { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(14px, 2vw, 26px); }
+.ads a { display: block; text-decoration: none; color: var(--ink); }
+.ads img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 16px; box-shadow: 0 16px 30px rgba(77, 32, 28, .16); transition: transform .5s var(--ease), box-shadow .5s; }
+.ads a:hover img { transform: translateY(-6px) rotate(-1deg); box-shadow: 0 26px 40px rgba(77, 32, 28, .22); }
+.ads span { display: block; margin-top: 12px; font: 700 clamp(.95rem, 1.2vw, 1.1rem)/1.25 var(--body); color: var(--red); }
+.ads b { display: block; margin-top: 4px; font: 600 .78rem/1 var(--body); letter-spacing: .1em; text-transform: uppercase; }
+@media (max-width: 899px) { .ads { grid-template-columns: repeat(2, 1fr); } }

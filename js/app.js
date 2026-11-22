@@ -14,6 +14,8 @@
   const ic = (n, c = '') => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const clone = o => JSON.parse(JSON.stringify(o));
   const uid = () => Math.random().toString(36).slice(2, 9);
+  const crew = (fn, ...a) => { try { if (window.Crew) window.Crew[fn](...a); } catch (e) { /* the chefs are only decoration */ } };
+  const imgXL = k => `assets/img/app/${k}-xl.webp`;
   const ITEM = Object.fromEntries(D.items.map(i => [i.id, i])), TOP = Object.fromEntries(D.tops.map(t => [t.k, t]));
   const STORE = Object.fromEntries(D.stores.map(s => [s.id, s])), DEAL = Object.fromEntries(D.deals.map(d => [d.id, d]));
   const R = D.rules;
@@ -34,20 +36,33 @@
   const { pizzaCfg, simpleCfg, choiceP, unit } = D;
   function totals() {
     const sub = r2(S.cart.reduce((a, l) => a + unit(l) * l.qty, 0));
-    let disc = 0, dn = ''; const rule = D.codes[S.code];
-    if (rule) {
+    // one code at a time: the offers say they cannot be combined
+    let disc = 0, dn = '', ok = false, msg = ''; const rule = D.codes[S.code];
+    if (rule && rule.kind === 'bogo') {
       const u = []; S.cart.forEach(l => { if (rule.test(l)) for (let i = 0; i < l.qty; i++) u.push(unit(l)); });
       u.sort((a, b) => b - a); for (let i = 1; i < u.length; i += 2) disc += u[i] * .5;
-      disc = r2(disc); dn = rule.n;
+      disc = r2(disc); ok = disc > 0; msg = ok ? rule.n : `needs ${rule.need}`;
+    } else if (rule && rule.kind === 'free') {
+      const l = S.cart.find(x => x.id === rule.item && !x.free);
+      if (S.orders.length) msg = 'only works on your first website order';
+      else if (!l) msg = `add ${ITEM[rule.item].n.toLowerCase()} to use it`;
+      else { disc = unit(l); ok = true; msg = rule.n; }
     }
-    const fee = S.mode === 'delivery' && S.cart.length ? (sub - disc >= R.freeOver ? 0 : R.fee) : 0;
-    const tax = r2((sub - disc) * R.tax);
-    return { sub, disc, dn, fee, tax, total: r2(sub - disc + fee + tax), count: S.cart.reduce((a, l) => a + l.qty, 0) };
+    const base = r2(sub - disc);
+    let fee = S.mode === 'delivery' && S.cart.length ? R.fee : 0;
+    if (rule && rule.kind === 'delivery') {
+      if (S.mode !== 'delivery') msg = 'is for delivery orders';
+      else if (base < R.freeOver) msg = `${money(R.freeOver - base)} more for free delivery`;
+      else { fee = 0; ok = true; msg = rule.n; }
+    }
+    if (ok) dn = rule.n;
+    const tax = r2(base * R.tax);
+    return { sub, disc, dn, ok, msg, fee, tax, total: r2(base + fee + tax), count: S.cart.reduce((a, l) => a + l.qty, 0) };
   }
 
   // ------------------------------------------------------------------ names and descriptions
   const sizeLabel = i => `${D.sizes[i].in} ${D.sizes[i].n}`;
-  const lineImg = l => l.kind === 'fixed' ? null : l.kind === 'deal' ? DEAL[l.id].img : ITEM[l.id].img;
+  const lineImg = l => l.kind === 'fixed' ? null : l.kind === 'deal' ? (DEAL[l.id] || {}).img : ITEM[l.id].img;
   const lsrc = l => l.kind === 'fixed' ? l.img : img(lineImg(l) || 'cheese');
   const lineMark = l => l.kind === 'simple' && !ITEM[l.id].img ? ITEM[l.id].mark : '';
   function lineTitle(l) {
@@ -81,7 +96,9 @@
   }
   function dealDesc(l) {
     const d = DEAL[l.id], v = l.cfg.p || [];
-    return d.parts.map((p, i) => p.kind === 'flav' ? `Wings: ${v[i] || 'Mild Buffalo'}` : `${p.n.replace('Large p', 'P')}: ${(v[i] || ['Cheese']).filter(Boolean).join(' & ') || 'Cheese'}`).join(' · ');
+    if (!d || !d.parts) return '';
+    return d.parts.map((p, i) => p.kind === 'spec' ? `Specialty: ${(ITEM[v[i]] || ITEM.superduper).n}` : p.kind === 'soda' ? `2-litre ${v[i] || 'Coca-Cola'}` : p.kind === 'flav' ? `Wings: ${v[i] || 'Mild Buffalo'}`
+      : `${p.n.replace('Large p', 'P')}: ${(v[i] || ['']).filter(Boolean).join(' & ') || 'Cheese'}`).join(' · ') + (d.id === 'family' ? ' · Breadsticks' : '');
   }
   const sig = l => l.kind + '|' + l.id + '|' + JSON.stringify(l.cfg || {}) + (l.free ? '|f' : '') + (l.kind === 'fixed' ? l.n + l.unit : '');
   function addLine(l) {
@@ -214,7 +231,7 @@
   // ------------------------------------------------------------------ sheet
   let sheetDone = null, lastFocus = null;
   function openSheet(html, o = {}) {
-    lastFocus = document.activeElement; hideToast();
+    lastFocus = document.activeElement; hideToast(); sheet.className = 'sheet';
     sheet.innerHTML = `<div class="grab" aria-hidden="true"></div>${html}`;
     sheet.setAttribute('aria-label', o.label || 'Details');
     sheet.hidden = false; scrim.hidden = false; sheetDone = o.onClose || null;
@@ -317,6 +334,7 @@
   let IS = null;
   function openItem(id, editUid) {
     const it = ITEM[id]; const l = editUid ? S.cart.find(x => x.uid === editUid) : null;
+    if (!l) setTimeout(() => crew('choose', id, it.n), it.id === 'byo' ? 600 : 520);   // after the sheet has slid up, so the chef stands on it
     if (it.id === 'byo') return openBuilder({ id, cfg: l && l.cfg, editUid, qty: l && l.qty });
     if (it.kind === 'simple') return openSimple(it, l);
     IS = { it, cfg: l ? clone(l.cfg) : pizzaCfg(it), qty: l ? l.qty : 1, editUid: l ? l.uid : null };
@@ -330,11 +348,11 @@
     const rings = [3, 2, 1, 0].map(i => `<button type="button" class="rg${i === sz ? ' on' : i < sz ? ' in' : ''}" style="width:${RING[i] * 100}%;height:${RING[i] * 100}%" data-act="is-size" data-i="${i}" aria-label="${sizeLabel(i)}"><span>${D.sizes[i].in}${i === sz ? ' ' + D.sizes[i].n.toUpperCase() : ''}</span></button>`).join('');
     const pz = $('.rings img', box);
     if (first || !pz) {
-      box.innerHTML = `<div class="rings">${rings}<img src="${imgL(it.img)}" alt="${esc(it.n)}" style="width:${RING[sz] * 92}%;height:${RING[sz] * 92}%"></div>
+      box.innerHTML = `<div class="rings">${rings}<img src="${imgL(it.img)}" alt="${esc(it.n)}" style="width:${RING[sz] * 92}%;height:${RING[sz] * 92}%"><button class="zoom-btn" type="button" data-act="zoom" data-k="${it.img}" data-n="${esc(it.n)}">${ic('search')}Zoom</button></div>
         <div class="it-name"><p class="it-d" style="margin:0;flex:1">${esc(it.d)}</p></div>
         <div class="grp"><p class="k">Size</p><div class="chips" role="radiogroup" aria-label="Size" id="is-sizes"></div></div>
         <div class="grp"><p class="k">Crust</p><div class="chips" role="radiogroup" aria-label="Crust" id="is-crust"></div></div>
-        <button class="tops-row" type="button" data-act="is-edit"><span class="stack-imgs">${tops.slice(0, 4).map(k => `<img src="${topImg(k)}" alt="">`).join('') || `<img src="${topImg('pepperoni')}" alt="">`}</span><span class="grow"><b style="font:900 14px/1.15 Nunito;display:block">${tops.length ? `${tops.length} topping${tops.length > 1 ? 's' : ''} on it` : 'Cheese pizza'}</b><small style="display:block;font:700 12px/1.3 Nunito;color:var(--mute)">Remove, add or go half-and-half</small></span><span class="link">Edit</span></button>
+        <button class="tops-row" type="button" data-act="is-edit"><span class="stack-imgs">${tops.slice(0, 4).map(k => `<img src="${topImg(k)}" alt="">`).join('') || `<img src="${topImg('pepperoni')}" alt="">`}</span><span class="grow"><b style="font: 700 14px/1.15 var(--sans);display:block">${tops.length ? `${tops.length} topping${tops.length > 1 ? 's' : ''} on it` : 'Cheese pizza'}</b><small style="display:block;font: 500 12px/1.3 var(--sans);color:var(--mute)">Remove, add or go half-and-half</small></span><span class="link">Edit</span></button>
         <p class="it-d" id="is-desc"></p>`;
     } else {
       $$('.rg', box).forEach(r => r.remove()); $('.rings', box).insertAdjacentHTML('afterbegin', rings);
@@ -352,6 +370,7 @@
       if (editUid) { const i = S.cart.findIndex(x => x.uid === editUid); if (i >= 0) S.cart[i] = { ...l, uid: editUid }; save(); toast({ img: it.img, t: 'Updated', s: lineDesc(l) }); }
       else { addLine(l); fly(from); toast({ img: it.img, t: `Added: ${qty > 1 ? qty + ' × ' : ''}${it.n}`, s: lineDesc(l), acts: [['View bag', () => go('bag')]] }); }
       closeSheet(); markAdded(it.id); if (cur === 'bag') route(true);
+      if (!editUid) setTimeout(() => crew('added', it.id, it.n), 420);
     });
   }
   let SI = null;
@@ -362,7 +381,7 @@
   }
   function renderSimple() {
     const { it, cfg } = SI, si = cfg.sel.size || 0, box = $('#si'); if (!box) return;
-    box.innerHTML = `<div class="it-ph">${it.img ? `<img src="${imgL(it.img)}" alt="${esc(it.n)}">` : `<span class="mark" aria-hidden="true">${it.mark}</span>`}</div>
+    box.innerHTML = `<div class="it-ph">${it.img ? `<img src="${imgL(it.img)}" alt="${esc(it.n)}"><button class="zoom-btn" type="button" data-act="zoom" data-k="${it.img}" data-n="${esc(it.n)}">${ic('search')}Zoom</button>` : `<span class="mark" aria-hidden="true">${it.mark}</span>`}</div>
       <p class="it-d">${esc(it.d)}</p>
       ${it.groups.map(g => {
         if (g.one && g.ch.length < 2 && !g.ch[0].p) return '';
@@ -379,38 +398,70 @@
       if (editUid) { const i = S.cart.findIndex(x => x.uid === editUid); if (i >= 0) S.cart[i] = { ...l, uid: editUid, free: S.cart[i].free }; save(); }
       else { addLine(l); fly(from); toast({ img: it.img, t: `Added: ${qty > 1 ? qty + ' × ' : ''}${it.n}`, s: lineDesc(l), acts: [['View bag', () => go('bag')]] }); }
       closeSheet(); markAdded(it.id); if (cur === 'bag') route(true);
+      if (!editUid) setTimeout(() => crew('added', it.id, it.n), 420);
     });
   }
-  // deals
+  // deals: the ads from sanpeggiopizza.com/offers, each with a one-tap action
   let DS = null;
+  const SODAS = ['Coca-Cola', 'Diet Coke', 'Coca-Cola Zero Sugar', 'Sprite', 'Pibb Extra', 'Minute Maid Lemonade'];
   const topOpts = sel => `<option value="">Cheese</option>${D.tops.filter(t => t.byo).map(t => `<option value="${t.n}"${t.n === sel ? ' selected' : ''}>${t.n}</option>`).join('')}`;
-  const defDeal = id => ({ double: ['Pepperoni', '', 'Mild Buffalo'], duo: [['Pepperoni', 'Sausage'], ['Pepperoni', 'Mushrooms']] }[id]);
-  function dealCfg(id) { const d = defDeal(id); return { p: d.map(v => Array.isArray(v) ? v : v === '' ? [''] : (DEAL[id].parts[d.indexOf(v)].kind === 'flav' ? v : [v])) }; }
-  function openDeal(id, editUid) {
+  const DEF = { family: ['superduper', ['Pepperoni'], 'Coca-Cola'], duo: [['Pepperoni', 'Sausage'], ['Pepperoni', 'Mushrooms']] };
+  const dealCfg = id => ({ p: clone(DEF[id] || []) });
+  const adSrc = (d, big) => `assets/img/ads/${d.ad}${big ? '' : '-s'}.webp`;
+  const dealAct = d => d.dine ? 'Details' : d.code ? 'Use code' : 'Add deal';
+  function openDeal(id, editUid, promo) {
     const d = DEAL[id], l = editUid ? S.cart.find(x => x.uid === editUid) : null;
     DS = { d, cfg: l ? clone(l.cfg) : dealCfg(id), editUid };
-    const flav = ['Mild Buffalo', 'Hot Buffalo', 'Parmesan Garlic', 'Lemon Pepper', 'Mango Habanero'];
-    openSheet(`${head(esc(d.title), 'Online deal · ' + money(d.price))}<div class="sh-body"><div class="it-ph"><img src="${imgL(d.img)}" alt=""></div><p class="it-d">${esc(d.line)}. Choose what goes in it.</p>
-      ${d.parts.map((p, i) => p.kind === 'flav' ? `<div class="grp"><label class="field"><span>${esc(p.n)}: flavour</span><select data-dp="${i}">${flav.map(f => `<option${f === DS.cfg.p[i] ? ' selected' : ''}>${f}</option>`).join('')}</select></label></div>`
-        : `<div class="grp"><p class="k">${esc(p.n)} · ${p.kind === 'top2' ? 'two toppings' : 'one topping'}</p><div class="two">${[0, ...(p.kind === 'top2' ? [1] : [])].map(j => `<label class="field"><span class="sr">Topping ${j + 1}</span><select data-dp="${i}" data-j="${j}">${topOpts((DS.cfg.p[i] || [])[j])}</select></label>`).join('')}</div></div>`).join('')}
-      </div><div class="sh-foot"><button class="btn" type="button" data-act="deal-add">${editUid ? 'Update deal' : 'Add deal'} · ${money(d.price)}</button></div>`, { label: d.title, onClose: () => { DS = null; } });
+    const field = (p, i) => {
+      if (p.kind === 'spec') return `<div class="grp"><label class="field"><span>${esc(p.n)}</span><select data-dp="${i}">${D.items.filter(x => x.kind === 'pizza').map(x => `<option value="${x.id}"${x.id === DS.cfg.p[i] ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label></div>`;
+      if (p.kind === 'soda') return `<div class="grp"><label class="field"><span>${esc(p.n)}</span><select data-dp="${i}">${SODAS.map(f => `<option${f === DS.cfg.p[i] ? ' selected' : ''}>${f}</option>`).join('')}</select></label></div>`;
+      return `<div class="grp"><p class="k">${esc(p.n)} · ${p.kind === 'top2' ? 'two toppings' : 'one topping'}</p><div class="two">${[0, ...(p.kind === 'top2' ? [1] : [])].map(j => `<label class="field"><span class="sr">Topping ${j + 1}</span><select data-dp="${i}" data-j="${j}">${topOpts((DS.cfg.p[i] || [])[j])}</select></label>`).join('')}</div></div>`;
+    };
+    const foot = d.dine ? `<a class="btn line" href="locations.html">Find a store</a><button class="btn" type="button" data-act="close">Got it</button>`
+      : d.code ? `${promo ? '<button class="btn line" type="button" data-act="close">Not now</button>' : ''}<button class="btn" type="button" data-act="deal-add">Use code ${esc(d.code)}</button>`
+      : `${promo ? '<button class="btn line" type="button" data-act="close">Not now</button>' : ''}<button class="btn" type="button" data-act="deal-add">${editUid ? 'Update deal' : 'Add deal'} · ${money(d.price)}</button>`;
+    openSheet(`${head(esc(d.title), promo ? 'Today’s offer' : d.dine ? 'Dine-in offer' : d.code ? 'Online offer · code ' + d.code : 'Online deal · ' + money(d.price) + (d.was ? ' (was ' + money(d.was) + ')' : ''))}<div class="sh-body"><img class="ad-big" src="${adSrc(d, true)}" alt="${esc(d.title)}. ${esc(d.line)}"><p class="it-d">${esc(d.line)}</p>
+      ${d.parts && !promo ? d.parts.map(field).join('') : ''}
+      ${d.code && d.adds ? `<p class="note" style="margin-top:12px">${ic('tag')}<span>Adds ${d.adds[1] > 1 ? d.adds[1] + ' × ' : ''}${esc(ITEM[d.adds[0]].n)} and the code to your bag. Change them in the bag any time.</span></p>` : ''}
+      ${d.dine ? `<p class="note" style="margin-top:12px">${ic('store')}<span>Dine-in only, so it isn’t ordered online. Show this at the counter.</span></p>` : ''}
+      </div><div class="sh-foot">${foot}</div>`, { label: d.title, onClose: () => { DS = null; } });
     $$('[data-dp]', sheet).forEach(s => s.addEventListener('change', () => { const i = +s.dataset.dp; if (s.dataset.j == null) DS.cfg.p[i] = s.value; else { const a = DS.cfg.p[i] = [...(DS.cfg.p[i] || [])]; a[+s.dataset.j] = s.value; } }));
   }
-  function addDeal(id, quickFrom) {
+  function addDeal(id, from) {
     const d = DEAL[id];
+    if (d.dine) { openDeal(id); return; }
     needStore(() => {
-      if (id === 'bogo') {
-        if (!S.cart.some(l => D.codes.BOGOPIZZA.test(l))) { addLine({ kind: 'byo', id: 'cheese', cfg: pizzaCfg(ITEM.cheese), qty: 2 }); }
-        S.code = 'BOGOPIZZA'; save(); fly(quickFrom);
-        toast({ img: 'cheese', t: '2nd large pizza 50% off', s: 'Code BOGOPIZZA is on your bag. Swap the pizzas for any large.', acts: [['View bag', () => go('bag')]] });
+      if (d.code) {
+        if (d.adds) {
+          const [iid, n, sel] = d.adds, it = ITEM[iid], rule = D.codes[d.code];
+          const have = S.cart.filter(l => rule.kind === 'bogo' ? rule.test(l) : l.id === iid).reduce((a, l) => a + l.qty, 0);
+          if (have < n) addLine(it.kind === 'simple' ? { kind: 'simple', id: iid, cfg: { sel: { ...simpleCfg(it).sel, ...(sel || {}) } }, qty: n - have } : { kind: it.kind, id: iid, cfg: pizzaCfg(it), qty: n - have });
+        }
+        S.code = d.code; save(); closeSheet(); fly(from); setTimeout(() => crew('deal', id), 420);
+        const t = totals();
+        toast({ img: d.img, t: `${d.code} is on your bag`, s: t.ok ? d.title : `${d.code} ${t.msg}`, acts: d.code === 'FREEDEL50' && S.mode !== 'delivery' ? [['Switch to delivery', () => openStore({ mode: 'delivery' })]] : [['View bag', () => go('bag')]] });
+        if (cur === 'bag') route(true);
         return;
       }
-      if (id === 'free') { S.mode = 'delivery'; persist(); openStore({ mode: 'delivery' }); return; }
       const l = { kind: 'deal', id, cfg: DS && DS.d.id === id ? clone(DS.cfg) : dealCfg(id), qty: 1 };
-      if (DS && DS.editUid) { const i = S.cart.findIndex(x => x.uid === DS.editUid); S.cart[i] = { ...l, uid: DS.editUid }; save(); closeSheet(); return; }
-      addLine(l); fly(quickFrom || $('.it-ph img', sheet)); closeSheet();
+      if (DS && DS.editUid) { const i = S.cart.findIndex(x => x.uid === DS.editUid); S.cart[i] = { ...l, uid: DS.editUid }; save(); closeSheet(); if (cur === 'bag') route(true); return; }
+      addLine(l); fly(from || $('.ad-big', sheet)); closeSheet(); setTimeout(() => crew('deal', id), 420);
       toast({ img: d.img, t: `Added: ${d.title}`, s: dealDesc(l), acts: [['Customize', () => openDeal(id, S.cart[S.cart.length - 1].uid)]] });
+      if (cur === 'bag') route(true);
     });
+  }
+  // now and then, a current offer greets you when the app opens (at most once a day, never over checkout or a deep link)
+  function maybePromo() {
+    const force = /[?&]promo/.test(location.search);
+    if (!force && (cur !== 'menu' || /[?&]nointro/.test(location.search))) return;
+    const w = wall(Date.now()), day = `${w.y}-${w.mo}-${w.d}`;
+    let last = '', n = 0; try { last = localStorage.getItem('sp:promo-day') || ''; n = +localStorage.getItem('sp:promo-n') || 0; } catch (e) { /* */ }
+    if (!force && last === day) return;
+    if (!sheet.hidden || $('#intro')) { setTimeout(maybePromo, 1500); return; }
+    const pool = D.deals.filter(d => !d.dine || (w.wd !== 'Friday' && w.wd !== 'Saturday' && w.wd !== 'Sunday' && w.h < 14));
+    const d = pool[n % pool.length];
+    try { localStorage.setItem('sp:promo-day', day); localStorage.setItem('sp:promo-n', n + 1); } catch (e) { /* */ }
+    openDeal(d.id, null, true); sheet.classList.add('promo');
   }
 
   // ------------------------------------------------------------------ builder
@@ -480,7 +531,7 @@
     const it = ITEM[B.id], l = { kind: it.kind, id: it.id, cfg: clone(B.cfg), qty: B.qty };
     needStore(() => {
       if (B.editUid) { const i = S.cart.findIndex(x => x.uid === B.editUid); if (i >= 0) S.cart[i] = { ...l, uid: B.editUid }; save(); toast({ img: it.img, t: 'Updated in your bag', s: lineDesc(l) }); B = null; go('bag'); return; }
-      fly($('#bpz .base')); addLine(l);
+      fly($('#bpz .base')); addLine(l); setTimeout(() => crew('added', 'byo', 'Your pizza'), 500);
       toast({ img: it.img, t: `Added: ${it.id === 'byo' ? 'your pizza' : it.n}`, s: lineDesc(l), acts: [['View bag', () => go('bag')], ['Build another', () => openBuilder()]] });
       B = null; setTimeout(() => go('menu'), 650);
     });
@@ -518,6 +569,9 @@
       <h3>${esc(it.n)}</h3><p class="meta">${esc(metaTxt(it))}</p>
       <div class="pr"><span class="price">${fromPrice(it)}</span><button class="plus" type="button" data-act="quick" data-id="${it.id}" aria-label="Add ${esc(it.kind === 'simple' ? it.n : 'a large ' + it.n)} to your bag">${ic('plus')}</button></div></article>`;
   }
+  function adCard(d, i) {
+    return `<article class="adcard fx" style="--d:${(i % 4) * 60}ms" data-id="${d.id}"><button class="ad-hit" type="button" data-act="deal-open" data-id="${d.id}" aria-label="${esc(d.title)}: see the offer"></button><img src="${adSrc(d)}" alt="${esc(d.title)}. ${esc(d.line)}" width="360" height="450" loading="lazy" fetchpriority="low" decoding="async"><div class="ad-foot"><span class="ad-tag">${esc(d.tag)}</span><button class="chip add" type="button" data-act="deal" data-id="${d.id}">${dealAct(d)}</button></div></article>`;
+  }
   function dealTicket(d, i, big) {
     const act = d.id === 'free' ? 'Switch' : 'Add deal';
     return `<div class="deal ${d.tone}${big ? '' : ' fx'}" style="--d:${i * 70}ms${big ? ';width:auto' : ''}"><span class="tag">${esc(d.id === 'bogo' ? 'Code ' + d.code : d.id === 'free' ? 'Delivery' : 'Online only · ' + d.small)}</span><span class="big">${esc(d.big)}${d.id !== 'double' ? ` <small>${esc(d.small)}</small>` : ''}</span><p>${esc(d.line)}</p>${d.img ? `<img src="${img(d.img)}" alt="" loading="lazy" fetchpriority="low" decoding="async">` : ''}<button class="chip add" type="button" data-act="deal" data-id="${d.id}">${act}</button>${d.parts ? `<button class="sr" type="button" data-act="deal-open" data-id="${d.id}">Customize ${esc(d.title)}</button>` : ''}</div>`;
@@ -550,7 +604,7 @@
     }).join('');
     rest.innerHTML = `${greet ? `<div class="welcome fx"><h1 class="disp">${S.profile ? 'Welcome back, ' + esc(S.profile.name.split(' ')[0]) : 'Welcome back'}</h1>${ptsBar()}</div>${usualHTML()}${S.favs.length ? `<div class="sec-h" style="padding-top:18px"><h2 style="font-size:24px">Your favorites</h2><small>One tap</small></div><div class="favs">${S.favs.map(favCard).join('')}</div>` : ''}` : ''}
       <div class="sec-h"><h2>Online deals</h2><a class="link" href="#deals">See all</a></div>
-      <div class="strip">${D.deals.map((d, i) => dealTicket(d, i)).join('')}</div>
+      <div class="strip ads">${D.deals.map(adCard).join('')}</div>
       <nav class="cats" id="cats" aria-label="Menu categories">${D.cats.map((c, i) => `<a class="cat${i ? '' : ' on'}" href="#menu/${c.k}" data-cat="${c.k}"><img src="${img(c.img)}" alt="" loading="lazy" fetchpriority="low" decoding="async">${esc(c.n)}</a>`).join('')}</nav>
       ${secs}
       <section class="brand fx" aria-label="More from Sanpeggio’s"><p class="k" style="margin-bottom:10px">Handmade is happiness</p><div class="brand-grid">
@@ -583,11 +637,12 @@
   }
 
   function vDeals() {
-    view.innerHTML = `<div class="vw"><div class="page-h"><h1 class="disp">Deals</h1></div><p class="lede">Only when you order here, not on delivery apps. Tap one and it builds itself; customize it in the bag.</p>
+    view.innerHTML = `<div class="vw"><div class="page-h"><h1 class="disp">Deals</h1></div><p class="lede">This week’s offers from Sanpeggio’s. Tap one and it builds itself in your bag.</p>
       ${S.profile ? `<div class="pad">${ptsBar()}</div>` : `<div class="pad"><button class="reward-row" type="button" data-act="account">${ic('star')}<span class="grow">Earn a point for every dollar. ${R.reward} points = a free cheese bread. <u>Join free</u></span></button></div>`}
-      <div class="pad stack" style="margin-top:12px">${D.deals.map((d, i) => dealTicket(d, i, true)).join('')}
-        <a class="card row" href="offers.html" style="padding:14px"><img src="${img('superduper')}" alt="" style="width:58px;rotate:30deg"><span class="grow"><b style="font:900 15px/1.15 Nunito;display:block">Spin for a deal</b><small style="display:block;font:700 12.5px/1.3 Nunito;color:var(--mute)">Spin the pizza on our offers page for this week’s codes</small></span><span class="chip on">${ic('spin')}Spin</span></a>
-        <p class="note">${ic('tag')}<span>Codes: BOGOPIZZA (2nd large pizza 50% off), BOGOWINGS (2nd 12 pc wings), BOGOPASTA (2nd Fettuccine Alfredo). Enter them in your bag.</span></p></div></div>`;
+      <div class="adgrid" style="margin-top:14px">${D.deals.map(adCard).join('')}</div>
+      <div class="pad stack" style="margin-top:14px">
+        <a class="card row" href="offers.html" style="padding:14px"><img src="${img('superduper')}" alt="" style="width:58px;rotate:30deg"><span class="grow"><b style="font: 700 15px/1.15 var(--sans);display:block">Spin for a deal</b><small style="display:block;font: 500 12.5px/1.3 var(--sans);color:var(--mute)">Spin the pizza on our offers page for this week’s codes</small></span><span class="chip on">${ic('spin')}Spin</span></a>
+        <p class="note">${ic('tag')}<span>One code per order, as on sanpeggiopizza.com: BOGOPIZZA, BOGOWINGS, BOGOPASTA, FREEDEL50 and FREEBRDSTKS. Tap “Use code” or type it in your bag.</span></p></div></div>`;
     fillBars();
   }
 
@@ -596,7 +651,10 @@
     if (!S.cart.length) return pane ? `<div class="empty" style="padding:20px 0"><img src="${img('cheese')}" alt="" style="width:120px"><p>Your bag is empty. Tap + on anything to add it.</p></div>${S.store ? promise() : ''}`
       : `<div class="empty"><img src="${img('cheese')}" alt=""><h2>Your bag is empty</h2><p>Tap + on any pizza and it lands here, with the total always on screen.</p><a class="btn" href="#menu">Browse the menu ${ic('right')}</a></div>`;
     const sugg = D.addons.filter(id => !S.cart.some(l => l.id === id)).slice(0, 3);
-    const freeBar = S.mode === 'delivery' ? `<div class="free">${t.sub - t.disc >= R.freeOver ? `${ic('check')} Free delivery unlocked` : `${money(R.freeOver - (t.sub - t.disc))} away from free delivery`}<div class="bar-p"><i data-w="${Math.min(100, (t.sub - t.disc) / R.freeOver * 100)}%"></i></div></div>` : '';
+    const base = t.sub - t.disc, freeOn = S.code === 'FREEDEL50';
+    const freeBar = S.mode !== 'delivery' ? '' : freeOn || base < R.freeOver
+      ? `<div class="free">${freeOn && t.ok ? `${ic('check')} Free delivery with FREEDEL50` : `${money(Math.max(0, R.freeOver - base))} away from free delivery (code FREEDEL50)`}<div class="bar-p"><i data-w="${Math.min(100, base / R.freeOver * 100)}%"></i></div></div>`
+      : `<button class="reward-row" type="button" data-act="deal" data-id="freedel">${ic('moto')}<span class="grow">Over $40: delivery is free with code FREEDEL50${S.code ? ' (it replaces ' + esc(S.code) + ')' : ''}</span><span class="link">Use</span></button>`;
     const canRedeem = S.profile && S.profile.points >= R.reward && !S.cart.some(l => l.free);
     return `${promise()}
       <div class="lines">${S.cart.map(l => `<div class="line" data-uid="${l.uid}">${lineMark(l) ? `<span class="mark">${lineMark(l)}</span>` : `<img src="${lsrc(l)}" alt="">`}<div class="grow"><b>${esc(lineTitle(l))}</b><span class="ds">${esc(lineDesc(l))}</span><span class="acts">${l.free ? '' : `<button class="link" type="button" data-act="edit" data-uid="${l.uid}">Edit</button>`}<button class="link" type="button" data-act="remove" data-uid="${l.uid}" style="color:var(--mute)">Remove</button></span></div><div class="r"><span class="price money" style="font-size:19px">${l.free ? 'Free' : money(unit(l) * l.qty)}</span>${l.free ? '' : `<span class="mini-q"><button type="button" data-act="qty" data-uid="${l.uid}" data-d="-1" aria-label="One less ${esc(lineTitle(l))}">${ic(l.qty > 1 ? 'minus' : 'trash')}</button><b>${l.qty}</b><button type="button" data-act="qty" data-uid="${l.uid}" data-d="1" aria-label="One more ${esc(lineTitle(l))}">${ic('plus')}</button></span>`}</div></div>`).join('')}</div>
@@ -604,7 +662,7 @@
       ${canRedeem ? `<button class="reward-row" type="button" data-act="redeem">${ic('star')}<span class="grow">Use ${R.reward} points: a free small cheese bread</span><span class="link">Add</span></button>` : ''}
       ${sugg.length ? `<p class="k" style="margin-top:4px">Goes great with · tap + to add</p><div class="addons">${sugg.map(id => { const it = ITEM[id]; return `<div class="addon"><img src="${img(it.img)}" alt="" loading="lazy" fetchpriority="low" decoding="async"><b>${esc(it.n)}</b><small>${fromPrice(it).replace('from ', '')}</small><button class="plus" type="button" data-act="quick" data-id="${id}" aria-label="Add ${esc(it.n)}">${ic('plus')}</button></div>`; }).join('')}</div>` : ''}
       <div class="code"><input id="code" placeholder="Deal or promo code" aria-label="Deal or promo code" value="${esc(S.code)}" autocapitalize="characters"><button class="btn dark sm" type="button" data-act="code">${S.code ? 'Change' : 'Apply'}</button></div>
-      ${S.code ? (t.disc ? `<p class="code-ok">${ic('check')}${esc(S.code)}: ${esc(t.dn)}</p>` : `<p class="code-bad">${esc(S.code)} is on, but needs a second qualifying item: ${esc(D.codes[S.code].n)}.</p>`) : ''}
+      ${S.code ? (t.ok ? `<p class="code-ok">${ic('check')}${esc(S.code)}: ${esc(t.dn)}</p>` : `<p class="code-bad">${esc(S.code)} ${esc(t.msg)}.</p>`) : ''}
       <div><div class="sum"><span>Subtotal</span><span class="money">${money(t.sub)}</span></div>${t.disc ? `<div class="sum g"><span>Deal</span><span class="money">−${money(t.disc)}</span></div>` : ''}${S.mode === 'delivery' ? `<div class="sum"><span>Delivery</span><span class="money">${t.fee ? money(t.fee) : 'Free'}</span></div>` : ''}<div class="sum"><span>Estimated tax</span><span class="money">${money(t.tax)}</span></div><div class="sum t"><span>Total</span><span class="money">${money(t.total)}</span></div></div>
       ${pane ? `<button class="btn" type="button" data-act="checkout">Checkout · ${money(t.total)}</button>` : ''}`;
   }
@@ -615,6 +673,7 @@
   }
   function vBag() {
     const t = totals();
+    if (!S.cart.length) setTimeout(() => crew('react', 'Nothing here yet. Try the Super-Duper!'), 600);
     view.innerHTML = `<div class="vw"><div class="page-h"><a class="hbtn" href="#menu" aria-label="Back to the menu">${ic('left')}</a><h1 class="disp">Your bag</h1>${t.count ? `<span class="k">${t.count} item${t.count > 1 ? 's' : ''}</span>` : ''}</div>
       <div class="pad stack" id="bag-b">${bagBody(false)}</div>
       ${S.cart.length ? `<div class="foot-bar"><button class="btn" type="button" data-act="checkout">Checkout · ${money(t.total)} ${ic('right')}</button></div>` : ''}</div>`;
@@ -647,7 +706,7 @@
         ${S.profile ? `<p class="reward-row">${ic('star')}<span class="grow">You’ll earn <b>${Math.floor(t.sub - t.disc)} points</b> on this order.</span></p>` : `<button class="reward-row" type="button" data-act="account">${ic('star')}<span class="grow">Earn <b>${Math.floor(t.sub - t.disc)} points</b> on this order. <u>Sign in or join</u> (optional)</span></button>`}
         <div><div class="sum"><span>Subtotal</span><span class="money">${money(t.sub)}</span></div>${t.disc ? `<div class="sum g"><span>Deal</span><span class="money">−${money(t.disc)}</span></div>` : ''}${S.mode === 'delivery' ? `<div class="sum"><span>Delivery</span><span class="money">${t.fee ? money(t.fee) : 'Free'}</span></div>` : ''}<div class="sum"><span>Estimated tax</span><span class="money">${money(t.tax)}</span></div><div class="sum t"><span>Total</span><span class="money">${money(t.total)}</span></div></div>
       </form>
-      <div class="foot-bar"><button class="btn" type="button" data-act="place">Place order · ${money(t.total)}</button><p style="text-align:center;font:700 11.5px/1.3 Nunito;color:var(--mute);margin-top:9px">No account needed · Preview build: no order is sent to the store</p></div></div>`;
+      <div class="foot-bar"><button class="btn" type="button" data-act="place">Place order · ${money(t.total)}</button><p style="text-align:center;font: 500 11.5px/1.3 var(--sans);color:var(--mute);margin-top:9px">No account needed · Preview build: no order is sent to the store</p></div></div>`;
     const f = $('#co'); f.addEventListener('input', e => { const fl = e.target.closest('.field'); if (fl) { fl.classList.remove('bad'); const er = $('.err', fl); er && er.remove(); } if (e.target.name === 'exp') { let v = digits(e.target.value).slice(0, 4); if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2); e.target.value = v; } if (e.target.name === 'card') { e.target.value = digits(e.target.value).slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 '); } });
   }
   function validate(wallet) {
@@ -671,7 +730,7 @@
     if (!S.store) return needStore(() => go('checkout'));
     const who = validate(wallet); if (!who) return;
     if (S.mode === 'delivery' && who.addr) S.addr = who.addr;
-    const ov = document.createElement('div'); ov.className = 'paying'; ov.innerHTML = `<div><i></i><b style="font:900 17px/1.2 Nunito;display:block">${wallet ? 'Paying with ' + esc(wallet) : 'Placing your order'}…</b><small style="display:block;font:700 12.5px/1.4 Nunito;color:var(--mute);margin-top:6px">Preview: nothing is charged</small></div>`;
+    const ov = document.createElement('div'); ov.className = 'paying'; ov.innerHTML = `<div><i></i><b style="font: 700 17px/1.2 var(--sans);display:block">${wallet ? 'Paying with ' + esc(wallet) : 'Placing your order'}…</b><small style="display:block;font: 500 12.5px/1.4 var(--sans);color:var(--mute);margin-top:6px">Preview: nothing is charged</small></div>`;
     document.body.append(ov);
     setTimeout(() => {
       const t = totals(), ready = readyAt().getTime(), id = ++S.seq;
@@ -682,61 +741,122 @@
     }, wallet ? 1400 : 1000);
   }
 
-  // ------------------------------------------------------------------ tracker
-  const STEP_P = [['Received', 0], ['Hand-tossed', .22], ['In the oven', .45], ['Ready', 1]];
-  const STEP_D = [['Received', 0], ['Baked', .5], ['On its way', .62], ['At your door', 1]];
+  // ------------------------------------------------------------------ tracker: the client's layout (status, ready time, 5 steps, pickup + order cards)
+  // with a live scene where the logo chefs act out each step, things to poke, and emoji cheers for the kitchen
+  const STAGES_P = [['Order received', 0], ['Making', .2], ['Baking', .45], ['Boxing', .85], ['Ready for pickup', 1]];
+  const STAGES_D = [['Order received', 0], ['Making', .2], ['Baking', .4], ['On its way', .6], ['Delivered', 1]];
+  const TITLES_P = ['We got your order', 'Making your pizza', 'In the oven', 'Boxing it up', 'Ready for pickup'];
+  const TITLES_D = ['We got your order', 'Making your pizza', 'In the oven', 'On its way', 'Delivered'];
+  const SAYS = [['Got your ticket!', 'Reading it now…'], ['Tossing your dough!', 'Toppings going on!'], ['Into the oven!', 'Smells amazing in here.'], ['Boxing it up!', 'Nice and hot.'], ['It’s ready!', 'Come and get it!']];
+  const SAYS_D = [null, null, null, ['On its way!', 'Hot bag, fast scooter.'], ['Delivered!', 'Enjoy every slice!']];
+  const CHEERS = { '🍕': 'Pizza power!', '😋': 'Yum, right?', '🔥': 'It’s hot in here!', '❤️': 'We love you too!', '👏': 'Thank you!' };
   function orderClock(o) {
     const st = STORE[o.store], prepMs = ((st ? st.prep : 18) + (o.mode === 'delivery' ? R.deliveryExtra : 0)) * 6e4;
     const start = Math.max(o.placed, o.ready - prepMs), now = Date.now() + (o.skip || 0);
     return { p: Math.max(0, Math.min(1, (now - start) / Math.max(1, o.ready - start))), left: Math.max(0, o.ready - now), start, now };
   }
+  const stagesOf = o => o.mode === 'delivery' ? STAGES_D : STAGES_P;
+  const stageAt = (o, p) => { let k = 0; stagesOf(o).forEach((s, i) => { if (p >= s[1]) k = i; }); return k; };
   function vOrder(id) {
     const o = S.orders.find(x => String(x.id) === String(id)); if (!o) { go('orders'); return; }
-    const st = STORE[o.store], del = o.mode === 'delivery', steps = del ? STEP_D : STEP_P;
+    const st = STORE[o.store], del = o.mode === 'delivery', stages = stagesOf(o);
     const dirs = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(st.n + ' Sanpeggio’s Pizza ' + st.a + ' ' + st.c)}`;
-    view.innerHTML = `<div class="vw trk ${del ? 'delivery' : 'pickup'}">
-      <div class="trk-h"><p class="k">Order #${o.id} · ${esc(st.n)}${o.scheduled ? ' · scheduled' : ''}</p><h1 class="disp" id="t-h"></h1><p id="t-s"></p></div>
-      ${del ? `<div class="dmap" id="dmap"><svg viewBox="0 0 358 290" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 60 L120 90 L200 40 L370 70" stroke="#fff" stroke-width="14" fill="none" opacity=".85"/><path d="M-10 230 L140 200 L260 250 L370 220" stroke="#fff" stroke-width="14" fill="none" opacity=".85"/><path d="M90 -10 L120 90 L140 200 L120 310" stroke="#fff" stroke-width="10" fill="none" opacity=".85"/><path d="M260 -10 L250 130 L260 250 L250 310" stroke="#fff" stroke-width="10" fill="none" opacity=".85"/><path id="route" d="M84 92 C 130 100, 135 150, 145 200 S 230 240, 290 232" stroke="var(--red)" stroke-width="5" fill="none" stroke-linecap="round"/><path id="route-done" d="M84 92 C 130 100, 135 150, 145 200 S 230 240, 290 232" stroke="var(--green)" stroke-width="5" fill="none" stroke-linecap="round"/></svg><span class="shop" style="left:23.5%;top:31.7%">${ic('store')}</span><span class="home" style="left:81%;top:80%">${ic('user')}</span><img class="rider" id="rider" src="assets/img/app/rider.webp" alt="Your delivery on its way"></div>`
-        : `<div class="oven" id="oven"><svg class="ring" viewBox="0 0 270 270" aria-hidden="true"><circle cx="135" cy="135" r="124" fill="none" stroke="rgba(255,233,189,.14)" stroke-width="10"/><circle id="t-ring" cx="135" cy="135" r="124" fill="none" stroke="#FF7A1A" stroke-width="10" stroke-linecap="round" stroke-dasharray="779" stroke-dashoffset="779"/></svg><img src="${img(lineImg(o.lines.find(l => l.kind !== 'simple') || o.lines[0]) || 'superduper')}" alt=""><span class="t" id="t-t"></span></div>`}
-      <div class="track" id="t-track" role="list">${steps.map(s => `<span role="listitem"><i></i>${s[0]}<small></small></span>`).join('')}</div>
-      <div class="trk-b">
-        ${del ? `<div class="card row" style="padding:12px 14px"><span class="hbtn" style="background:var(--cream);box-shadow:none">${ic('moto')}</span><div class="grow"><b style="font:900 14px/1.2 Nunito;display:block">To ${esc(o.addr)}</b><small style="display:block;font:700 12px/1.3 Nunito;color:var(--mute)">From ${esc(st.n)} · hot bag, contact-free drop-off</small></div><a class="hbtn" href="tel:+1${digits(st.ph)}" aria-label="Call ${esc(st.n)}">${ic('phone')}</a></div>`
-        : `<div class="glass">${ic('nav')}<div class="grow"><b>${esc(st.n)} · ${esc(st.a)}</b><small>Walk in and give the name “${esc(o.name)}”${o.pay === 'Pay at pickup' ? ' · pay at the counter' : ''}</small></div><a class="chip" href="${dirs}" target="_blank" rel="noopener">Directions</a></div>`}
-        <details class="${del ? 'card' : 'glass'}" style="padding:12px 14px;display:block"><summary style="font:900 14px/1.2 Nunito;cursor:pointer">Your order · ${money(o.totals.total)}${o.phone ? ' · text to ' + esc(o.phone) : ''}</summary><div style="margin-top:8px;font:700 13px/1.5 Nunito">${o.lines.map(l => `<p>${l.qty} × ${esc(lineTitle(l))} <span style="opacity:.75">${esc(lineDesc(l))}</span></p>`).join('')}<p style="margin-top:6px">Paid with: ${esc(o.pay)}</p></div></details>
+    const t = o.totals;
+    view.innerHTML = `<div class="vw tk">
+      <p class="tk-meta">Order SP ${o.id} · ${del ? 'Delivery' : 'Pickup'} · ${esc(st.n)}</p>
+      <section class="card tk-top">
+        <div class="tk-copy">
+          <p class="tk-kick">Pizza tracker</p>
+          <h1 class="disp" id="t-h"></h1>
+          <p class="tk-sub" id="t-s"></p>
+          <div class="tk-ready"><span class="tk-badge"><small id="t-bl">${del ? 'Arrives about' : 'Ready about'}</small><b id="t-time">${fmtT(o.ready)}</b></span><p id="t-note">${o.phone ? `We will text you when it is ${del ? 'on its way' : 'ready'}.` : 'This page updates by itself.'}</p></div>
+        </div>
+        <div class="tk-scene" id="t-scene" aria-live="polite"><div class="tk-props" id="t-props"></div><div class="tk-counter"></div><div class="tk-fx" id="t-fx" aria-hidden="true"></div></div>
+      </section>
+      <section class="card tk-steps" aria-label="Order progress"><ol id="t-track">${stages.map((s, i) => `<li><span class="tk-seg"><i></i></span><span class="tk-dot">${i + 1}</span><b>${s[0]}</b><small></small></li>`).join('')}</ol></section>
+      <section class="card tk-react"><p class="tk-rk">Cheer the kitchen</p><div class="tk-emojis" role="group" aria-label="Send the chefs a cheer">${Object.keys(CHEERS).map(e => `<button type="button" data-act="cheer" data-e="${e}" aria-label="Send ${e}">${e}</button>`).join('')}</div><span class="tk-count" id="t-count" aria-live="polite"></span></section>
+      <div class="tk-cards">
+        <section class="card tk-card">${del
+          ? `<h2 class="disp">Delivering to</h2><p class="tk-strong">${esc(o.addr)}</p><p class="tk-dim">From Sanpeggio’s ${esc(st.n)} · hot bag, contact-free drop-off</p><div class="tk-btns"><a class="pill-btn red" href="tel:+1${digits(st.ph)}">Call the store</a></div>`
+          : `<h2 class="disp">Pick up at</h2><p class="tk-strong">Sanpeggio’s ${esc(st.n)}</p><p class="tk-dim">${esc(st.a)}, ${esc(st.c.split(',')[0])}</p><p class="tk-dim">Give the name “${esc(o.name)}”${o.pay === 'Pay at pickup' ? ' and pay at the counter' : ''}.</p><div class="tk-btns"><a class="pill-btn red" href="${dirs}" target="_blank" rel="noopener">Get directions</a><a class="pill-btn line" href="tel:+1${digits(st.ph)}">Call the store</a></div>`}</section>
+        <section class="card tk-card"><h2 class="disp">Your order</h2>
+          ${o.lines.map(l => `<div class="tk-line"><div><b>${l.qty} × ${esc(lineTitle(l))}</b><small>${esc(lineDesc(l))}</small></div><span>${l.free ? 'Free' : money(unit(l) * l.qty)}</span></div>`).join('')}
+          <div class="tk-sum">${t.disc ? `<p><span>Deal</span><span>−${money(t.disc)}</span></p>` : ''}${del ? `<p><span>Delivery</span><span>${t.fee ? money(t.fee) : 'Free'}</span></p>` : ''}<p><span>Estimated tax</span><span>${money(t.tax)}</span></p><p class="tk-total"><span>Total paid</span><span>${money(t.total)}</span></p></div>
+          <button class="tk-again" type="button" data-act="reorder" data-id="${o.id}">Order this again</button></section>
+      </div>
+      <div class="tk-more">
         <button class="btn line" type="button" data-act="savefav" data-id="${o.id}">${ic('heart')}${S.favs.some(f => f.from === o.id) ? 'Saved to favorites' : 'Save as a favorite'}</button>
-        ${S.profile ? '' : `<button class="btn ${del ? 'line' : 'cream'}" type="button" data-act="account">${ic('star')}Save my details & earn points</button>`}
+        ${S.profile ? '' : `<button class="btn cream" type="button" data-act="account">${ic('star')}Save my details & earn points</button>`}
         <button class="skipper" type="button" data-act="skip" data-id="${o.id}">Preview: skip to the next step</button>
       </div></div>`;
-    tick(o); timers.push(setInterval(() => tick(o), 1000));
+    o.__stage = -1; tick(o); timers.push(setInterval(() => tick(o), 1000));
+  }
+  // the scene for each step: props built from the menu photos and simple shapes, plus one or more logo chefs
+  function scene(o, k) {
+    const box = $('#t-props'); if (!box) return;
+    const del = o.mode === 'delivery', pz = img(lineImg(o.lines.find(l => l.kind === 'pizza' || l.kind === 'byo' || l.kind === 'deal') || o.lines[0]) || 'superduper');
+    const last = k === 4, road = del && k === 3;
+    let h = '';
+    if (k === 0) h = `<div class="tk-ticket" data-act="poke" data-p="ticket"><i></i><i></i><i></i><span>${ic('check')}</span></div>`;
+    if (k === 1) h = `<img class="tk-dough" data-act="poke" data-p="dough" src="assets/img/app/pie.webp" alt="Dough being tossed"><img class="tk-board" src="${pz}" alt="">`;
+    if (k === 2) h = `<div class="tk-oven" data-act="poke" data-p="oven"><div class="tk-mouth"><div class="tk-fire"></div><img src="${pz}" alt="Your pizza in the oven"></div></div><span class="tk-mins" id="t-mins"></span>`;
+    if (k === 3 && !del) h = `<div class="tk-box" data-act="poke" data-p="box"><img src="${pz}" alt=""><div class="tk-lid"><img src="assets/img/app/logo.webp" alt=""></div></div>`;
+    if (road) h = `<div class="tk-road"><i></i></div><img class="tk-rider" data-act="poke" data-p="rider" src="assets/img/app/rider.webp" alt="Your order on the scooter">`;
+    if (last) h = del ? `<div class="tk-door" data-act="poke" data-p="door"><i></i></div><div class="tk-box closed"><div class="tk-lid"><img src="assets/img/app/logo.webp" alt=""></div></div>` : `<div class="tk-box closed ready" data-act="poke" data-p="box"><div class="tk-lid"><img src="assets/img/app/logo.webp" alt=""></div><span class="tk-steam"><i></i><i></i><i></i></span></div>`;
+    box.innerHTML = h; box.dataset.stage = k; box.className = 'tk-props s' + k + (del ? ' del' : '');
+    $('#t-scene').dataset.stage = k;
+    mountChefs(o, k);
+  }
+  const SC = { who: { 0: ['M'], 1: ['M'], 2: ['L'], 3: ['R'], 4: ['L', 'M', 'R'] }, whoD: { 3: ['M'], 4: ['L', 'M', 'R'] } };
+  function mountChefs(o, k) {
+    const sc = $('#t-scene'); if (!sc) return;
+    $$('.chef-scene', sc).forEach(c => c.remove());
+    if (!window.Crew || !window.Crew.make) { setTimeout(() => { if (o.__stage === k) mountChefs(o, k); }, 700); return; }
+    const del = o.mode === 'delivery', who = (del && SC.whoD[k]) || SC.who[k];
+    const says = (del && SAYS_D[k]) || SAYS[k];
+    who.forEach((c, i) => {
+      const el = window.Crew.make(c, innerWidth < 640 ? .19 : .21); el.dataset.slot = who.length > 1 ? i : (k === 2 ? 'l' : k === 3 && !del ? 'r' : 'm');
+      el.style.bottom = `calc(22% - ${(parseFloat(el.style.height) * .18).toFixed(1)}px)`; sc.insertBefore(el, $('.tk-counter', sc));
+      if (i === Math.floor(who.length / 2)) setTimeout(() => { el.say(says[0], 2800); el.act('hop'); }, 350);
+    });
   }
   let celebrated = {};
   function tick(o) {
     if (!$('#t-h')) return;
-    const { p, left } = orderClock(o), del = o.mode === 'delivery', steps = del ? STEP_D : STEP_P, st = STORE[o.store];
-    let k = 0; steps.forEach((s, i) => { if (p >= s[1]) k = i; });
-    const done = p >= 1, mins = Math.ceil(left / 6e4);
-    const sched = o.scheduled && p === 0;
-    $('#t-h').textContent = sched ? 'Scheduled' : done ? (del ? 'Delivered' : 'Ready!') : steps[k][0] === 'Received' ? 'Order received' : steps[k][0];
-    $('#t-s').innerHTML = sched ? `${del ? 'Arrives' : 'Ready'} ${fmtDay(o.ready)} at <b>${fmtT(o.ready)}</b> · we start it ${(st.prep + (del ? R.deliveryExtra : 0))} min before` : done ? (del ? 'Enjoy. Tell us how it was.' : `Head to ${esc(st.n)}, it’s on the counter.`) : `${del ? 'Arrives about' : 'Ready at'} <b>${fmtT(o.ready)}</b>${o.phone ? ' · we’ll text ' + esc(o.phone) : ''}`;
-    const track = $('#t-track'); track.style.setProperty('--p', (k + (done ? 0 : Math.min(1, (p - steps[k][1]) / ((steps[k + 1] || [0, 1])[1] - steps[k][1])))) / (steps.length - 1));
-    $$('span', track).forEach((s, i) => {
-      s.className = i < k || done ? 'd' : i === k ? 'a' : ''; $('i', s).innerHTML = i < k || done ? ic('check') : '';
-      $('small', s).textContent = fmtT(Math.round(orderClock(o).start + steps[i][1] * (o.ready - orderClock(o).start)));
+    const { p, left, start } = orderClock(o), del = o.mode === 'delivery', stages = stagesOf(o), st = STORE[o.store];
+    const k = stageAt(o, p), done = p >= 1, mins = Math.max(1, Math.ceil(left / 6e4)), sched = o.scheduled && p === 0;
+    if (o.__stage !== k) { o.__stage = k; scene(o, k); }
+    $('#t-h').textContent = sched ? 'Scheduled' : (del ? TITLES_D : TITLES_P)[k];
+    const subs = [`The kitchen at ${st.n} has your ticket and is getting started.`, 'Fresh dough, hand-tossed just for you, with your toppings going on now.', `Baking in our oven. About ${mins} minute${mins > 1 ? 's' : ''} to go.`,
+      del ? `Hot bag, on the scooter to ${o.addr}.` : 'Boxed and kept hot for you at the counter.', del ? 'Enjoy every slice, and tell us how it was.' : `Head to ${st.n} and give the name “${o.name}”.`];
+    $('#t-s').textContent = sched ? `${del ? 'Arrives' : 'Ready'} ${fmtDay(o.ready)} at ${fmtT(o.ready)}. We start it ${st.prep + (del ? R.deliveryExtra : 0)} minutes before.` : subs[k];
+    $('#t-bl').textContent = done ? (del ? 'Delivered at' : 'Ready since') : (del ? 'Arrives about' : 'Ready about');
+    const mEl = $('#t-mins'); if (mEl) mEl.textContent = `${mins} min`;
+    $$('#t-track li').forEach((li, i) => {
+      const a = stages[i][1], b = (stages[i + 1] || [0, 1])[1];
+      li.className = done || i < k ? 'd' : i === k ? 'a' : '';
+      const f = (done || i < k ? 100 : i === k ? Math.min(100, Math.max(6, (p - a) / Math.max(.001, b - a) * 100)) : 0) + '%'; const seg = li.querySelector('.tk-seg i'); seg.style.setProperty('--w', f); seg.style.setProperty('--h', f);
+      li.querySelector('.tk-dot').innerHTML = done || i < k ? ic('check') : String(i + 1);
+      li.querySelector('small').textContent = i === k && !done ? 'Happening now' : fmtT(Math.round(start + a * (o.ready - start)));
     });
-    if (!del) {
-      const ring = $('#t-ring'); if (ring) ring.style.strokeDashoffset = 779 * (1 - p);
-      $('#t-t').textContent = done ? 'Ready for pickup' : sched ? fmtT(o.ready) : mins <= 1 ? 'Any second now' : `${mins} min to go`;
-      $('#oven').classList.toggle('done', done);
-    } else {
-      const path = $('#route'), rider = $('#rider'), box = $('#dmap');
-      if (path && rider) {
-        const q = Math.max(0, Math.min(1, (p - .62) / .38)), L = path.getTotalLength(), pt = path.getPointAtLength(q * L);
-        rider.style.left = pt.x / 358 * 100 + '%'; rider.style.top = pt.y / 290 * 100 + '%';
-        const dn = $('#route-done'); dn.style.strokeDasharray = `${q * L} ${L}`;
-        rider.style.transform = q > .45 ? 'none' : 'none'; box.dataset.q = q.toFixed(2);
-      }
-    }
     if (done && !celebrated[o.id]) { celebrated[o.id] = 1; confetti(); }
+  }
+  function cheer(e, btn) {
+    const fx = $('#t-fx'), sc = $('#t-scene'); if (!fx || !sc) return;
+    const n = (+(sc.dataset.cheers || 0)) + 1; sc.dataset.cheers = n; $('#t-count').textContent = `${n} cheer${n > 1 ? 's' : ''} sent`;
+    for (let i = 0; i < (reduce ? 1 : 3); i++) {
+      const s = document.createElement('span'); s.className = 'tk-float'; s.textContent = e;
+      s.style.left = (30 + Math.random() * 40) + '%'; s.style.setProperty('--dx', (Math.random() * 80 - 40) + 'px'); s.style.animationDelay = i * 120 + 'ms';
+      fx.append(s); setTimeout(() => s.remove(), 2200);
+    }
+    const chefs = $$('.chef-scene', sc), c = chefs[Math.floor(Math.random() * chefs.length)];
+    if (c) { c.say(CHEERS[e] || 'Thank you!', 2200); c.act(e === '🔥' ? 'spin' : 'hop'); }
+    if (btn) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
+  }
+  function poke(el) {
+    el.classList.remove('poked'); void el.offsetWidth; el.classList.add('poked');
+    const c = $('.chef-scene', $('#t-scene')), lines = { ticket: 'Yep, that’s your order!', dough: 'Wheee! Higher!', oven: 'Careful, it’s 600 degrees!', box: 'No peeking!', rider: 'Vroom vroom!', door: 'Knock knock!' };
+    if (c) c.say(lines[el.dataset.p] || 'Hee hee!', 1800);
   }
   function confetti() {
     if (reduce) return;
@@ -820,14 +940,17 @@
         const before = clone(S.cart); addLine(l); fly(im); markAdded(it.id);
         const added = S.cart.find(x => sig(x) === sig(l));
         toast({ img: it.img, t: `Added: ${it.kind === 'simple' ? it.n : 'Large ' + it.n}`, s: lineDesc(l), acts: [['Customize', () => openItem(it.id, added && added.uid)], ['Undo', () => { S.cart = before; save(); if (cur === 'bag') route(true); }]] });
+        setTimeout(() => crew('choose', it.id, it.n), 380);
         if (cur === 'bag') route(true);
       });
     },
     item: el => openItem(el.dataset.id),
     build: () => openBuilder(),
-    deal: el => { const d = DEAL[el.dataset.id], t = el.closest('.deal'); t && (t.classList.remove('punch'), void t.offsetWidth, t.classList.add('punch')); addDeal(d.id, t && $('img', t)); },
+    deal: el => { const d = DEAL[el.dataset.id], t = el.closest('.adcard, .deal'); t && (t.classList.remove('punch'), void t.offsetWidth, t.classList.add('punch')); addDeal(d.id, t && $('img', t)); },
     'deal-open': el => openDeal(el.dataset.id),
     'deal-add': () => addDeal(DS.d.id),
+    zoom: el => openZoom(el.dataset.k, el.dataset.n),
+    'zoom-close': () => closeZoom(),
     'is-size': el => { IS.cfg.size = +el.dataset.i; const cr = D.crusts.find(c => c.k === IS.cfg.crust); if (cr.only && !cr.only.includes(IS.cfg.size)) IS.cfg.crust = 'ny'; renderItem(); },
     'is-crust': el => { IS.cfg.crust = el.dataset.k; renderItem(); },
     'is-qty': el => { IS.qty = Math.max(1, Math.min(20, IS.qty + +el.dataset.d)); renderItem(); },
@@ -851,19 +974,22 @@
       else if (v.x === 1) { v.x = 2; add.add(k); }
       else delete B.cfg.tops[k];
       renderBuild(); drawTops(add);
+      if (add.size && Date.now() - (window.__crewTop || 0) > 1600) { window.__crewTop = Date.now(); const v2 = B.cfg.tops[k]; crew('react', v2.x > 1 ? `Extra ${TOP[k].n.toLowerCase()}! Bold.` : v2.w !== 'whole' ? `${TOP[k].n} on the ${v2.w} half. Fancy!` : `${TOP[k].n}! ${['Good call.', 'Yum!', 'Nice one!', 'Love it.'][Math.floor(Math.random() * 4)]}`); }
       const t = $(`.tile[data-k="${k}"]`); t && t.focus({ preventScroll: true });
     },
     'b-add': () => buildCommit(),
     qty: el => { const l = S.cart.find(x => x.uid === el.dataset.uid); if (!l) return; l.qty += +el.dataset.d; if (l.qty < 1) S.cart = S.cart.filter(x => x !== l); save(); if (cur === 'bag') route(true); },
     remove: el => { const before = clone(S.cart); S.cart = S.cart.filter(x => x.uid !== el.dataset.uid); save(); if (cur === 'bag') route(true); toast({ t: 'Removed', acts: [['Undo', () => { S.cart = before; save(); if (cur === 'bag') route(true); }]], ms: 3500 }); },
     edit: el => { const l = S.cart.find(x => x.uid === el.dataset.uid); if (!l) return; if (l.kind === 'deal') openDeal(l.id, l.uid); else if (l.kind === 'fixed') toast({ t: l.n, s: 'Added from another page; remove it and add it again here to change it.' }); else openItem(l.id, l.uid); },
-    code: () => { const v = ($('#code') || {}).value.trim().toUpperCase(); if (!v) { S.code = ''; save(); route(true); return; } if (D.codes[v]) { S.code = v; save(); route(true); toast({ t: `${v} applied`, s: D.codes[v].n }); } else toast({ t: 'That code isn’t valid', s: 'Try BOGOPIZZA, BOGOWINGS or BOGOPASTA.' }); },
+    code: () => { const v = ($('#code') || {}).value.trim().toUpperCase(); if (!v) { S.code = ''; save(); route(true); return; } if (D.codes[v]) { S.code = v; save(); route(true); toast({ t: `${v} applied`, s: D.codes[v].n }); setTimeout(() => crew('react', 'Smart saver!'), 400); } else toast({ t: 'That code isn’t valid', s: 'Try BOGOPIZZA, BOGOWINGS or BOGOPASTA.' }); },
     redeem: () => { addLine({ kind: 'simple', id: R.rewardItem, cfg: simpleCfg(ITEM[R.rewardItem]), qty: 1, free: true }); route(true); },
     checkout: () => { if (!S.store) return needStore(() => go('checkout')); go('checkout'); },
     'co-pay': el => { CO.pay = el.dataset.p; const f = $('#co'); const keep = f ? { name: f.elements.name.value, phone: f.elements.phone.value } : null; vCheckout(); if (keep) { $('#co').elements.name.value = keep.name; $('#co').elements.phone.value = keep.phone; } },
     wallet: el => place(el.dataset.w),
     place: () => place(null),
-    skip: el => { const o = S.orders.find(x => String(x.id) === el.dataset.id); if (!o) return; const c = orderClock(o), steps = o.mode === 'delivery' ? STEP_D : STEP_P; const next = steps.find(s => s[1] > c.p + .001); const target = next ? c.start + next[1] * (o.ready - c.start) : o.ready; o.skip = (o.skip || 0) + Math.max(0, target - c.now) + 500; persist(); tick(o); },
+    cheer: el => cheer(el.dataset.e, el),
+    poke: el => poke(el),
+    skip: el => { const o = S.orders.find(x => String(x.id) === el.dataset.id); if (!o) return; const c = orderClock(o), steps = stagesOf(o); const next = steps.find(s => s[1] > c.p + .001); const target = next ? c.start + next[1] * (o.ready - c.start) : o.ready; o.skip = (o.skip || 0) + Math.max(0, target - c.now) + 500; persist(); tick(o); },
     savefav: el => { const o = S.orders.find(x => String(x.id) === el.dataset.id); if (!o || S.favs.some(f => f.from === o.id)) return; const day = weekday(o.placed); S.favs.unshift({ id: uid(), from: o.id, name: `${day} ${wall(o.placed).h >= 16 ? 'night' : 'lunch'}`, lines: clone(o.lines).filter(l => !l.free) }); save(); el.innerHTML = ic('heart') + 'Saved to favorites'; toast({ t: 'Saved to favorites', s: 'Reorder it in one tap from Orders or the menu.' }); },
     fav: el => { const f = S.favs.find(x => x.id === el.dataset.id); if (!f) return; needStore(() => { f.lines.forEach(l => addLine({ ...clone(l), uid: undefined })); fly($('img', el.closest('.fav'))); toast({ t: `Added: ${f.name}`, s: f.lines.map(shortName).join(', '), acts: [['View bag', () => go('bag')]] }); }); },
     reorder: el => { const o = S.orders.find(x => String(x.id) === el.dataset.id); if (!o) return; needStore(() => { o.lines.filter(l => !l.free).forEach(l => addLine({ ...clone(l), uid: undefined })); toast({ t: 'Added to your bag', s: o.lines.map(shortName).join(', ') }); go('bag'); }); },
@@ -879,9 +1005,39 @@
     e.preventDefault(); const s = $('#c-' + a.getAttribute('href').split('/')[1]); s && s.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
   });
 
-  // ------------------------------------------------------------------ logo animation: the 10 s brand film, played in about 2.3 s on the first visit
+  // ------------------------------------------------------------------ photo zoom: the 2K original, pinch / wheel / tap to zoom, drag to pan
+  const Z = { el: $('#zoom'), s: 1, x: 0, y: 0, pts: new Map(), d0: 0, s0: 1 };
+  function zoomSet(s, cx, cy) {
+    const img = $('img', Z.el), r = Z.el.getBoundingClientRect();
+    s = Math.max(1, Math.min(4, s));
+    if (cx != null) { const k = s / Z.s; Z.x = cx - r.width / 2 - (cx - r.width / 2 - Z.x) * k; Z.y = cy - r.height / 2 - (cy - r.height / 2 - Z.y) * k; }
+    Z.s = s; if (s === 1) { Z.x = 0; Z.y = 0; }
+    const mx = (s - 1) * r.width / 2, my = (s - 1) * r.height / 2; Z.x = Math.max(-mx, Math.min(mx, Z.x)); Z.y = Math.max(-my, Math.min(my, Z.y));
+    img.style.transform = `translate(${Z.x}px, ${Z.y}px) scale(${s})`; Z.el.classList.toggle('zoomed', s > 1);
+  }
+  function openZoom(k, name) {
+    const img = $('img', Z.el); img.src = imgL(k); img.alt = name || ''; const hi = new Image(); hi.onload = () => { if (!Z.el.hidden) img.src = hi.src; }; hi.src = imgXL(k);
+    Z.el.hidden = false; Z.s = 1; zoomSet(1); requestAnimationFrame(() => Z.el.classList.add('on')); $('.zoom-x', Z.el).focus({ preventScroll: true });
+  }
+  function closeZoom() { Z.el.classList.remove('on'); setTimeout(() => { Z.el.hidden = true; }, 250); }
+  if (Z.el) {
+    let moved = false, last = null;
+    Z.el.addEventListener('wheel', e => { e.preventDefault(); zoomSet(Z.s * (e.deltaY < 0 ? 1.18 : 1 / 1.18), e.clientX, e.clientY); }, { passive: false });
+    Z.el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; Z.pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false; last = [e.clientX, e.clientY]; if (Z.pts.size === 2) { const [a, b] = [...Z.pts.values()]; Z.d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); Z.s0 = Z.s; } Z.el.setPointerCapture(e.pointerId); });
+    Z.el.addEventListener('pointermove', e => {
+      if (!Z.pts.has(e.pointerId)) return; Z.pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (Z.pts.size === 2) { const [a, b] = [...Z.pts.values()]; zoomSet(Z.s0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / Z.d0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); moved = true; return; }
+      if (Z.s > 1 && last) { const dx = e.clientX - last[0], dy = e.clientY - last[1]; if (Math.abs(dx) + Math.abs(dy) > 2) moved = true; Z.x += dx; Z.y += dy; zoomSet(Z.s); }
+      last = [e.clientX, e.clientY];
+    });
+    const up = e => { if (!Z.pts.has(e.pointerId)) return; Z.pts.delete(e.pointerId); if (!moved && !e.target.closest('button') && Z.pts.size === 0) zoomSet(Z.s > 1 ? 1 : 2.6, e.clientX, e.clientY); last = null; };
+    Z.el.addEventListener('pointerup', up); Z.el.addEventListener('pointercancel', up);
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !Z.el.hidden) { e.stopImmediatePropagation(); closeZoom(); } }, true);
+  }
+
+  // ------------------------------------------------------------------ logo animation: the 10 s brand film, played in about 3.6 s on the first visit
   // real seconds -> seconds on the film's timeline (monotone cubic, like the website intro)
-  const WARP = [[0, .10], [.28, 1.10], [.50, 2.00], [.78, 3.10], [1.04, 4.10], [1.32, 5.20], [1.62, 6.30], [1.80, 7.00], [2.08, 8.00], [2.30, 8.50]];
+  const WARP = [[0, .10], [.45, 1.10], [.80, 2.00], [1.24, 3.10], [1.66, 4.10], [2.10, 5.20], [2.58, 6.30], [2.88, 7.00], [3.30, 8.00], [3.62, 8.50]];
   function pchip(P) {
     const n = P.length, xs = P.map(p => p[0]), ys = P.map(p => p[1]), h = [], d = [], m = new Array(n);
     for (let i = 0; i < n - 1; i++) { h[i] = xs[i + 1] - xs[i]; d[i] = (ys[i + 1] - ys[i]) / h[i]; }
@@ -895,13 +1051,13 @@
     if (!wrap || html.classList.contains('no-intro')) { wrap && wrap.remove(); return; }
     let done = false;
     const seen = () => { try { sessionStorage.setItem('sp:app-intro', '1'); } catch (e) { /* private mode */ } };
-    const fade = () => { wrap.style.transition = 'opacity .3s'; wrap.style.opacity = 0; setTimeout(() => { wrap.remove(); html.classList.add('no-intro'); }, 320); };
+    const fade = () => { wrap.style.transition = 'opacity .3s'; wrap.style.opacity = 0; setTimeout(() => { wrap.remove(); html.classList.add('no-intro'); document.dispatchEvent(new Event('sp:intro-done')); }, 320); };
     const skip = $('#intro-skip'); skip.tabIndex = 0;
     skip.addEventListener('click', () => { if (done) return; done = true; seen(); fade(); });
     const fit = () => window.FILM && FILM.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2));
     try {
       // ordering comes first: if the drawings are not here quickly (slow data), skip straight to the app
-      await Promise.race([(async () => { await loadScript('js/film.js?v=21'); await FILM.init(cv, 'assets/', { ext: '.webp', logo: 'img/app/logo-900.webp' }); })(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 1400))]);
+      await Promise.race([(async () => { await loadScript('js/film.js?v=24'); await FILM.init(cv, 'assets/', { ext: '.webp', logo: 'img/app/logo-900.webp' }); })(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 1400))]);
     } catch (e) { if (!done) { done = true; seen(); fade(); } return; }
     if (done) return;
     fit(); addEventListener('resize', fit); wrap.classList.add('playing');
@@ -925,11 +1081,11 @@
       // the header shows the logo cropped to its artwork (289,69 to 1321,924 of the 1610 x 993 file)
       const tg = $('.ah-logo img').getBoundingClientRect(), s = tg.width / (1032 / 1610 * r.w);
       cv.style.opacity = 0; const sk = $('#intro-skip'); sk && sk.remove();
-      flood.style.transition = 'transform .6s cubic-bezier(.6, 0, .2, 1)'; flood.style.transform = `scale(${far / (d / 2) * 1.08})`;
-      logo.style.transition = 'transform .7s cubic-bezier(.6, 0, .2, 1) .04s';
+      flood.style.transition = 'transform .75s cubic-bezier(.6, 0, .2, 1)'; flood.style.transform = `scale(${far / (d / 2) * 1.08})`;
+      logo.style.transition = 'transform .85s cubic-bezier(.6, 0, .2, 1) .05s';
       logo.style.transform = `translate(${tg.left - 289 / 1610 * r.w * s}px, ${tg.top - 69 / 993 * r.h * s}px) scale(${s})`;
-      setTimeout(() => { wrap.remove(); html.classList.add('no-intro'); flood.style.transition = 'opacity .4s'; flood.style.opacity = 0; heroState(); }, 480);
-      setTimeout(() => { logo.remove(); flood.remove(); }, 900);
+      setTimeout(() => { wrap.remove(); html.classList.add('no-intro'); flood.style.transition = 'opacity .45s'; flood.style.opacity = 0; heroState(); }, 620);
+      setTimeout(() => { logo.remove(); flood.remove(); document.dispatchEvent(new Event('sp:intro-done')); }, 1080);
     };
     logo.decode ? logo.decode().then(go, go) : go();
   }
@@ -939,7 +1095,7 @@
   if (qs.get('store') && STORE[qs.get('store')]) { S.store = qs.get('store'); S.mode = qs.get('mode') === 'delivery' ? 'delivery' : 'pickup'; persist(); history.replaceState(null, '', location.pathname + (location.hash || '')); }
   renderRail();
   addEventListener('resize', (() => { let w = isWide(); return () => { if (isWide() !== w) { w = isWide(); refresh(); } }; })());
-  refresh(); route(); runIntro();
+  refresh(); route(); runIntro(); setTimeout(maybePromo, 4200);
   // if the phone already allows location, quietly suggest the nearest store on the first screen
   if (!S.store && navigator.permissions && navigator.geolocation) navigator.permissions.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted') locate(); }).catch(() => {});
   window.__app = { get state() { return S; }, totals, unit, go, route, ready: true };
