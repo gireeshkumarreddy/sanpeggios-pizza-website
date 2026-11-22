@@ -22,7 +22,7 @@
 
   const done = e => {
     const el = e.target;
-    if ((e.animationName === 'fdIn' || e.animationName === 'fdUp') && el.dataset.fd) {
+    if ((e.animationName === 'fxIn' || e.animationName === 'fxUp') && el.dataset.fd) {
       el.classList.remove('fdin', 'fdup'); el.style.removeProperty('--fdd'); delete el.dataset.fd;
     }
   };

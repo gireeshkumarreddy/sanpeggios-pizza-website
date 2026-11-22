@@ -389,8 +389,45 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 html.fx body { animation: pageIn .7s ease; }
 html.fx.leaving body { opacity: .01; transition: opacity .32s ease; }
 html.fx .fd { opacity: .01; }
-html.fx .fdin { animation: fdIn .8s ease var(--fdd, 0ms) backwards; }
-html.fx .fdup { animation: fdUp .85s var(--ease) var(--fdd, 0ms) backwards; }
+html.fx .fdin { animation: fxIn .8s ease var(--fdd, 0ms) backwards; }
+html.fx .fdup { animation: fxUp .85s var(--ease) var(--fdd, 0ms) backwards; }
 @keyframes pageIn { from { opacity: .01; } }
-@keyframes fdIn { from { opacity: .01; } }
-@keyframes fdUp { from { opacity: .01; translate: 0 18px; } }
+@keyframes fxIn { from { opacity: .01; } }
+@keyframes fxUp { from { opacity: .01; translate: 0 18px; } }
+
+/* ------------------------------------------------------------------ build-your-own preview card (Home, Menu, Catering → build.html) */
+.teaser { background: var(--paper); padding: clamp(56px, 8vw, 110px) 0; }
+.tz-cream { background: var(--cream); }
+.tz { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr) minmax(0, .62fr); gap: clamp(20px, 3vw, 48px); align-items: center;
+  padding: clamp(24px, 4vw, 60px); border-radius: 28px; background: var(--green-deep); color: var(--cream); text-decoration: none; box-shadow: 0 30px 60px rgba(10, 32, 6, .26); transition: transform .5s var(--ease), box-shadow .5s; }
+.tz::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(520px circle at var(--mx, 58%) var(--my, 40%), rgba(255, 233, 189, .12), transparent 62%); }
+.tz:hover { transform: translateY(-6px); box-shadow: 0 40px 70px rgba(10, 32, 6, .34); }
+.tz-copy .kicker { opacity: .82; margin-bottom: 14px; }
+.tz h2 { color: var(--cream); margin-bottom: 16px; }
+.tz h2 em { color: transparent; -webkit-text-stroke: clamp(1.5px, .18vw, 2.5px) var(--cream); }
+.tz-copy p:not(.kicker) { max-width: 26em; margin-bottom: 24px; opacity: .92; }
+.tz:hover .pill { transform: translateY(-3px) scale(1.04); box-shadow: 0 10px 22px rgba(0, 0, 0, .25); }
+.tz:hover .pill b { transform: translateX(4px); }
+.tz-pie { position: relative; width: min(100%, 420px); aspect-ratio: 1; margin-inline: auto; filter: drop-shadow(0 26px 34px rgba(0, 0, 0, .5)); }
+.tz-spin { position: absolute; inset: 0; animation: tzSpin 36s linear infinite; transition: scale .6s var(--ease); }
+.tz:hover .tz-spin { scale: 1.05; }
+.tz-spin > img { width: 100%; height: 100%; object-fit: contain; }
+.tz-layer { position: absolute; inset: 0; }
+.tz-layer img { position: absolute; translate: -50% -50%; max-width: none; height: auto; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .4)); animation: topdrop .78s cubic-bezier(.35, 0, .5, 1) both; animation-delay: var(--dl, 0ms); }
+.tz-layer img.out { animation: topout .32s ease-in forwards; }
+@keyframes tzSpin { to { rotate: 360deg; } }
+.tz-steps { display: grid; gap: 10px; }
+.tz-step { display: flex; align-items: center; gap: 12px; padding: .7em .9em; border-radius: 999px; background: rgba(255, 233, 189, .1); font: 800 var(--t-small)/1 var(--body); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.tz-step i { flex: none; font-style: normal; width: 2em; height: 2em; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 233, 189, .16); }
+.tz-step b { margin-left: auto; font: 900 1.25rem/1 var(--display); letter-spacing: .02em; }
+.tz-step.tz-on { background: var(--cream); color: var(--green-deep); }
+.tz-step.tz-on i { background: rgba(10, 32, 6, .12); }
+.tz-price { font: 900 clamp(3rem, 4.6vw, 4.6rem)/1 var(--display); text-align: right; margin-top: 6px; }
+@media (max-width: 899px) {
+  .tz { grid-template-columns: 1fr; gap: 22px; }
+  .tz-pie { order: -1; width: min(66vw, 320px); }
+  .tz-steps { grid-template-columns: 1fr 1fr; }
+  .tz-price { text-align: left; align-self: center; margin: 0; padding-left: 6px; }
+}
+@media (max-width: 379px) { .tz-step { font-size: .72rem; gap: 8px; } }
+@media (prefers-reduced-motion: reduce) { .tz-spin { animation: none; } }

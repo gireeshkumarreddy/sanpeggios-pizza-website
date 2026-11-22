@@ -255,7 +255,7 @@
   });
   safe(() => {   // pizzas you can spin
     const hp = $('#pizza img'); spin($('#pizza'), a => { hp.style.transform = `rotate(${a}deg)`; });
-    const bp = $('#b-pizza'); spin(bp, a => { bp.style.rotate = `${a}deg`; });
+    const bp = $('#b-pizza'); if (bp) spin(bp, a => { bp.style.rotate = `${a}deg`; });
   });
   safe(() => {   // the green ticker: reacts to scroll speed and direction, and can be grabbed and scrubbed
     const tk = $('.ticker'), inner = $('.ticker-in'); if (!tk || !inner) return;

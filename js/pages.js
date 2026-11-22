@@ -9,7 +9,8 @@
 
   // ------------------------------------------------------------------ header and menu sheet
   const bar = $('#bar'), hero = $('.phero'), sheet = $('#sheet'), menuBtn = $('.menu-btn');
-  const solid = () => bar.classList.toggle('solid', !sheet.hidden || scrollY > (hero ? hero.offsetHeight - 90 : 10));
+  const always = document.body.classList.contains('page-solid');
+  const solid = () => bar.classList.toggle('solid', always || !sheet.hidden || scrollY > (hero ? hero.offsetHeight - 90 : 10));
   addEventListener('scroll', solid, { passive: true }); solid();
   const setSheet = open => { sheet.hidden = !open; menuBtn.setAttribute('aria-expanded', open); menuBtn.firstElementChild.textContent = open ? 'Close' : 'Menu'; document.body.style.overflow = open ? 'hidden' : ''; solid(); };
   menuBtn.addEventListener('click', () => setSheet(sheet.hidden));

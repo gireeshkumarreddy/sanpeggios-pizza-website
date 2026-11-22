@@ -28,6 +28,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400;900&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css?v=18">
 <link rel="stylesheet" href="css/pages.css?v=18">
+<link rel="stylesheet" href="css/offers.css?v=18">
 <script src="js/fade.js?v=18"></script>
 </head>
 <body class="page logo-landed page-offers">
@@ -43,32 +44,85 @@
 </header>
 <div class="sheet" id="sheet" hidden>
   <nav aria-label="Mobile"><a href="our-story.html">Our story</a><a href="menu.html">Menu</a><a href="catering.html">Catering</a><a href="offers.html" aria-current="page">Offers</a><a href="franchise.html">Franchise</a><a href="https://order.sanpeggiopizza.com/" rel="noopener">Order now</a></nav>
-  <p class="sheet-more"><a href="locations.html">Locations</a><a href="gift-cards.html">Gift cards</a><a href="contact-us.html">Contact us</a><a href="join-team.html">Join team</a><a href="loyalty.html">Loyalty</a></p>
+  <p class="sheet-more"><a href="build.html">Build your own</a><a href="locations.html">Locations</a><a href="gift-cards.html">Gift cards</a><a href="contact-us.html">Contact us</a><a href="join-team.html">Join team</a><a href="loyalty.html">Loyalty</a></p>
 </div>
 <!-- /@header -->
 
 <main>
-  <section class="phero phero--short" id="top">
-    <div class="phero-rows" aria-hidden="true"><div class="row fill">Offers  Offers  Offers  Offers  Offers  Offers  Offers  Offers  </div><div class="row line">Offers  Offers  Offers  Offers  Offers  Offers  Offers  Offers  </div><div class="row fill">Offers  Offers  Offers  Offers  Offers  Offers  Offers  Offers  </div><div class="row line">Offers  Offers  Offers  Offers  Offers  Offers  Offers  Offers  </div></div>
-    <div class="wrap phero-in">
-      <div class="phero-copy">
-        <p class="kicker">Deals and offers</p>
-        <h1>Double the cravings, <em>half the price.</em></h1>
-        <p class="lede">Scratch a card to reveal the deal, tap a code to copy it, then order on our website.</p>
-        <p class="pills"><a class="pill pill-cream" href="#deals">See the deals <b></b></a><a class="pill pill-line" href="https://order.sanpeggiopizza.com/" rel="noopener">Order now</a></p>
+
+  <section class="spin" id="top" aria-label="Spin for a deal">
+    <div class="spin-rows" aria-hidden="true"><div>Offers Offers Offers Offers Offers Offers Offers Offers </div><div class="o">Offers Offers Offers Offers Offers Offers Offers Offers </div><div>Offers Offers Offers Offers Offers Offers Offers Offers </div><div class="o">Offers Offers Offers Offers Offers Offers Offers Offers </div></div>
+    <div class="wrap spin-grid">
+      <div class="spin-copy">
+        <p class="kicker">This week · 5 deals</p>
+        <h1>Spin for <em>a deal.</em></h1>
+        <p class="lede">Flick the pizza or press spin. Wherever it stops, that slice is yours to save.</p>
+        <p class="pills"><button type="button" class="pill pill-red spin-go">Spin it <span aria-hidden="true">↻</span></button><a class="pill pill-line" href="#deals">See every deal</a></p>
       </div>
-      <div class="phero-art"><div class="phero-float f1"><figure class="phero-card"><img src="assets/img/pie-red.webp" alt="A slice lifted from a pepperoni pizza" fetchpriority=high decoding="async"></figure></div><div class="phero-float f2"><figure class="phero-card"><img src="assets/img/favs/supreme.webp?v=9" alt="A Supreme pizza" loading=lazy decoding="async"></figure></div><img class="phero-top t0" src="assets/img/toppings/pepperoni-1.webp" alt="" aria-hidden="true"><img class="phero-top t1" src="assets/img/toppings/basil-2.webp" alt="" aria-hidden="true"><img class="phero-top t2" src="assets/img/toppings/mushroom-1.webp" alt="" aria-hidden="true"><img class="phero-top t3" src="assets/img/toppings/olive-2.webp" alt="" aria-hidden="true"><img class="phero-top t4" src="assets/img/toppings/tomato-1.webp" alt="" aria-hidden="true"><img class="phero-top t5" src="assets/img/toppings/pepper-2.webp" alt="" aria-hidden="true"><a class="badge-spin" href="#deals" aria-label="See the deals"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><path id="bp-deals" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/></defs><circle cx="100" cy="100" r="98" /><text><textPath href="#bp-deals">SCRATCH • REVEAL • SAVE • ORDER ONLINE • </textPath></text></svg><b>↓</b></a></div>
+      <div class="spin-wheel-wrap" data-nofade>
+        <div class="spin-wheel" id="spin-wheel" role="button" tabindex="0" aria-label="The deal pizza. Press Enter to spin it, or drag it round.">
+          <div class="sw-rot">
+            <img class="sw-pie" src="assets/img/pizza.webp" alt="" draggable="false" fetchpriority="high">
+            <svg class="sw-svg" viewBox="0 0 640 640" aria-hidden="true"><g class="sw-holes"></g><g class="sw-lines"></g></svg>
+            <img class="sw-slice" data-i="0" src="assets/img/pizza.webp" alt="" draggable="false"><img class="sw-slice" data-i="1" src="assets/img/pizza.webp" alt="" draggable="false"><img class="sw-slice" data-i="2" src="assets/img/pizza.webp" alt="" draggable="false"><img class="sw-slice" data-i="3" src="assets/img/pizza.webp" alt="" draggable="false"><img class="sw-slice" data-i="4" src="assets/img/pizza.webp" alt="" draggable="false">
+            <svg class="sw-svg" viewBox="0 0 640 640" aria-hidden="true"><g class="sw-labels"></g></svg>
+          </div>
+          <span class="sw-pointer" aria-hidden="true"></span>
+          <span class="sw-hint" aria-hidden="true">Drag me</span>
+        </div>
+      </div>
+      <div class="spin-side">
+        <p class="kicker spin-side-k">The slices</p>
+        <ol class="spin-list"><li><button type="button" data-i="0"><span>Double the cravings, half the price</span><b>50% off the 2nd</b></button></li><li><button type="button" data-i="1"><span>The Double-Up Deal</span><b>$39.99 2 pizzas + 2 wings</b></button></li><li><button type="button" data-i="2"><span>Grab your duo</span><b>$12 each</b></button></li><li><button type="button" data-i="3"><span>Free delivery, right to your door</span><b>$0 delivery</b></button></li><li><button type="button" data-i="4"><span>Family night made easy</span><b>Pizza + breadsticks + soda</b></button></li></ol>
+        <div class="deals"><article class="deal deal-red" id="deal-bogo" data-i="0" hidden tabindex="-1" aria-label="Your deal: Double the cravings, half the price">
+          <p class="kicker">Your slice · 1 of 5</p>
+          <p class="deal-big"><strong>50%</strong><span>off the 2nd</span></p>
+          <h2>Double the cravings, half the price</h2><p>Buy a 14” large cheese pizza, 12 pc traditional wings, or an Alfredo pasta, and get the 2nd at 50% off.</p>
+          <div class="codes"><button type="button" class="code" data-code="BOGOPIZZA"><span>Pizza</span><b>BOGOPIZZA</b><i>Copy</i></button><button type="button" class="code" data-code="BOGOWINGS"><span>Wings</span><b>BOGOWINGS</b><i>Copy</i></button><button type="button" class="code" data-code="BOGOPASTA"><span>Pasta</span><b>BOGOPASTA</b><i>Copy</i></button></div>
+          <p class="deal-fine">Valid on website orders only. T&amp;C apply.</p>
+          <p class="pills"><a class="pill pill-red" href="https://order.sanpeggiopizza.com/" rel="noopener">Order now <b></b></a><button type="button" class="pill pill-ink deal-again">Spin again <span aria-hidden="true">↻</span></button></p>
+        </article><article class="deal deal-green" id="deal-double" data-i="1" hidden tabindex="-1" aria-label="Your deal: The Double-Up Deal">
+          <p class="kicker">Your slice · 2 of 5</p>
+          <p class="deal-big"><strong>$39.99</strong><span>2 pizzas + 2 wings</span></p>
+          <h2>The Double-Up Deal</h2><p>2 large pizzas + 2 boneless wings for just $39.99.</p>
+          
+          <p class="deal-fine">Valid on website orders only. T&amp;C apply.</p>
+          <p class="pills"><a class="pill pill-red" href="https://order.sanpeggiopizza.com/" rel="noopener">Order now <b></b></a><button type="button" class="pill pill-ink deal-again">Spin again <span aria-hidden="true">↻</span></button></p>
+        </article><article class="deal deal-cream" id="deal-duo" data-i="2" hidden tabindex="-1" aria-label="Your deal: Grab your duo">
+          <p class="kicker">Your slice · 3 of 5</p>
+          <p class="deal-big"><strong>$12</strong><span>each</span></p>
+          <h2>Grab your duo</h2><p>2 large 2-topping pizzas at $12 each.</p>
+          
+          <p class="deal-fine">Valid on website orders only. T&amp;C apply.</p>
+          <p class="pills"><a class="pill pill-red" href="https://order.sanpeggiopizza.com/" rel="noopener">Order now <b></b></a><button type="button" class="pill pill-ink deal-again">Spin again <span aria-hidden="true">↻</span></button></p>
+        </article><article class="deal deal-ink" id="deal-delivery" data-i="3" hidden tabindex="-1" aria-label="Your deal: Free delivery, right to your door">
+          <p class="kicker">Your slice · 4 of 5</p>
+          <p class="deal-big"><strong>$0</strong><span>delivery</span></p>
+          <h2>Free delivery, right to your door</h2><p>Order above $40 on our website and enjoy free delivery.</p>
+          
+          <p class="deal-fine">Valid on website orders only. T&amp;C apply.</p>
+          <p class="pills"><a class="pill pill-red" href="https://order.sanpeggiopizza.com/" rel="noopener">Order now <b></b></a><button type="button" class="pill pill-ink deal-again">Spin again <span aria-hidden="true">↻</span></button></p>
+        </article><article class="deal deal-red" id="deal-family" data-i="4" hidden tabindex="-1" aria-label="Your deal: Family night made easy">
+          <p class="kicker">Your slice · 5 of 5</p>
+          <p class="deal-big"><strong>Pizza</strong><span>+ breadsticks + soda</span></p>
+          <h2>Family night made easy</h2><p>Pizza, breadsticks and soda at a great price, enough for the whole family.</p>
+          
+          <p class="deal-fine">Valid on website orders only. T&amp;C apply.</p>
+          <p class="pills"><a class="pill pill-red" href="https://order.sanpeggiopizza.com/" rel="noopener">Order now <b></b></a><button type="button" class="pill pill-ink deal-again">Spin again <span aria-hidden="true">↻</span></button></p>
+        </article></div>
+      </div>
     </div>
   </section>
+
   <section class="s-offers" id="deals">
     <div class="wrap">
-      <header class="sec-head rv"><p class="kicker">This week</p><h2>Scratch, reveal, <em>save.</em></h2><p class=sec-note>Scratch with your mouse or finger. Prefer to skip it? Press the card and it opens.</p></header>
+      <header class="sec-head rv"><p class="kicker">Every deal this week</p><h2>Scratch, reveal, <em>save.</em></h2><p class=sec-note>Scratch with your mouse or finger. Prefer to skip it? Press the card and it opens.</p></header>
       <div class="offers"><article class="offer offer-red rv" id="o-bogo">
           <div class="offer-in"><p class="offer-big"><strong>50%</strong><span>off the 2nd</span></p><h2>Double the cravings, half the price</h2><p>Buy a 14” large cheese pizza, 12 pc traditional wings, or an Alfredo pasta, and get the 2nd at 50% off.</p><div class=codes><button type="button" class="code" data-code="BOGOPIZZA"><span>Pizza</span><b>BOGOPIZZA</b><i>Copy</i></button><button type="button" class="code" data-code="BOGOWINGS"><span>Wings</span><b>BOGOWINGS</b><i>Copy</i></button><button type="button" class="code" data-code="BOGOPASTA"><span>Pasta</span><b>BOGOPASTA</b><i>Copy</i></button></div><p class="offer-fine">Valid on website orders only. T&amp;C apply.</p>
           <a class="pill pill-cream" href="https://order.sanpeggiopizza.com/" rel="noopener">Order now <b></b></a></div>
           <canvas class="scratch" aria-hidden="true"></canvas><span class="scratch-hint" aria-hidden="true">Scratch to reveal</span>
         </article><article class="offer offer-green rv" id="o-double">
-          <div class="offer-in"><p class="offer-big"><strong>$39.99</strong><span>2 + 2</span></p><h2>The Double-Up Deal</h2><p>2 large pizzas + 2 boneless wings for just $39.99.</p><p class="offer-fine">Valid on website orders only. T&amp;C apply.</p>
+          <div class="offer-in"><p class="offer-big"><strong>$39.99</strong><span>2 pizzas + 2 wings</span></p><h2>The Double-Up Deal</h2><p>2 large pizzas + 2 boneless wings for just $39.99.</p><p class="offer-fine">Valid on website orders only. T&amp;C apply.</p>
           <a class="pill pill-cream" href="https://order.sanpeggiopizza.com/" rel="noopener">Order now <b></b></a></div>
           <canvas class="scratch" aria-hidden="true"></canvas><span class="scratch-hint" aria-hidden="true">Scratch to reveal</span>
         </article><article class="offer offer-cream rv" id="o-duo">
@@ -86,6 +140,7 @@
         </article></div>
     </div>
   </section>
+  <script type="application/json" id="deal-data">["50% OFF", "$39.99", "$12 EACH", "$0 DELIVERY", "FAMILY"]</script>
   <!-- @closing -->
   <section class="order" id="order">
     <div class="wrap order-in">
@@ -97,7 +152,7 @@
     <footer class="foot wrap">
       <a class="foot-logo" href="index.html" aria-label="Home"><img src="assets/img/logo.png" alt="" width="1610" height="993" loading="lazy"></a>
       <nav aria-label="Footer"><a href="our-story.html">Our story</a><a href="menu.html">Menu</a><a href="catering.html">Catering</a><a href="offers.html">Offers</a><a href="franchise.html">Franchise</a></nav>
-      <ul class="foot-more"><li><a href="locations.html">Locations</a></li><li><a href="gift-cards.html">Gift cards</a></li><li><a href="contact-us.html">Contact us</a></li><li><a href="join-team.html">Join team</a></li><li><a href="loyalty.html">Loyalty</a></li><li><a href="https://www.instagram.com/sanpeggiospizza" rel="noopener">@sanpeggiospizza</a></li></ul>
+      <ul class="foot-more"><li><a href="build.html">Build your own</a></li><li><a href="locations.html">Locations</a></li><li><a href="gift-cards.html">Gift cards</a></li><li><a href="contact-us.html">Contact us</a></li><li><a href="join-team.html">Join team</a></li><li><a href="loyalty.html">Loyalty</a></li><li><a href="https://www.instagram.com/sanpeggiospizza" rel="noopener">@sanpeggiospizza</a></li></ul>
       <p>© 2026 by Sanpeggio's Pizza. Concept redesign for review; photography from sanpeggiopizza.com.</p>
     </footer>
   </section>
@@ -106,5 +161,7 @@
 
 <script src="js/pages.js?v=18"></script>
 <script src="js/play.js?v=18"></script>
+<script src="js/teaser.js?v=18"></script>
+<script src="js/offers.js?v=18"></script>
 </body>
 </html>

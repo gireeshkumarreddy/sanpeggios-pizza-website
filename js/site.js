@@ -167,6 +167,7 @@
   // the build-your-own pizza turns a little as it passes through the screen
   const bPizza = $('#b-pizza');
   function turn() {
+    if (!bPizza) return;
     const r = bPizza.getBoundingClientRect(), H = innerHeight; if (r.bottom < -100 || r.top > H + 100) return;
     bPizza.style.transform = `rotate(${((r.top + r.height / 2) - H / 2) * -.07}deg)`;
   }
@@ -203,6 +204,7 @@
   }));
 
   // ------------------------------------------------------------------ build your own pie: tap a topping, it drops onto the pizza
+  if (bPizza) {
   const bLayer = $('#b-layer'), bSum = $('#b-sum'), chips = $$('#chips .chip');
   // chip -> image name, how many pictures of it exist, how many pieces to drop, size (fraction of the pizza's width)
   const PIECES = { pepperoni: ['pepperoni', 4, 7, .135], mushrooms: ['mushroom', 3, 6, .125], olives: ['olive', 4, 9, .07], peppers: ['pepper', 3, 5, .15], tomatoes: ['tomato', 3, 5, .105], hot: ['chilli', 2, 3, .17], cheese: ['mozzarella', 3, 6, .085] };
@@ -232,6 +234,7 @@
   $('#b-reset').addEventListener('click', () => { chips.forEach(c => { if (c.getAttribute('aria-pressed') === 'true') { c.setAttribute('aria-pressed', 'false'); removeTopping(c.dataset.kind); } }); sumUp(); });
   // the first time the pizza scrolls into view, drop pepperoni on it to show what the buttons do
   new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { ob.disconnect(); if (!onPie.size) chips[0].click(); } }, { threshold: .45 }).observe(bPizza);
+  }
 
   // ------------------------------------------------------------------ favourites: the pizza following the pointer turns into whichever dish it is over
   const favList = $('#fav-list'), disc = $('#fav-disc');
