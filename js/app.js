@@ -267,10 +267,50 @@
   function openStore(o = {}) {
     SS = { mode: S.mode, store: S.store || nearest(), addr: S.addr, when: S.when && S.when > Date.now() ? S.when : null, q: '', day: 0, later: !!(S.when && S.when > Date.now()), then: o.then || null, msg: o.msg || '' };
     if (o.mode) SS.mode = o.mode;
-    openSheet(`${head('Where & when?')}<div class="sh-body" id="ss"></div><div class="sh-foot"><button class="btn" type="button" data-act="ss-ok" id="ss-ok"></button></div>`, { label: 'Choose pickup or delivery, store and time', focus: o.focusWhen ? '#ss-when' : '.sh-x', onClose: () => { SS = null; } });
+    openSheet(`${head('Where & when?')}<div class="sh-body" id="ss"></div><div class="sh-foot"><button class="btn" type="button" data-act="ss-ok" id="ss-ok"></button></div>`, { label: 'Choose pickup or delivery, store and time', focus: o.focusWhen ? '#ss-when' : '.sh-x', onClose: () => { SS = null; if (LMAP) { try { LMAP.map.remove(); } catch (e) { /* */ } LMAP = null; } } });
     renderStore(); if (o.focusWhen) setTimeout(() => { const w = $('#ss-when'); w && w.scrollIntoView({ block: 'center' }); }, 80);
   }
   function storePrep(st) { return st.prep + (SS.mode === 'delivery' ? R.deliveryExtra : 0); }
+  // the store map: real Birmingham streets (Leaflet + OpenStreetMap tiles, warmed to the brand), loaded only when this sheet opens.
+  // Red pins are the seven stores; tap one to choose it; choosing from the list flies the map there. A production site would use a keyed map service.
+  const LEAF = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
+  let LMAP = null;
+  const loadCSS = href => new Promise(res => { if (document.querySelector(`link[href="${href}"]`)) return res(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = l.onerror = res; document.head.append(l); });
+  const pinIcon = (st, sel) => L.divIcon({ className: 'lpin' + (sel ? ' sel' : ''), html: `<i></i>${sel ? `<b>${esc(st.n)}</b>` : ''}`, iconSize: [36, 44], iconAnchor: [18, 42] });
+  async function mountMap() {
+    const slot = $('#smap-slot'); if (!slot) return;
+    if (LMAP) { slot.replaceWith(LMAP.el); LMAP.map.invalidateSize(); syncMap(); return; }
+    if (mountMap.busy) return; mountMap.busy = true;
+    try { await Promise.all([loadCSS(LEAF + 'leaflet.min.css'), window.L ? null : loadScript(LEAF + 'leaflet.min.js')]); } catch (e) { mountMap.busy = false; return; }   // offline: the drawn map stays
+    mountMap.busy = false;
+    const slot2 = $('#smap-slot'); if (!SS || !slot2 || !window.L) return;
+    const el = document.createElement('div'); el.className = 'smap real'; el.setAttribute('aria-label', 'Map of the seven Sanpeggio’s stores');
+    slot2.replaceWith(el);
+    const map = L.map(el, { zoomControl: true, scrollWheelZoom: false, attributionControl: true, zoomSnap: .5 });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'osm-warm', attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+    map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+    map.on('click', () => map.scrollWheelZoom.enable());
+    const markers = {};
+    D.stores.forEach(st => {
+      const m = L.marker([st.lat, st.lon], { icon: pinIcon(st, st.id === SS.store), title: st.n, riseOnHover: true, keyboard: true }).addTo(map);
+      m.on('click', () => { if (!SS) return; SS.store = st.id; renderStore(); });
+      markers[st.id] = m;
+    });
+    LMAP = { el, map, markers, me: null, sel: null };
+    syncMap(true);
+  }
+  function syncMap(first) {
+    if (!LMAP || !SS) return;
+    const { map, markers } = LMAP, q = SS.q.trim().toLowerCase();
+    D.stores.forEach(st => { const m = markers[st.id], hit = !q || (st.n + ' ' + st.a + ' ' + st.c).toLowerCase().includes(q); m.setIcon(pinIcon(st, st.id === SS.store)); m.setOpacity(hit ? 1 : .35); m.setZIndexOffset(st.id === SS.store ? 1000 : 0); });
+    if (S.loc) { if (!LMAP.me) LMAP.me = L.marker([S.loc.lat, S.loc.lon], { icon: L.divIcon({ className: 'lme', html: '<i></i>', iconSize: [18, 18], iconAnchor: [9, 9] }), interactive: false, keyboard: false }).addTo(map); else LMAP.me.setLatLng([S.loc.lat, S.loc.lon]); }
+    const sel = STORE[SS.store], hits = D.stores.filter(st => !q || (st.n + ' ' + st.a + ' ' + st.c).toLowerCase().includes(q));
+    if (first || LMAP.q !== q) {
+      const pts = (hits.length ? hits : D.stores).map(st => [st.lat, st.lon]); if (S.loc && !q) pts.push([S.loc.lat, S.loc.lon]);
+      if (first && sel && !q) map.setView([sel.lat, sel.lon], 12); else map.fitBounds(pts, { padding: [36, 36], maxZoom: 13, animate: !first });
+    } else if (sel && LMAP.sel !== SS.store) map.flyTo([sel.lat, sel.lon], Math.max(map.getZoom(), 12.5), { duration: reduce ? 0 : .8 });
+    LMAP.sel = SS.store; LMAP.q = q;
+  }
   function renderStore() {
     const box = $('#ss'); if (!box || !SS) return;
     const q = SS.q.trim().toLowerCase();
@@ -288,7 +328,7 @@
       <div class="seg" role="radiogroup" aria-label="Pickup or delivery" style="--at:${SS.mode === 'delivery' ? 1 : 0}"><button type="button" role="radio" aria-checked="${SS.mode === 'pickup'}" data-act="ss-mode" data-mode="pickup">${ic('box')}Pickup</button><button type="button" role="radio" aria-checked="${SS.mode === 'delivery'}" data-act="ss-mode" data-mode="delivery">${ic('moto')}Delivery</button></div>
       ${SS.mode === 'delivery' ? `<label class="field" style="margin-top:12px"><span>Deliver to</span><input id="ss-addr" autocomplete="street-address" placeholder="Street address, apt" value="${esc(SS.addr)}"></label>` : ''}
       <div class="search-row"><input id="ss-q" type="search" placeholder="City, ZIP or store name" aria-label="Find a store by city, ZIP or name" value="${esc(SS.q)}"><button class="locate" type="button" data-act="locate" aria-label="Use my location">${ic('loc')}</button></div>
-      <div class="smap" aria-hidden="false"><svg viewBox="0 0 360 180" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 40 C 80 70, 150 60, 200 110 S 300 150, 370 130" stroke="#fff" stroke-width="9" fill="none"/><path d="M40 -10 C 70 60, 120 120, 110 200" stroke="#fff" stroke-width="7" fill="none"/><path d="M230 -10 C 220 60, 260 120, 250 200" stroke="#fff" stroke-width="7" fill="none"/><path d="M-10 150 C 90 130, 180 170, 370 60" stroke="#fff" stroke-width="5" fill="none" opacity=".8"/></svg>${pins}${me}</div>
+      <div class="smap" id="smap-slot" aria-hidden="false"><svg viewBox="0 0 360 180" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 40 C 80 70, 150 60, 200 110 S 300 150, 370 130" stroke="#fff" stroke-width="9" fill="none"/><path d="M40 -10 C 70 60, 120 120, 110 200" stroke="#fff" stroke-width="7" fill="none"/><path d="M230 -10 C 220 60, 260 120, 250 200" stroke="#fff" stroke-width="7" fill="none"/><path d="M-10 150 C 90 130, 180 170, 370 60" stroke="#fff" stroke-width="5" fill="none" opacity=".8"/></svg>${pins}${me}</div>
       <p class="k" style="margin:16px 0 8px">${SS.mode === 'delivery' ? 'Delivering from' : 'Pick up from'}</p>
       <div class="stores" role="radiogroup" aria-label="Stores">${list.map(s => { const d = dist(s); return `<button type="button" class="store" role="radio" aria-checked="${s.id === SS.store}" data-act="ss-store" data-id="${s.id}"><span class="radio"></span><span class="grow"><b>${esc(s.n)}</b><small>${esc(s.a)}, ${esc(s.c.split(',')[0])}</small><small class="ok">${SS.mode === 'delivery' ? 'Delivery' : 'Ready'} in ~${storePrep(s)} min</small></span>${d != null ? `<span class="mi">${d.toFixed(1)} mi</span>` : ''}</button>`; }).join('') || '<p class="note">No store matches that. Try a city such as Hoover, Pelham or Birmingham.</p>'}</div>
       <p class="k" id="ss-when" style="margin:18px 0 8px">When</p>
@@ -307,6 +347,7 @@
     const ai = $('#ss-addr'); if (ai) ai.addEventListener('input', () => { SS.addr = ai.value; const okb = $('#ss-ok'); const need = !SS.addr.trim(); okb.disabled = !STORE[SS.store] || need; okb.innerHTML = need ? 'Add your delivery address' : `Deliver from ${esc(STORE[SS.store] ? STORE[SS.store].n : '')} ${ic('right')}`; });
     const dsel = $('#ss-day'); if (dsel) dsel.addEventListener('change', () => { SS.day = +dsel.value; const l = sOK.sl[SS.day]; SS.when = l[Math.min(l.length - 1, 24)] || null; renderStore(); });
     const tsel = $('#ss-time'); if (tsel) { if (!SS.when || !daySlots.includes(SS.when)) SS.when = daySlots[Math.min(daySlots.length - 1, 24)] || null; tsel.value = SS.when; tsel.addEventListener('change', () => { SS.when = +tsel.value; renderStore(); }); }
+    mountMap();
   }
   function confirmStore() {
     if (!SS || !STORE[SS.store]) return;
@@ -1056,7 +1097,7 @@
     const fit = () => window.FILM && FILM.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2));
     try {
       // ordering comes first: if the drawings are not here quickly (slow data), skip straight to the app
-      await Promise.race([(async () => { await loadScript('js/film.js?v=26'); await FILM.init(cv, 'assets/', { ext: '.webp', logo: 'img/app/logo-900.webp' }); })(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 1400))]);
+      await Promise.race([(async () => { await loadScript('js/film.js?v=27'); await FILM.init(cv, 'assets/', { ext: '.webp', logo: 'img/app/logo-900.webp' }); })(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 1400))]);
     } catch (e) { if (!done) { done = true; seen(); fade(); } return; }
     if (done) return;
     fit(); addEventListener('resize', fit); wrap.classList.add('playing');
