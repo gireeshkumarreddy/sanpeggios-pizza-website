@@ -9,7 +9,7 @@
 .chef.flip .cf-flip { transform: scaleX(-1); }
 .cf-fig { position: absolute; left: 0; top: 0; transform: scale(var(--k, .2)); transform-origin: 0 0; filter: drop-shadow(0 6px 10px rgba(77, 32, 28, .22)); }
 .cf-fig img { position: absolute; max-width: none; user-select: none; -webkit-user-drag: none; }
-.chef.is-peek .cf-fig, .chef.is-pop .cf-fig { pointer-events: auto; cursor: pointer; }
+/* the chefs at the bottom never catch taps; only the tracker scene's chefs are tappable */
 /* faces */
 .cf-eye { animation: cfBlink 4.6s infinite; animation-delay: var(--bd, 0s); transform-origin: 50% 55%; }
 .cf-brow { transition: transform .25s; }

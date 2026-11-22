@@ -673,7 +673,6 @@
   }
   function vBag() {
     const t = totals();
-    if (!S.cart.length) setTimeout(() => crew('react', 'Nothing here yet. Try the Super-Duper!'), 600);
     view.innerHTML = `<div class="vw"><div class="page-h"><a class="hbtn" href="#menu" aria-label="Back to the menu">${ic('left')}</a><h1 class="disp">Your bag</h1>${t.count ? `<span class="k">${t.count} item${t.count > 1 ? 's' : ''}</span>` : ''}</div>
       <div class="pad stack" id="bag-b">${bagBody(false)}</div>
       ${S.cart.length ? `<div class="foot-bar"><button class="btn" type="button" data-act="checkout">Checkout · ${money(t.total)} ${ic('right')}</button></div>` : ''}</div>`;
@@ -807,7 +806,7 @@
     $('#t-scene').dataset.stage = k;
     mountChefs(o, k);
   }
-  const SC = { who: { 0: ['M'], 1: ['M'], 2: ['L'], 3: ['R'], 4: ['L', 'M', 'R'] }, whoD: { 3: ['M'], 4: ['L', 'M', 'R'] } };
+  const SC = { who: { 0: ['M'], 1: ['M'], 2: ['L'], 3: ['R'], 4: ['M'] }, whoD: { 3: ['M'], 4: ['M'] } };
   function mountChefs(o, k) {
     const sc = $('#t-scene'); if (!sc) return;
     $$('.chef-scene', sc).forEach(c => c.remove());
@@ -981,7 +980,7 @@
     qty: el => { const l = S.cart.find(x => x.uid === el.dataset.uid); if (!l) return; l.qty += +el.dataset.d; if (l.qty < 1) S.cart = S.cart.filter(x => x !== l); save(); if (cur === 'bag') route(true); },
     remove: el => { const before = clone(S.cart); S.cart = S.cart.filter(x => x.uid !== el.dataset.uid); save(); if (cur === 'bag') route(true); toast({ t: 'Removed', acts: [['Undo', () => { S.cart = before; save(); if (cur === 'bag') route(true); }]], ms: 3500 }); },
     edit: el => { const l = S.cart.find(x => x.uid === el.dataset.uid); if (!l) return; if (l.kind === 'deal') openDeal(l.id, l.uid); else if (l.kind === 'fixed') toast({ t: l.n, s: 'Added from another page; remove it and add it again here to change it.' }); else openItem(l.id, l.uid); },
-    code: () => { const v = ($('#code') || {}).value.trim().toUpperCase(); if (!v) { S.code = ''; save(); route(true); return; } if (D.codes[v]) { S.code = v; save(); route(true); toast({ t: `${v} applied`, s: D.codes[v].n }); setTimeout(() => crew('react', 'Smart saver!'), 400); } else toast({ t: 'That code isn’t valid', s: 'Try BOGOPIZZA, BOGOWINGS or BOGOPASTA.' }); },
+    code: () => { const v = ($('#code') || {}).value.trim().toUpperCase(); if (!v) { S.code = ''; save(); route(true); return; } if (D.codes[v]) { S.code = v; save(); route(true); toast({ t: `${v} applied`, s: D.codes[v].n }); } else toast({ t: 'That code isn’t valid', s: 'Try BOGOPIZZA, BOGOWINGS or BOGOPASTA.' }); },
     redeem: () => { addLine({ kind: 'simple', id: R.rewardItem, cfg: simpleCfg(ITEM[R.rewardItem]), qty: 1, free: true }); route(true); },
     checkout: () => { if (!S.store) return needStore(() => go('checkout')); go('checkout'); },
     'co-pay': el => { CO.pay = el.dataset.p; const f = $('#co'); const keep = f ? { name: f.elements.name.value, phone: f.elements.phone.value } : null; vCheckout(); if (keep) { $('#co').elements.name.value = keep.name; $('#co').elements.phone.value = keep.phone; } },
@@ -1057,7 +1056,7 @@
     const fit = () => window.FILM && FILM.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2));
     try {
       // ordering comes first: if the drawings are not here quickly (slow data), skip straight to the app
-      await Promise.race([(async () => { await loadScript('js/film.js?v=25'); await FILM.init(cv, 'assets/', { ext: '.webp', logo: 'img/app/logo-900.webp' }); })(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 1400))]);
+      await Promise.race([(async () => { await loadScript('js/film.js?v=26'); await FILM.init(cv, 'assets/', { ext: '.webp', logo: 'img/app/logo-900.webp' }); })(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 1400))]);
     } catch (e) { if (!done) { done = true; seen(); fade(); } return; }
     if (done) return;
     fit(); addEventListener('resize', fit); wrap.classList.add('playing');

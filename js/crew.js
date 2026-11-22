@@ -1,9 +1,10 @@
-/* The three chefs from the Sanpeggio's logo, as playful helpers on every page.
-   They stand behind the tab bar on phones (behind the bottom edge on desktop, behind the top of a sheet when one is open),
-   peek, stroll across, cheer, and pop up to react when you choose something: "Chicken Tikka Masala? Spicy pick, good choice!"
+/* The chefs from the Sanpeggio's logo. One chef pops up only when you select something (open a dish, add it, add a deal,
+   pick a topping) and says something about it: "Chicken Tikka Masala? Spicy pick, good choice!" Nothing else: no hello,
+   no wandering, no tricks (the user found the rest distracting, 22 Nov 2026). They stand behind the tab bar on phones,
+   behind the bottom edge on desktop, behind a toast or the top of an open sheet.
    Each chef is a puppet built from the logo film's own drawings (assets/sprites/*.webp): body, eyes that blink, brows,
-   a hat that tips and, for the middle chef, the arm with the pizza peel that waves. Tap a chef and they do a trick.
-   API: Crew.react(text), Crew.choose(id, name), Crew.added(id, name), Crew.cheer(text), Crew.pick(el, text, onTap), Crew.hush() */
+   a hat that tips and, for the middle chef, the arm with the pizza peel that waves.
+   API: Crew.react(text), Crew.choose(id, name), Crew.added(id, name), Crew.deal(id), Crew.hush(), Crew.make(c, k) for the order tracker scene */
 (() => {
   if (window.Crew) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,7 +36,6 @@
   const GOOD = ['Good choice!', 'Good one!', 'Ooh, nice pick!', 'Great taste!', 'Yes, chef!', 'That one’s a favorite!'];
   const ADDED = ['In the bag!', 'Great pick!', 'Coming right up!', 'Good one!', 'Into the oven soon!'];
   const TAPS = ['Hey! Hungry?', 'Fresh dough, every day.', 'Hand-tossed, just for you.', 'Hee hee, that tickles!', 'Pizza time?', 'Happiness is handmade!', 'Try the Super-Duper!', 'We’re the chefs from the logo!'];
-  const WALK = ['Hot pizza coming through!', 'Just checking the oven…', 'Dough’s rising!', '', '', ''];
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
   let layer, chefs = {}, ready = false, busy = 0, lastWho = 'R', lastUser = Date.now(), hideT = {};
@@ -55,7 +55,7 @@
       fig.append(im);
     }
     el.style.setProperty('--bd', (Math.random() * 3).toFixed(2) + 's');
-    fig.addEventListener('click', e => { e.stopPropagation(); onTap ? onTap() : trick(c); });
+    if (onTap) fig.addEventListener('click', e => { e.stopPropagation(); onTap(); });
     return el;
   }
   // where the chefs stand: behind the top edge of an open sheet, the toast, the tab bar, or the bottom of the window
@@ -101,12 +101,6 @@
   }
   function hide(c) { const el = chefs[c]; if (!el) return; clearTimeout(hideT[c]); el.classList.remove('is-peek', 'is-pop', 'talk', 'hop', 'walking', 'side'); el.classList.add('is-hide'); bubble(c, ''); }
   function next() { const order = ['L', 'M', 'R']; lastWho = order[(order.indexOf(lastWho) + 1) % 3]; return lastWho; }
-  function trick(c) {
-    lastUser = Date.now();
-    const el = chefs[c]; el.classList.remove('talk', 'hop', 'spin'); void el.offsetWidth; el.classList.add('talk', Math.random() < .3 ? 'spin' : 'hop');
-    bubble(c, pick(TAPS)); clearTimeout(hideT[c]); hideT[c] = setTimeout(() => hide(c), 2600);
-  }
-
   const Crew = {
     react(text, o = {}) {
       if (!ready) return;
@@ -119,20 +113,6 @@
     choose(id, name) { Crew.react(LINES[id] || `${name}? ${pick(GOOD)}`); },
     added(id, name) { Crew.react(`${pick(ADDED)}${name ? ` ${name} is in your bag.` : ''}`); },
     deal(id) { Crew.react(LINES[id === 'breadsticks' ? 'breadsticks_deal' : id] || pick(GOOD)); },
-    cheer(text, tries = 0) {
-      if (!ready) return;
-      // the three of them need room: wait until any open sheet is closed
-      if (document.body.classList.contains('sheet-open')) { if (tries < 8) setTimeout(() => Crew.cheer(text, tries + 1), 1500); return; }
-      const a = anchor();
-      ['L', 'M', 'R'].forEach((c, i) => { place(c, a); setTimeout(() => show(c, 'pop', c === 'M' ? text : '', 3000), i * 140); });
-      busy = Date.now();
-    },
-    pick(el, text, onTap) {
-      if (!ready || !el) return; const a = anchor(), r = el.getBoundingClientRect(), c = next();
-      place(c, a, r.left + r.width / 2 - CHEFS[c].box[2] * k() / 2);
-      el.classList.add('chef-pick'); setTimeout(() => el.classList.remove('chef-pick'), 5200);
-      show(c, 'pop', text, 5000, onTap); busy = Date.now();
-    },
     hush() { ['L', 'M', 'R'].forEach(hide); },
     // a chef for a scene inside the page (the order tracker): place it yourself; el.say(text), el.act('hop' | 'spin')
     make(c, kk = .2) {
@@ -147,38 +127,6 @@
   };
   window.Crew = Crew;
 
-  // idle life: a chef peeks, strolls across, or (in the app's menu) points out a chef's pick
-  function stroll() {
-    const a = anchor(), c = pick(['L', 'M', 'R']), el = chefs[c], w = CHEFS[c].box[2] * k(), ltr = Math.random() < .5;
-    place(c, a, ltr ? a.l - w - 10 : a.r + 10);
-    el.classList.remove('is-hide', 'is-pop'); el.classList.add('is-peek', 'walking'); el.classList.toggle('flip', ltr === (c === 'R'));
-    el.style.transition = 'none'; void el.offsetWidth; el.style.transition = '';
-    const dur = Math.max(5, (a.r - a.l) / 70);
-    el.style.setProperty('--walk', dur + 's');
-    requestAnimationFrame(() => { el.style.left = (ltr ? a.r + 10 : a.l - w - 10) + 'px'; });
-    const line = pick(WALK); if (line) setTimeout(() => bubble(c, line), dur * 300);
-    clearTimeout(hideT[c]); hideT[c] = setTimeout(() => { bubble(c, ''); el.classList.remove('walking', 'flip'); hide(c); }, dur * 1000 + 100);
-  }
-  function chefsPick() {
-    const view = document.body.dataset.view;
-    if (!app || (view && view !== 'menu')) return false;
-    const cards = [...document.querySelectorAll('.item[data-id]:not(.wide)')].filter(el => { const r = el.getBoundingClientRect(); return r.top > 90 && r.bottom < innerHeight - 140 && r.width; });
-    if (!cards.length) return false;
-    const el = pick(cards), name = el.querySelector('h3') ? el.querySelector('h3').textContent : 'this one';
-    Crew.pick(el, `Chef’s pick: ${name}! Tap to see it.`, () => { const b = el.querySelector('.item-hit'); b && b.click(); });
-    return true;
-  }
-  function idle() {
-    const quiet = Date.now() - lastUser > 5000 && Date.now() - busy > 9000;
-    const sheetOpen = document.body.classList.contains('sheet-open'), view = document.body.dataset.view || '';
-    if (quiet && !sheetOpen && !document.hidden && !['checkout', 'order', 'build'].includes(view) && !document.getElementById('intro')) {
-      const r = Math.random();
-      if (r < .2 && chefsPick()) { /* done */ } else if (r < .55 && !reduce) stroll(); else { const c = pick(['L', 'M', 'R']); place(c, anchor()); show(c, 'peek', '', 3200); }
-    }
-    setTimeout(idle, 12000 + Math.random() * 9000);
-  }
-  ['pointerdown', 'keydown', 'scroll', 'wheel'].forEach(t => addEventListener(t, () => { lastUser = Date.now(); }, { passive: true }));
-
   function init() {
     if (ready) return;
     layer = document.createElement('div'); layer.id = 'crew'; layer.setAttribute('aria-label', 'The Sanpeggio’s chefs');
@@ -186,10 +134,6 @@
     document.body.append(layer); ready = true;
     const a = anchor(); ['L', 'M', 'R'].forEach(c => place(c, a));
     addEventListener('resize', () => { const a2 = anchor(); ['L', 'M', 'R'].forEach(c => { if (!chefs[c].classList.contains('walking')) place(c, a2); }); });
-    // first time this visit in the app: the three of them say hello
-    let hi = true; try { hi = !sessionStorage.getItem('sp:crew-hi'); sessionStorage.setItem('sp:crew-hi', '1'); } catch (e) { /* */ }
-    if (app && hi) setTimeout(() => Crew.cheer('Hi! We’re the Sanpeggio’s chefs. Pick something tasty!'), 700);
-    setTimeout(idle, 9000);
   }
   const start = () => (window.requestIdleCallback ? requestIdleCallback(init, { timeout: 2000 }) : setTimeout(init, 900));
   if (document.getElementById('intro') && !document.documentElement.classList.contains('no-intro')) document.addEventListener('sp:intro-done', start, { once: true });
