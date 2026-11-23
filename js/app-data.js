@@ -142,6 +142,22 @@ window.SP = (() => {
     sauces: ['Homemade red', 'Alfredo', 'BBQ', 'Pesto', 'Mild Buffalo', 'Tikka masala'],
     cheeses: ['Regular', 'Light', 'Extra', 'None'],
     addons: ['cheesebread', 'wings', 'two-litre', 'cookie', 'breadsticks', 'greek'],
+    // add-ons offered with each choice (dish id, deal id, or _group); the first one is what the chef suggests
+    pairs: {
+      _pizza: ['breadsticks', 'wings', 'two-litre'], _deal: ['dip', 'cookie', 'two-litre'],
+      tikka: ['cheesebread', 'dip', 'tea'], buffalo: ['dip', 'cheesebread', 'tea'], fajita: ['cheesebread', 'dip', 'tea'], bbq: ['wings', 'breadsticks', 'two-litre'],
+      veggie: ['greek', 'breadsticks', 'tea'], white: ['tossed', 'breadsticks', 'tea'], alfredo: ['tossed', 'breadsticks', 'tea'], pesto: ['greek', 'cheesebread', 'tea'],
+      wings: ['dip', 'cheesebread', 'two-litre'], boneless: ['dip', 'breadsticks', 'two-litre'],
+      cheesebread: ['dip', 'wings', 'two-litre'], breadsticks: ['dip', 'wings', 'two-litre'], dip: ['breadsticks', 'cheesebread', 'wings'],
+      greek: ['breadsticks', 'tea', 'cookie'], tossed: ['breadsticks', 'tea', 'cookie'],
+      _pasta: ['tossed', 'tiramisu', 'tea'], kids: ['cookie', 'fountain', 'breadsticks'],
+      _calzone: ['dip', 'tossed', 'bottle'], _sub: ['bottle', 'cookie', 'tossed'],
+      _dessert: ['tea', 'bottle', 'fountain'], cookie: ['two-litre', 'tiramisu', 'tea'],
+      _drink: ['cookie', 'tiramisu', 'breadsticks'],
+      family: ['wings', 'cookie', 'dip'], duo: ['breadsticks', 'two-litre', 'dip'], lunch: ['bottle', 'cookie', 'tossed'],
+    },
+    // how the chefs name each add-on: "Add breadsticks? Great combo!"
+    side: { breadsticks: 'breadsticks', cheesebread: 'cheese bread', wings: 'wings', boneless: 'boneless wings', dip: 'a dip cup', 'two-litre': 'a 2-litre soda', greek: 'a Greek salad', tossed: 'a tossed salad', cookie: 'the giant cookie', tiramisu: 'tiramisu', limoncello: 'limoncello cake', tea: 'sweet tea', bottle: 'a cold drink', fountain: 'a fountain drink' },
     rules: { tax: .10, fee: 3.99, freeOver: 40, deliveryExtra: 20, open: 11, close: 22, reward: 250, rewardItem: 'cheesebread' },
   };
 })();

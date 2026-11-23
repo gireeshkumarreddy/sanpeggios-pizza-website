@@ -42,3 +42,4 @@
 /* bubble beside the chef (above a tall sheet) */
 .chef.side .cf-say { left: calc(100% - 14px); bottom: 38%; translate: 0 0; transform-origin: 0 100%; }
 .chef.side .cf-say::after { left: 0; top: 72%; translate: -50% -50%; rotate: 135deg; }
+.cf-add { display: inline-block; margin-left: 4px; padding: 3px 9px; border-radius: 999px; background: #E30613; color: #fff; font: 700 12px/1.25 Inter, system-ui, sans-serif; letter-spacing: .02em; white-space: nowrap; vertical-align: 1px; }

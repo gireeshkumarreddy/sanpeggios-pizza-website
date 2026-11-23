@@ -4,7 +4,8 @@
    behind the bottom edge on desktop, behind a toast or the top of an open sheet.
    Each chef is a puppet built from the logo film's own drawings (assets/sprites/*.webp): body, eyes that blink, brows,
    a hat that tips and, for the middle chef, the arm with the pizza peel that waves.
-   API: Crew.react(text), Crew.choose(id, name), Crew.added(id, name), Crew.deal(id), Crew.hush(), Crew.make(c, k) for the order tracker scene */
+   When something has a good add-on, the chef suggests it ("Add breadsticks? Great combo!") and tapping the bubble adds it.
+   API: Crew.react(text, { onTap, ms }), Crew.choose(id, name), Crew.added(id, name), Crew.deal(id), Crew.hush(), Crew.make(c, k) for the order tracker scene */
 (() => {
   if (window.Crew) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -84,6 +85,7 @@
   function bubble(c, text, onTap) {
     const el = chefs[c], say = el.querySelector('.cf-say');
     say.textContent = text || ''; say.classList.toggle('on', !!text); say.classList.toggle('tap', !!onTap);
+    if (text && onTap) { const add = document.createElement('b'); add.className = 'cf-add'; add.textContent = '+ Add'; say.append(' ', add); }
     say.onclick = onTap ? e => { e.stopPropagation(); onTap(); hide(c); } : null;
     say.style.setProperty('--sx', '0px');
     if (text && el.classList.contains('side')) { const r = el.getBoundingClientRect(); say.style.maxWidth = Math.max(140, Math.min(260, innerWidth - r.right - 4)) + 'px'; }

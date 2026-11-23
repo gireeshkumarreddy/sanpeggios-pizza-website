@@ -295,6 +295,13 @@ main#view { padding-bottom: calc(var(--tabs) + var(--safe) + 12px); outline: non
 .addon small { display: block; font: 600 12px/1 var(--sans); color: var(--mute); margin-top: 4px; }
 .addon .plus { position: absolute; right: 8px; bottom: 10px; width: 32px; height: 32px; }
 .addon .plus svg { width: 16px; height: 16px; }
+/* add-ons inside a dish or deal sheet: tick them and they go in the bag with it */
+.combo .cmb { padding: 2px 0 6px; margin: 0; }
+button.addon { font: inherit; color: inherit; border: 0; cursor: pointer; transition: box-shadow .2s, transform .2s var(--spring); }
+button.addon:active { transform: scale(.97); }
+.addon.on { box-shadow: 0 0 0 2px var(--green); }
+.addon.on small { color: var(--green); }
+.cmb .addon .plus { pointer-events: none; }
 .code { display: flex; gap: 8px; }
 .code input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border-radius: 14px; border: 0; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line2); font: 600 15px/1 var(--sans); text-transform: uppercase; }
 .code .btn { width: auto; height: 48px; }

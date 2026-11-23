@@ -118,6 +118,45 @@
     if (ex && !l.free) ex.qty += l.qty || 1; else S.cart.push({ ...l, qty: l.qty || 1, uid: uid() });
     save(); return ex || S.cart[S.cart.length - 1];
   }
+  // ------------------------------------------------------------------ combos: the add-ons that go with what was chosen
+  let CB = null;   // the open sheet's add-ons: { ids: offered, sel: ticked }
+  const pairsOf = id => { const P = D.pairs, it = ITEM[id]; if (P[id]) return P[id]; if (!it) return P._deal; if (it.cat === 'pizza' || it.cat === 'build') return P._pizza; return P['_' + ({ Pastas: 'pasta', Calzones: 'calzone', Subs: 'sub', Desserts: 'dessert', Drinks: 'drink' })[it.sec]] || P._pizza; };
+  const combosFor = (ids, n = 3) => { const out = []; for (const id of ids) for (const a of pairsOf(id)) if (ITEM[a] && !out.includes(a) && !ids.includes(a) && !S.cart.some(l => l.id === a)) out.push(a); return out.slice(0, n); };
+  const sideName = id => D.side[id] || ITEM[id].n.toLowerCase();
+  const sideLine = id => ({ kind: 'simple', id, cfg: simpleCfg(ITEM[id]), qty: 1 });
+  const sidePrice = id => unit(sideLine(id));
+  const comboSum = () => CB ? CB.sel.reduce((a, id) => a + sidePrice(id), 0) : 0;
+  function comboRow() {
+    if (!CB || !CB.ids.length) return '';
+    return `<div class="grp combo"><p class="k">Make it a combo <em>optional</em></p><div class="addons cmb" role="group" aria-label="Add-ons that go with it">${CB.ids.map(id => { const it = ITEM[id], on = CB.sel.includes(id); return `<button type="button" class="addon${on ? ' on' : ''}" data-act="combo" data-id="${id}" aria-pressed="${on}"><img src="${img(it.img)}" alt="" loading="lazy" decoding="async"><b>${esc(it.n)}</b><small>+${money(sidePrice(id))}</small><span class="plus${on ? ' done' : ''}">${ic(on ? 'check' : 'plus')}</span></button>`; }).join('')}</div></div>`;
+  }
+  // tick or untick an add-on in the open sheet; the price on the Add button follows
+  function toggleCombo(id, on) {
+    if (!CB || !CB.ids.includes(id)) return;
+    const was = CB.sel.includes(id), now = on == null ? !was : on;
+    CB.sel = now ? [...new Set([...CB.sel, id])] : CB.sel.filter(x => x !== id);
+    const row = $('#cb-row', sheet); if (row) row.innerHTML = comboRow();
+    if (IS) renderItem(); else if (SI) renderSimple(); else if (DS) dealFoot();
+    if (now && !was) crew('react', pick(['Great combo!', 'Now that’s a combo!', 'Perfect together!']), { ms: 1800 });
+  }
+  // the chef on an open sheet suggests the first add-on; tapping the bubble ticks it
+  function comboSay() {
+    const a = CB && CB.ids.find(x => !CB.sel.includes(x)); if (!a) return false;
+    crew('react', `Add ${sideName(a)}? Great combo!`, { onTap: () => toggleCombo(a, true), ms: 4500 }); return true;
+  }
+  function addCombo() { const ids = CB ? [...CB.sel] : []; ids.forEach(id => { addLine(sideLine(id)); markAdded(id, true); }); return ids; }
+  const comboName = (n, ids) => n + (ids.length === 1 ? ' + ' + ITEM[ids[0]].n : ids.length > 1 ? ` + ${ids.length} add-ons` : '');
+  // one add-on straight into the bag (from the chef's bubble after a one-tap add)
+  function addSide(id) {
+    const it = ITEM[id]; if (!it) return;
+    needStore(() => {
+      const before = clone(S.cart); addLine(sideLine(id)); markAdded(id, true);
+      toast({ img: it.img, t: `Added: ${it.n}`, s: 'Great combo!', acts: [['Undo', () => { S.cart = before; save(); if (cur === 'bag') route(true); }]] });
+      setTimeout(() => crew('react', pick(['Great combo!', 'Now that’s a combo!', 'Perfect together!']), { ms: 2000 }), 380);
+      if (cur === 'bag') route(true);
+    });
+  }
+  const pick = a => a[Math.floor(Math.random() * a.length)];
   function fromPrice(it) {
     if (it.kind === 'pizza') return money(it.prices[2]);
     if (it.kind === 'byo') return it.id === 'byo' ? 'from ' + money(D.byo.base[0]) : money(unit({ kind: 'byo', id: it.id, cfg: pizzaCfg(it) }));
@@ -392,11 +431,12 @@
   let IS = null;
   function openItem(id, editUid) {
     const it = ITEM[id]; const l = editUid ? S.cart.find(x => x.uid === editUid) : null;
-    if (!l) setTimeout(() => { if (document.body.classList.contains('sheet-open')) crew('choose', id, it.n); }, it.id === 'byo' ? 600 : 520);   // after the sheet has slid up, so the chef stands on it; not if it was closed already
+    CB = l || it.id === 'byo' ? null : { ids: combosFor([id]), sel: [] };
+    if (!l) setTimeout(() => { if (document.body.classList.contains('sheet-open') && !comboSay()) crew('choose', id, it.n); }, it.id === 'byo' ? 600 : 520);   // after the sheet has slid up, so the chef stands on it; not if it was closed already
     if (it.id === 'byo') return openBuilder({ id, cfg: l && l.cfg, editUid, qty: l && l.qty });
     if (it.kind === 'simple') return openSimple(it, l);
     IS = { it, cfg: l ? clone(l.cfg) : pizzaCfg(it), qty: l ? l.qty : 1, editUid: l ? l.uid : null };
-    openSheet(`${head(esc(it.n), it.kind === 'pizza' ? it.sec + ' pizza' : 'Classic')}<div class="sh-body" id="is"></div><div class="sh-foot" id="is-foot"></div>`, { label: it.n, onClose: () => { IS = null; } });
+    openSheet(`${head(esc(it.n), it.kind === 'pizza' ? it.sec + ' pizza' : 'Classic')}<div class="sh-body" id="is"></div><div class="sh-foot" id="is-foot"></div>`, { label: it.n, onClose: () => { IS = null; CB = null; } });
     renderItem(true);
   }
   function renderItem(first) {
@@ -411,7 +451,7 @@
         <div class="grp"><p class="k">Size</p><div class="chips" role="radiogroup" aria-label="Size" id="is-sizes"></div></div>
         <div class="grp"><p class="k">Crust</p><div class="chips" role="radiogroup" aria-label="Crust" id="is-crust"></div></div>
         <button class="tops-row" type="button" data-act="is-edit"><span class="stack-imgs">${tops.slice(0, 4).map(k => `<img src="${topImg(k)}" alt="">`).join('') || `<img src="${topImg('pepperoni')}" alt="">`}</span><span class="grow"><b style="font: 700 14px/1.15 var(--sans);display:block">${tops.length ? `${tops.length} topping${tops.length > 1 ? 's' : ''} on it` : 'Cheese pizza'}</b><small style="display:block;font: 500 12px/1.3 var(--sans);color:var(--mute)">Remove, add or go half-and-half</small></span><span class="link">Edit</span></button>
-        <p class="it-d" id="is-desc"></p>`;
+        <p class="it-d" id="is-desc"></p><div id="cb-row">${comboRow()}</div>`;
     } else {
       $$('.rg', box).forEach(r => r.remove()); $('.rings', box).insertAdjacentHTML('afterbegin', rings);
       pz.style.width = pz.style.height = RING[sz] * 92 + '%'; pz.style.rotate = (sz * 40) + 'deg';
@@ -419,22 +459,22 @@
     $('#is-sizes').innerHTML = D.sizes.map((s, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === sz}" data-act="is-size" data-i="${i}">${s.in} ${s.n}<small>${money(unit({ ...l, cfg: { ...cfg, size: i, crust: 'ny' } }))}</small></button>`).join('');
     $('#is-crust').innerHTML = D.crusts.map(c => { const okc = !c.only || c.only.includes(sz); return `<button type="button" class="chip" role="radio" aria-checked="${cfg.crust === c.k}" data-act="is-crust" data-k="${c.k}" ${okc ? '' : 'disabled'}>${c.n}${c.add ? `<small>+${money(c.add)}${c.note ? ' · ' + c.note : ''}</small>` : ''}</button>`; }).join('');
     const d = lineDesc(l); $('#is-desc').textContent = d;
-    $('#is-foot').innerHTML = `<div class="qty"><button type="button" data-act="is-qty" data-d="-1" aria-label="One less">${ic('minus')}</button><b>${IS.qty}</b><button type="button" data-act="is-qty" data-d="1" aria-label="One more">${ic('plus')}</button></div><button class="btn" type="button" data-act="is-add">${IS.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * IS.qty)}</button>`;
+    $('#is-foot').innerHTML = `<div class="qty"><button type="button" data-act="is-qty" data-d="-1" aria-label="One less">${ic('minus')}</button><b>${IS.qty}</b><button type="button" data-act="is-qty" data-d="1" aria-label="One more">${ic('plus')}</button></div><button class="btn" type="button" data-act="is-add">${IS.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * IS.qty + comboSum())}</button>`;
   }
   function itemCommit() {
     const { it, cfg, qty, editUid } = IS; const l = { kind: it.kind, id: it.id, cfg: clone(cfg), qty };
     const from = $('.rings img', sheet) || $('.it-ph img', sheet);
     needStore(() => {
       if (editUid) { const i = S.cart.findIndex(x => x.uid === editUid); if (i >= 0) S.cart[i] = { ...l, uid: editUid }; save(); toast({ img: it.img, t: 'Updated', s: lineDesc(l) }); }
-      else { addLine(l); fly(from); toast({ img: it.img, t: `Added: ${qty > 1 ? qty + ' × ' : ''}${it.n}`, s: lineDesc(l), acts: [['View bag', () => go('bag')]] }); }
+      else { addLine(l); var extra = addCombo(); fly(from); toast({ img: it.img, t: `Added: ${comboName((qty > 1 ? qty + ' × ' : '') + it.n, extra)}`, s: extra.length ? 'Great combo! ' + lineDesc(l) : lineDesc(l), acts: [['View bag', () => go('bag')]] }); }
       closeSheet(); markAdded(it.id); if (cur === 'bag') route(true);
-      if (!editUid) setTimeout(() => crew('added', it.id, it.n), 420);
+      if (!editUid) setTimeout(() => extra && extra.length ? crew('react', 'Great combo! It’s all in your bag.') : crew('added', it.id, it.n), 420);
     });
   }
   let SI = null;
   function openSimple(it, l) {
     SI = { it, cfg: l ? clone(l.cfg) : simpleCfg(it), qty: l ? l.qty : 1, editUid: l ? l.uid : null };
-    openSheet(`${head(esc(it.n), it.sec)}<div class="sh-body" id="si"></div><div class="sh-foot" id="si-foot"></div>`, { label: it.n, onClose: () => { SI = null; } });
+    openSheet(`${head(esc(it.n), it.sec)}<div class="sh-body" id="si"></div><div class="sh-foot" id="si-foot"></div>`, { label: it.n, onClose: () => { SI = null; CB = null; } });
     renderSimple();
   }
   function renderSimple() {
@@ -446,17 +486,17 @@
         if (g.one && g.ch.length < 2) return '';
         if (g.one) return `<div class="grp"><p class="k">${esc(g.n)}</p><div class="chips" role="radiogroup" aria-label="${esc(g.n)}">${g.ch.map((c, i) => `<button type="button" class="chip" role="radio" aria-checked="${(cfg.sel[g.k] || 0) === i}" data-act="si-one" data-g="${g.k}" data-i="${i}">${esc(c.n)}${c.p ? `<small>${money(choiceP(c, si))}</small>` : ''}</button>`).join('')}</div></div>`;
         return `<div class="grp"><p class="k">${esc(g.n)} <em>optional</em></p>${g.ch.map((c, i) => `<button type="button" class="opt" role="checkbox" aria-checked="${(cfg.sel[g.k] || []).includes(i)}" data-act="si-multi" data-g="${g.k}" data-i="${i}"><span class="box">${ic('check')}</span>${esc(c.n)}<em>+${money(choiceP(c, si))}</em></button>`).join('')}</div>`;
-      }).join('')}`;
+      }).join('')}<div id="cb-row">${comboRow()}</div>`;
     const l = { kind: 'simple', id: it.id, cfg };
-    $('#si-foot').innerHTML = `<div class="qty"><button type="button" data-act="si-qty" data-d="-1" aria-label="One less">${ic('minus')}</button><b>${SI.qty}</b><button type="button" data-act="si-qty" data-d="1" aria-label="One more">${ic('plus')}</button></div><button class="btn" type="button" data-act="si-add">${SI.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * SI.qty)}</button>`;
+    $('#si-foot').innerHTML = `<div class="qty"><button type="button" data-act="si-qty" data-d="-1" aria-label="One less">${ic('minus')}</button><b>${SI.qty}</b><button type="button" data-act="si-qty" data-d="1" aria-label="One more">${ic('plus')}</button></div><button class="btn" type="button" data-act="si-add">${SI.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * SI.qty + comboSum())}</button>`;
   }
   function simpleCommit() {
     const { it, cfg, qty, editUid } = SI, l = { kind: 'simple', id: it.id, cfg: clone(cfg), qty }, from = $('.it-ph img', sheet);
     needStore(() => {
       if (editUid) { const i = S.cart.findIndex(x => x.uid === editUid); if (i >= 0) S.cart[i] = { ...l, uid: editUid, free: S.cart[i].free }; save(); }
-      else { addLine(l); fly(from); toast({ img: it.img, t: `Added: ${qty > 1 ? qty + ' × ' : ''}${it.n}`, s: lineDesc(l), acts: [['View bag', () => go('bag')]] }); }
+      else { addLine(l); var extra = addCombo(); fly(from); toast({ img: it.img, t: `Added: ${comboName((qty > 1 ? qty + ' × ' : '') + it.n, extra)}`, s: extra.length ? 'Great combo! ' + lineDesc(l) : lineDesc(l), acts: [['View bag', () => go('bag')]] }); }
       closeSheet(); markAdded(it.id); if (cur === 'bag') route(true);
-      if (!editUid) setTimeout(() => crew('added', it.id, it.n), 420);
+      if (!editUid) setTimeout(() => extra && extra.length ? crew('react', 'Great combo! It’s all in your bag.') : crew('added', it.id, it.n), 420);
     });
   }
   // deals: the ads from sanpeggiopizza.com/offers, each with a one-tap action
@@ -470,6 +510,7 @@
   function openDeal(id, editUid, promo) {
     const d = DEAL[id], l = editUid ? S.cart.find(x => x.uid === editUid) : null;
     DS = { d, cfg: l ? clone(l.cfg) : dealCfg(id), editUid };
+    CB = !editUid && !d.code && !d.dine && !promo ? { ids: combosFor([id]), sel: [] } : null;
     const field = (p, i) => {
       if (p.kind === 'spec') return `<div class="grp"><label class="field"><span>${esc(p.n)}</span><select data-dp="${i}">${D.items.filter(x => x.kind === 'pizza').map(x => `<option value="${x.id}"${x.id === DS.cfg.p[i] ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label></div>`;
       if (p.kind === 'soda') return `<div class="grp"><label class="field"><span>${esc(p.n)}</span><select data-dp="${i}">${SODAS.map(f => `<option${f === DS.cfg.p[i] ? ' selected' : ''}>${f}</option>`).join('')}</select></label></div>`;
@@ -477,14 +518,16 @@
     };
     const foot = d.dine ? `<a class="btn line" href="locations.html">Find a store</a><button class="btn" type="button" data-act="close">Got it</button>`
       : d.code ? `${promo ? '<button class="btn line" type="button" data-act="close">Not now</button>' : ''}<button class="btn" type="button" data-act="deal-add">Use code ${esc(d.code)}</button>`
-      : `${promo ? '<button class="btn line" type="button" data-act="close">Not now</button>' : ''}<button class="btn" type="button" data-act="deal-add">${editUid ? 'Update deal' : 'Add deal'} · ${money(d.price)}</button>`;
+      : `${promo ? '<button class="btn line" type="button" data-act="close">Not now</button>' : ''}<button class="btn" type="button" data-act="deal-add" id="ds-add">${editUid ? 'Update deal' : 'Add deal'} · ${money(d.price)}</button>`;
     openSheet(`${head(esc(d.title), promo ? 'Today’s offer' : d.dine ? 'Dine-in offer' : d.code ? 'Online offer · code ' + d.code : 'Online deal · ' + money(d.price) + (d.was ? ' (was ' + money(d.was) + ')' : ''))}<div class="sh-body"><img class="ad-big" src="${adSrc(d, true)}" alt="${esc(d.title)}. ${esc(d.line)}"><p class="it-d">${esc(d.line)}</p>
-      ${d.parts && !promo ? d.parts.map(field).join('') : ''}
+      ${d.parts && !promo ? d.parts.map(field).join('') : ''}<div id="cb-row">${comboRow()}</div>
       ${d.code && d.adds ? `<p class="note" style="margin-top:12px">${ic('tag')}<span>Adds ${d.adds[1] > 1 ? d.adds[1] + ' × ' : ''}${esc(ITEM[d.adds[0]].n)} and the code to your bag. Change them in the bag any time.</span></p>` : ''}
       ${d.dine ? `<p class="note" style="margin-top:12px">${ic('store')}<span>Dine-in only, so it isn’t ordered online. Show this at the counter.</span></p>` : ''}
-      </div><div class="sh-foot">${foot}</div>`, { label: d.title, onClose: () => { DS = null; } });
+      </div><div class="sh-foot">${foot}</div>`, { label: d.title, onClose: () => { DS = null; CB = null; } });
+    if (CB) setTimeout(() => { if (document.body.classList.contains('sheet-open') && DS && DS.d.id === id) comboSay(); }, 520);
     $$('[data-dp]', sheet).forEach(s => s.addEventListener('change', () => { const i = +s.dataset.dp; if (s.dataset.j == null) DS.cfg.p[i] = s.value; else { const a = DS.cfg.p[i] = [...(DS.cfg.p[i] || [])]; a[+s.dataset.j] = s.value; } }));
   }
+  function dealFoot() { const b = $('#ds-add', sheet); if (b && DS) b.textContent = `${DS.editUid ? 'Update deal' : 'Add deal'} · ${money(DS.d.price + comboSum())}`; }
   function addDeal(id, from) {
     const d = DEAL[id];
     if (d.dine) { openDeal(id); return; }
@@ -503,8 +546,9 @@
       }
       const l = { kind: 'deal', id, cfg: DS && DS.d.id === id ? clone(DS.cfg) : dealCfg(id), qty: 1 };
       if (DS && DS.editUid) { const i = S.cart.findIndex(x => x.uid === DS.editUid); S.cart[i] = { ...l, uid: DS.editUid }; save(); closeSheet(); if (cur === 'bag') route(true); return; }
-      addLine(l); fly(from || $('.ad-big', sheet)); closeSheet(); setTimeout(() => crew('deal', id), 420);
-      toast({ img: d.img, t: `Added: ${d.title}`, s: dealDesc(l), acts: [['Customize', () => openDeal(id, S.cart[S.cart.length - 1].uid)]] });
+      addLine(l); const dl = S.cart[S.cart.length - 1]; const extra = DS && DS.d.id === id ? addCombo() : []; fly(from || $('.ad-big', sheet)); closeSheet();
+      setTimeout(() => extra.length ? crew('react', 'Great combo! It’s all in your bag.') : crew('deal', id), 420);
+      toast({ img: d.img, t: `Added: ${comboName(d.title, extra)}`, s: dealDesc(l), acts: [['Customize', () => openDeal(id, dl.uid)]] });
       if (cur === 'bag') route(true);
     });
   }
@@ -709,7 +753,7 @@
     const t = totals();
     if (!S.cart.length) return pane ? `<div class="empty" style="padding:20px 0"><img src="${img('cheese')}" alt="" style="width:120px"><p>Your bag is empty. Tap + on anything to add it.</p></div>${S.store ? promise() : ''}`
       : `<div class="empty"><img src="${img('cheese')}" alt=""><h2>Your bag is empty</h2><p>Tap + on any pizza and it lands here, with the total always on screen.</p><a class="btn" href="#menu">Browse the menu ${ic('right')}</a></div>`;
-    const sugg = D.addons.filter(id => !S.cart.some(l => l.id === id)).slice(0, 3);
+    const sugg = [...new Set([...combosFor(S.cart.map(l => l.id), 4), ...D.addons.filter(id => !S.cart.some(l => l.id === id))])].slice(0, 4);
     const base = t.sub - t.disc, freeOn = S.code === 'FREEDEL50';
     const freeBar = S.mode !== 'delivery' ? '' : freeOn || base < R.freeOver
       ? `<div class="free">${freeOn && t.ok ? `${ic('check')} Free delivery with FREEDEL50` : `${money(Math.max(0, R.freeOver - base))} away from free delivery (code FREEDEL50)`}<div class="bar-p"><i data-w="${Math.min(100, base / R.freeOver * 100)}%"></i></div></div>`
@@ -719,7 +763,7 @@
       <div class="lines">${S.cart.map(l => `<div class="line" data-uid="${l.uid}">${lineMark(l) ? `<span class="mark">${lineMark(l)}</span>` : `<img src="${lsrc(l)}" alt="">`}<div class="grow"><b>${esc(lineTitle(l))}</b><span class="ds">${esc(lineDesc(l))}</span><span class="acts">${l.free ? '' : `<button class="link" type="button" data-act="edit" data-uid="${l.uid}">Edit</button>`}<button class="link" type="button" data-act="remove" data-uid="${l.uid}" style="color:var(--mute)">Remove</button></span></div><div class="r"><span class="price money" style="font-size:19px">${l.free ? 'Free' : money(unit(l) * l.qty)}</span>${l.free ? '' : `<span class="mini-q"><button type="button" data-act="qty" data-uid="${l.uid}" data-d="-1" aria-label="One less ${esc(lineTitle(l))}">${ic(l.qty > 1 ? 'minus' : 'trash')}</button><b>${l.qty}</b><button type="button" data-act="qty" data-uid="${l.uid}" data-d="1" aria-label="One more ${esc(lineTitle(l))}">${ic('plus')}</button></span>`}</div></div>`).join('')}</div>
       ${freeBar}
       ${canRedeem ? `<button class="reward-row" type="button" data-act="redeem"><img class="rw-ic" src="assets/img/app/rewards-coin.webp" alt="" width="40" height="40"><span class="grow">Use ${R.reward} points: a free small cheese bread</span><span class="link">Add</span></button>` : ''}
-      ${sugg.length ? `<p class="k" style="margin-top:4px">Goes great with · tap + to add</p><div class="addons">${sugg.map(id => { const it = ITEM[id]; return `<div class="addon"><img src="${img(it.img)}" alt="" loading="lazy" fetchpriority="low" decoding="async"><b>${esc(it.n)}</b><small>${fromPrice(it).replace('from ', '')}</small><button class="plus" type="button" data-act="quick" data-id="${id}" aria-label="Add ${esc(it.n)}">${ic('plus')}</button></div>`; }).join('')}</div>` : ''}
+      ${sugg.length ? `<p class="k" style="margin-top:4px">Make it a combo · tap + to add</p><div class="addons">${sugg.map(id => { const it = ITEM[id]; return `<div class="addon"><img src="${img(it.img)}" alt="" loading="lazy" fetchpriority="low" decoding="async"><b>${esc(it.n)}</b><small>${fromPrice(it).replace('from ', '')}</small><button class="plus" type="button" data-act="quick" data-id="${id}" aria-label="Add ${esc(it.n)}">${ic('plus')}</button></div>`; }).join('')}</div>` : ''}
       <div class="code"><input id="code" placeholder="Deal or promo code" aria-label="Deal or promo code" value="${esc(S.code)}" autocapitalize="characters"><button class="btn dark sm" type="button" data-act="code">${S.code ? 'Change' : 'Apply'}</button></div>
       ${S.code ? (t.ok ? `<p class="code-ok">${ic('check')}${esc(S.code)}: ${esc(t.dn)}</p>` : `<p class="code-bad">${esc(S.code)} ${esc(t.msg)}.</p>`) : ''}
       <div><div class="sum"><span>Subtotal</span><span class="money">${money(t.sub)}</span></div>${t.disc ? `<div class="sum g"><span>Deal</span><span class="money">−${money(t.disc)}</span></div>` : ''}${S.mode === 'delivery' ? `<div class="sum"><span>Delivery</span><span class="money">${t.fee ? money(t.fee) : 'Free'}</span></div>` : ''}<div class="sum"><span>Estimated tax</span><span class="money">${money(t.tax)}</span></div><div class="sum t"><span>Total</span><span class="money">${money(t.total)}</span></div></div>
@@ -998,7 +1042,9 @@
         const before = clone(S.cart); addLine(l); fly(im); markAdded(it.id);
         const added = S.cart.find(x => sig(x) === sig(l));
         toast({ img: it.img, t: `Added: ${it.kind === 'simple' ? it.n : 'Large ' + it.n}`, s: lineDesc(l), acts: [['Customize', () => openItem(it.id, added && added.uid)], ['Undo', () => { S.cart = before; save(); if (cur === 'bag') route(true); }]] });
-        setTimeout(() => crew('choose', it.id, it.n), 380);
+        const side = !!el.closest('#bag-b, #pane, .cmb') || S.cart.some(x => x.id !== it.id && pairsOf(x.id).includes(it.id));
+        const next = side ? null : combosFor([it.id])[0];
+        setTimeout(() => side ? crew('react', pick(['Great combo!', 'Now that’s a combo!', 'Perfect together!'])) : next ? crew('react', `In the bag! Add ${sideName(next)}? Great combo!`, { onTap: () => addSide(next), ms: 4500 }) : crew('choose', it.id, it.n), 380);
         if (cur === 'bag') route(true);
       });
     },
@@ -1013,6 +1059,7 @@
     'is-crust': el => { IS.cfg.crust = el.dataset.k; renderItem(); },
     'is-qty': el => { IS.qty = Math.max(1, Math.min(20, IS.qty + +el.dataset.d)); renderItem(); },
     'is-add': () => itemCommit(),
+    combo: el => toggleCombo(el.dataset.id),
     'is-edit': () => openBuilder({ id: IS.it.id, cfg: IS.cfg, editUid: IS.editUid, qty: IS.qty, step: 4 }),
     'si-one': el => { SI.cfg.sel[el.dataset.g] = +el.dataset.i; renderSimple(); },
     'si-multi': el => { const a = SI.cfg.sel[el.dataset.g] = SI.cfg.sel[el.dataset.g] || []; const i = +el.dataset.i, at = a.indexOf(i); at >= 0 ? a.splice(at, 1) : a.push(i); a.sort((x, y) => x - y); renderSimple(); },
