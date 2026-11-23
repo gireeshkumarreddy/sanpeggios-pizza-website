@@ -74,7 +74,9 @@
 
   // ------------------------------------------------------------------ names and descriptions
   const sizeLabel = i => `${D.sizes[i].in} ${D.sizes[i].n}`;
-  const lineImg = l => l.kind === 'fixed' ? null : l.kind === 'deal' ? (DEAL[l.id] || {}).img : ITEM[l.id].img;
+  // a dish whose photo follows a choice (each wing flavour has its own photo once it is in D.flavImg)
+  const flavKey = (id, cfg) => { const m = D.flavImg && D.flavImg[id], it = ITEM[id]; if (!m || !it || !it.groups || !cfg || !cfg.sel) return null; const g = it.groups.find(x => x.k === 'flav'); const f = g && g.ch[cfg.sel.flav || 0]; return (f && m[f.n]) || null; };
+  const lineImg = l => l.kind === 'fixed' ? null : l.kind === 'deal' ? (DEAL[l.id] || {}).img : (l.kind === 'simple' && flavKey(l.id, l.cfg)) || ITEM[l.id].img;
   const lsrc = l => l.kind === 'fixed' ? l.img : img(lineImg(l) || 'cheese');
   const lineMark = l => l.kind === 'simple' && !ITEM[l.id].img ? ITEM[l.id].mark : '';
   function lineTitle(l) {
@@ -479,7 +481,8 @@
   }
   function renderSimple() {
     const { it, cfg } = SI, si = cfg.sel.size || 0, box = $('#si'); if (!box) return;
-    box.innerHTML = `<div class="it-ph">${it.img ? `<img src="${imgL(it.img)}" alt="${esc(it.n)}"><button class="zoom-btn" type="button" data-act="zoom" data-k="${it.img}" data-n="${esc(it.n)}">${ic('search')}Zoom</button>` : `<span class="mark" aria-hidden="true">${it.mark}</span>`}</div>
+    const pic = flavKey(it.id, cfg) || it.img;
+    box.innerHTML = `<div class="it-ph">${it.img ? `<img src="${imgL(pic)}" alt="${esc(it.n)}"><button class="zoom-btn" type="button" data-act="zoom" data-k="${pic}" data-n="${esc(it.n)}">${ic('search')}Zoom</button>` : `<span class="mark" aria-hidden="true">${it.mark}</span>`}</div>
       <p class="it-d">${esc(it.d)}</p>
       ${it.groups.map(g => {
         if (g.one && g.ch.length < 2 && !g.ch[0].p) return '';
@@ -828,15 +831,40 @@
     if (bad.length) { bad[0].scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); $('input', bad[0]).focus({ preventScroll: true }); return null; }
     return { name: v('name') || (S.profile && S.profile.name) || 'Guest', phone: fmtPhone(v('phone') || (S.profile && S.profile.phone) || ''), addr: v('addr') };
   }
-  function place(wallet) {
+  // "Is this your order?": the order once more, exactly as the store will get it, before anything is sent or charged
+  const HOLD = 10000;   // after that, a few seconds to cancel before the ticket reaches the kitchen
+  let REV = null;
+  function review(wallet) {
     if (!S.store) return needStore(() => go('checkout'));
     const who = validate(wallet); if (!who) return;
+    const t = totals(), st = STORE[S.store], del = S.mode === 'delivery', r = readyAt(), sch = (S.when && S.when > Date.now()) || !asapOK();
+    const f = $('#co'), card = f && f.elements.card ? digits(f.elements.card.value).slice(-4) : '';
+    const pay = wallet || (CO.pay === 'store' && !del ? 'Pay at the counter' : card ? 'Card ending ' + card : 'Card');
+    const addr = del ? (who.addr || S.addr) : `${st.a}, ${st.c.split(',')[0]}`;
+    const row = (i, b, sm) => `<div class="rv-row">${ic(i)}<span class="grow"><b>${b}</b>${sm ? `<small>${sm}</small>` : ''}</span></div>`;
+    REV = { wallet, who };
+    openSheet(`${head('Is this your order?', 'Check it before we send it')}<div class="sh-body rv">
+      <div class="rv-box">
+        ${row(del ? 'moto' : 'store', del ? 'Delivery to ' + esc(addr) : 'Pickup at Sanpeggio’s ' + esc(st.n), del ? 'From Sanpeggio’s ' + esc(st.n) : esc(addr))}
+        ${row('clock', `${del ? 'Arrives' : 'Ready'} ${sch ? (fmtDay(r).toLowerCase() === 'today' ? 'today at ' : fmtDay(r) + ' at ') : 'about '}${fmtT(r)}`, sch ? 'Scheduled' : 'As soon as possible')}
+        ${row('user', esc(who.name), who.phone ? esc(who.phone) + ' · we’ll text you when it’s ' + (del ? 'on its way' : 'ready') : '')}
+        ${row('card', esc(pay), 'Preview: nothing is charged')}
+      </div>
+      <p class="k" style="margin-top:16px">Your order · ${t.count} item${t.count > 1 ? 's' : ''}</p>
+      <div class="rv-lines">${S.cart.map(l => `<div class="rv-line"><b class="q">${l.qty}×</b><span class="grow"><b>${esc(lineTitle(l))}</b><small>${esc(lineDesc(l))}</small></span><span class="money">${l.free ? 'Free' : money(unit(l) * l.qty)}</span></div>`).join('')}</div>
+      <div class="rv-sum"><div class="sum"><span>Subtotal</span><span class="money">${money(t.sub)}</span></div>${t.disc ? `<div class="sum g"><span>${esc(S.code || 'Deal')}</span><span class="money">−${money(t.disc)}</span></div>` : ''}${del ? `<div class="sum"><span>Delivery</span><span class="money">${t.fee ? money(t.fee) : 'Free'}</span></div>` : ''}<div class="sum"><span>Estimated tax</span><span class="money">${money(t.tax)}</span></div><div class="sum t"><span>Total</span><span class="money">${money(t.total)}</span></div></div>
+      <p class="note" style="margin-top:12px">${ic('check')}<span>After you place it you have ${HOLD / 1000} seconds to cancel, before it reaches the kitchen.</span></p>
+    </div><div class="sh-foot"><button class="btn line rv-edit" type="button" data-act="close">Edit</button><button class="btn" type="button" data-act="confirm"><span>${wallet ? `<span class="rv-yes">Pay with </span>${esc(wallet)}` : '<span class="rv-yes">Yes, </span>place order'} · ${money(t.total)}</span></button></div>`, { label: 'Check your order', onClose: () => {} });
+  }
+  function place(wallet, who) {
+    if (!S.store) return needStore(() => go('checkout'));
+    who = who || validate(wallet); if (!who) return;
     if (S.mode === 'delivery' && who.addr) S.addr = who.addr;
     const ov = document.createElement('div'); ov.className = 'paying'; ov.innerHTML = `<div><i></i><b style="font: 700 17px/1.2 var(--sans);display:block">${wallet ? 'Paying with ' + esc(wallet) : 'Placing your order'}…</b><small style="display:block;font: 500 12.5px/1.4 var(--sans);color:var(--mute);margin-top:6px">Preview: nothing is charged</small></div>`;
     document.body.append(ov);
     setTimeout(() => {
       const t = totals(), ready = readyAt().getTime(), id = ++S.seq;
-      const o = { id, placed: Date.now(), ready, mode: S.mode, store: S.store, addr: S.addr, lines: clone(S.cart), totals: t, name: who.name, phone: who.phone, pay: wallet || (CO.pay === 'store' && S.mode === 'pickup' ? 'Pay at pickup' : 'Card'), skip: 0, scheduled: !!(S.when && S.when > Date.now()) };
+      const o = { id, placed: Date.now(), hold: Date.now() + HOLD, code: S.code, when: S.when, ready, mode: S.mode, store: S.store, addr: S.addr, lines: clone(S.cart), totals: t, name: who.name, phone: who.phone, pay: wallet || (CO.pay === 'store' && S.mode === 'pickup' ? 'Pay at pickup' : 'Card'), skip: 0, scheduled: !!(S.when && S.when > Date.now()) };
       S.orders.unshift(o); S.orders = S.orders.slice(0, 20);
       if (S.profile) { S.profile.points += Math.floor(t.sub - t.disc); if (S.cart.some(l => l.free)) S.profile.points -= R.reward; }
       S.guest = { name: who.name, phone: who.phone }; S.cart = []; S.code = ''; S.when = null; persist(); ov.remove(); refresh(); go('order/' + id);
@@ -865,6 +893,7 @@
     const dirs = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(st.n + ' Sanpeggio’s Pizza ' + st.a + ' ' + st.c)}`;
     const t = o.totals;
     view.innerHTML = `<div class="vw tk">
+      <div class="tk-hold" id="t-hold" hidden><span class="tk-hold-n" id="t-hold-n">10</span><span class="grow"><b>Sending it to the kitchen…</b><small>Changed your mind? You can still cancel.</small></span><button class="pill-btn" type="button" data-act="cancel-order" data-id="${o.id}">Cancel order</button></div>
       <p class="tk-meta">Order SP ${o.id} · ${del ? 'Delivery' : 'Pickup'} · ${esc(st.n)}</p>
       <section class="card tk-top">
         <div class="tk-copy">
@@ -925,6 +954,8 @@
   let celebrated = {};
   function tick(o) {
     if (!$('#t-h')) return;
+    const hb = $('#t-hold'), hl = (o.hold || 0) - Date.now();
+    if (hb) { hb.hidden = !(hl > 0); if (hl > 0) $('#t-hold-n').textContent = Math.ceil(hl / 1000); }
     const { p, left, start } = orderClock(o), del = o.mode === 'delivery', stages = stagesOf(o), st = STORE[o.store];
     const k = stageAt(o, p), done = p >= 1, mins = Math.max(1, Math.ceil(left / 6e4)), sched = o.scheduled && p === 0;
     if (o.__stage !== k) { o.__stage = k; scene(o, k); }
@@ -1090,11 +1121,20 @@
     redeem: () => { addLine({ kind: 'simple', id: R.rewardItem, cfg: simpleCfg(ITEM[R.rewardItem]), qty: 1, free: true }); route(true); },
     checkout: () => { if (!S.store) return needStore(() => go('checkout')); go('checkout'); },
     'co-pay': el => { CO.pay = el.dataset.p; const f = $('#co'); const keep = f ? { name: f.elements.name.value, phone: f.elements.phone.value } : null; vCheckout(); if (keep) { $('#co').elements.name.value = keep.name; $('#co').elements.phone.value = keep.phone; } },
-    wallet: el => place(el.dataset.w),
-    place: () => place(null),
+    wallet: el => review(el.dataset.w),
+    place: () => review(null),
+    confirm: () => { const r = REV; REV = null; if (!r) return; closeSheet(); place(r.wallet, r.who); },
+    'cancel-order': el => {
+      const o = S.orders.find(x => String(x.id) === el.dataset.id); if (!o) return;
+      if (!(o.hold > Date.now())) { toast({ t: 'It’s already in the kitchen', s: `Call ${STORE[o.store].n} to change it: ${STORE[o.store].ph}` }); return; }
+      S.orders = S.orders.filter(x => x !== o); S.cart = clone(o.lines); S.code = o.code || ''; S.when = o.when || null;
+      if (S.profile) { S.profile.points -= Math.floor(o.totals.sub - o.totals.disc); if (o.lines.some(l => l.free)) S.profile.points += R.reward; }
+      S.seq = Math.max(1041, S.seq - (S.seq === o.id ? 1 : 0)); save(); go('bag');
+      toast({ t: 'Order cancelled', s: 'Nothing was sent or charged. Your bag is just as you left it.' });
+    },
     cheer: el => cheer(el.dataset.e, el),
     poke: el => poke(el),
-    skip: el => { const o = S.orders.find(x => String(x.id) === el.dataset.id); if (!o) return; const c = orderClock(o), steps = stagesOf(o); const next = steps.find(s => s[1] > c.p + .001); const target = next ? c.start + next[1] * (o.ready - c.start) : o.ready; o.skip = (o.skip || 0) + Math.max(0, target - c.now) + 500; persist(); tick(o); },
+    skip: el => { const o = S.orders.find(x => String(x.id) === el.dataset.id); if (!o) return; o.hold = 0; const c = orderClock(o), steps = stagesOf(o); const next = steps.find(s => s[1] > c.p + .001); const target = next ? c.start + next[1] * (o.ready - c.start) : o.ready; o.skip = (o.skip || 0) + Math.max(0, target - c.now) + 500; persist(); tick(o); },
     savefav: el => { const o = S.orders.find(x => String(x.id) === el.dataset.id); if (!o || S.favs.some(f => f.from === o.id)) return; const day = weekday(o.placed); S.favs.unshift({ id: uid(), from: o.id, name: `${day} ${wall(o.placed).h >= 16 ? 'night' : 'lunch'}`, lines: clone(o.lines).filter(l => !l.free) }); save(); el.innerHTML = ic('heart') + 'Saved to favorites'; toast({ t: 'Saved to favorites', s: 'Reorder it in one tap from Orders or the menu.' }); },
     fav: el => { const f = S.favs.find(x => x.id === el.dataset.id); if (!f) return; needStore(() => { f.lines.forEach(l => addLine({ ...clone(l), uid: undefined })); fly($('img', el.closest('.fav'))); toast({ t: `Added: ${f.name}`, s: f.lines.map(shortName).join(', '), acts: [['View bag', () => go('bag')]] }); }); },
     reorder: el => { const o = S.orders.find(x => String(x.id) === el.dataset.id); if (!o) return; needStore(() => { o.lines.filter(l => !l.free).forEach(l => addLine({ ...clone(l), uid: undefined })); toast({ t: 'Added to your bag', s: o.lines.map(shortName).join(', ') }); go('bag'); }); },

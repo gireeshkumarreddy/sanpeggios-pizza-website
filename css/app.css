@@ -813,3 +813,25 @@ body[data-view="build"] .toast { bottom: calc(140px + var(--safe)); }
 @media (max-height: 700px) { .rw-banner { aspect-ratio: 1200 / 360; object-position: 80% 45%; } }
 
 #ss-ok { white-space: normal; line-height: 1.15; text-align: center; }   /* "Order ahead from Five Points South" may take two lines on small phones */
+/* "Is this your order?" review before placing */
+.rv-box { display: flex; flex-direction: column; gap: 2px; padding: 6px 14px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+.rv-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.rv-row + .rv-row { border-top: 1px solid var(--line); }
+.rv-row > svg { color: var(--red); }
+.rv-row b, .rv-line b { display: block; font: 700 14.5px/1.25 var(--sans); }
+.rv-row small, .rv-line small { display: block; font: 500 12.5px/1.35 var(--sans); color: var(--mute); margin-top: 2px; }
+.rv-lines { display: flex; flex-direction: column; }
+.rv-line { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.rv-line .q { flex: none; min-width: 26px; color: var(--red); }
+.rv-line .money { font: 700 14px/1.25 var(--sans); flex: none; }
+.rv-sum { margin-top: 8px; }
+/* the few seconds to cancel after placing */
+.tk-hold { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 12px 12px 14px; border-radius: 18px; background: var(--ink); color: #fff; }
+.tk-hold[hidden] { display: none; }
+.tk-hold-n { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--red); font: 400 24px/1 var(--disp); }
+.tk-hold b { display: block; font: 700 15px/1.2 var(--sans); }
+.tk-hold small { display: block; font: 500 12.5px/1.3 var(--sans); color: var(--cream); opacity: .85; margin-top: 2px; }
+.tk-hold .pill-btn { flex: none; background: #fff; color: var(--red-d); }
+@media (max-width: 359px) { .tk-hold { flex-wrap: wrap; } .tk-hold .pill-btn { width: 100%; } }
+.sh-foot .rv-edit { flex: none; padding: 0 22px; }
+@media (max-width: 380px) { .rv-yes { display: none; } .sh-foot .rv-edit { padding: 0 16px; } }

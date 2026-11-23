@@ -156,6 +156,8 @@ window.SP = (() => {
       _drink: ['cookie', 'tiramisu', 'breadsticks'],
       family: ['wings', 'cookie', 'dip'], duo: ['breadsticks', 'two-litre', 'dip'], lunch: ['bottle', 'cookie', 'tossed'],
     },
+    // a photo per wing flavour (keys of assets/img/app/<key>.webp), used in the sheet and the bag as soon as they exist
+    flavImg: {},
     // how the chefs name each add-on: "Add breadsticks? Great combo!"
     side: { breadsticks: 'breadsticks', cheesebread: 'cheese bread', wings: 'wings', boneless: 'boneless wings', dip: 'a dip cup', 'two-litre': 'a 2-litre soda', greek: 'a Greek salad', tossed: 'a tossed salad', cookie: 'the giant cookie', tiramisu: 'tiramisu', limoncello: 'limoncello cake', tea: 'sweet tea', bottle: 'a cold drink', fountain: 'a fountain drink' },
     rules: { tax: .10, fee: 3.99, freeOver: 40, deliveryExtra: 20, open: 11, close: 22, reward: 250, rewardItem: 'cheesebread' },
