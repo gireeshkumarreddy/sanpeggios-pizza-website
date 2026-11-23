@@ -497,7 +497,7 @@
     const { it, cfg, qty, editUid } = SI, l = { kind: 'simple', id: it.id, cfg: clone(cfg), qty }, from = $('.it-ph img', sheet);
     needStore(() => {
       if (editUid) { const i = S.cart.findIndex(x => x.uid === editUid); if (i >= 0) S.cart[i] = { ...l, uid: editUid, free: S.cart[i].free }; save(); }
-      else { addLine(l); var extra = addCombo(); fly(from); toast({ img: it.img, t: `Added: ${comboName((qty > 1 ? qty + ' × ' : '') + it.n, extra)}`, s: extra.length ? 'Great combo! ' + lineDesc(l) : lineDesc(l), acts: [['View bag', () => go('bag')]] }); }
+      else { addLine(l); var extra = addCombo(); fly(from); toast({ img: flavKey(it.id, cfg) || it.img, t: `Added: ${comboName((qty > 1 ? qty + ' × ' : '') + it.n, extra)}`, s: extra.length ? 'Great combo! ' + lineDesc(l) : lineDesc(l), acts: [['View bag', () => go('bag')]] }); }
       closeSheet(); markAdded(it.id); if (cur === 'bag') route(true);
       if (!editUid) setTimeout(() => extra && extra.length ? crew('react', 'Great combo! It’s all in your bag.') : crew('added', it.id, it.n), 420);
     });
