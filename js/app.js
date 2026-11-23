@@ -25,7 +25,19 @@
   const KEY = 'sp-app';
   const fresh = () => ({ v: 1, mode: 'pickup', store: null, addr: '', when: null, cart: [], orders: [], favs: [], profile: null, guest: {}, code: '', loc: null, seq: 1041, redeem: false });
   let S = fresh();
-  const load = () => { try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = fresh(); } };
+  // a bag saved by an older version (or edited by hand) must never break a screen: repair what can be repaired, drop the rest
+  const okLine = l => { try {
+    if (!l || typeof l !== 'object' || !(l.qty > 0)) return false;
+    if (!l.uid) l.uid = uid();
+    if (l.kind === 'fixed') return !!l.n && isFinite(l.unit);
+    if (l.kind === 'deal') return !!DEAL[l.id];
+    const it = ITEM[l.id]; if (!it) return false;
+    if (l.kind === 'simple') { if (!l.cfg || !l.cfg.sel || typeof l.cfg.sel !== 'object') l.cfg = D.simpleCfg(it); return isFinite(D.unit(l)); }
+    const c = l.cfg; if (!c || !D.sizes[c.size] || !D.crusts.some(x => x.k === c.crust)) return false;
+    if (!c.tops || typeof c.tops !== 'object') c.tops = {};
+    return isFinite(D.unit(l));
+  } catch (e) { return false; } };
+  const load = () => { try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}')); if (!Array.isArray(S.cart)) S.cart = []; S.cart = S.cart.filter(okLine); if (!Array.isArray(S.orders)) S.orders = []; if (!Array.isArray(S.favs)) S.favs = []; } catch (e) { S = fresh(); } };
   load();
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode: the app still works for this visit */ } };
   const save = () => { persist(); refresh(); };
@@ -136,7 +148,8 @@
     for (let t = start; t <= end; t += 15 * 6e4) if (t >= min) out.push(t);
     return out;
   }
-  const readyAt = () => S.when && S.when > Date.now() ? new Date(S.when) : new Date(Date.now() + prep() * 6e4);
+  // closed right now and no time picked: the earliest real slot after opening, never "7:01 AM" before the store opens
+  const readyAt = () => S.when && S.when > Date.now() ? new Date(S.when) : asapOK() ? new Date(Date.now() + prep() * 6e4) : new Date(slotsFor(0)[0] || slotsFor(1)[0] || Date.now() + prep() * 6e4);
   const fmtT = d => new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: TZ });
   const weekday = d => wall(+new Date(d)).wd;
   function fmtDay(d) {
@@ -241,6 +254,7 @@
   }
   function closeSheet() {
     if (sheet.hidden) return;
+    crew('hush');
     document.body.classList.remove('sheet-open'); document.body.style.overflow = '';
     sheet.style.transform = ''; const done = sheetDone; sheetDone = null;
     setTimeout(() => { if (!document.body.classList.contains('sheet-open')) { sheet.hidden = true; scrim.hidden = true; sheet.innerHTML = ''; } }, 380);
@@ -320,6 +334,9 @@
     const pins = D.stores.map((s, i) => { const [x, y] = P(s.lat, s.lon); return `<button type="button" class="mpin${s.id === SS.store ? ' sel' : ''}" style="left:${x}%;top:${y}%;--d:${i * 50}ms" data-act="ss-store" data-id="${s.id}" aria-label="${esc(s.n)}"><i></i>${s.id === SS.store ? `<b>${esc(s.n)}</b>` : ''}</button>`; }).join('');
     let me = ''; if (S.loc) { const [x, y] = P(S.loc.lat, S.loc.lon); if (x > -5 && x < 105 && y > -5 && y < 105) me = `<span class="me" style="left:${Math.min(96, Math.max(4, x))}%;top:${Math.min(94, Math.max(6, y))}%"></span>`; }
     const sOK = (() => { const sv = S.mode; S.mode = SS.mode; const ok = asapOK(); const sl = [0, 1, 2, 3, 4, 5, 6].map(slotsFor); S.mode = sv; return { ok, sl }; })();
+    // closed right now: pick the first time the store can have it ready, so "Order ahead" works in one tap
+    if (!sOK.ok && !SS.when && !SS.later) { if (sOK.sl[0][0]) SS.when = sOK.sl[0][0]; else { const d = sOK.sl.findIndex(l => l.length); if (d > 0) { SS.later = true; SS.day = d; SS.when = sOK.sl[d][0]; } } }
+    const first = sOK.sl[0][0] || (sOK.sl.find(l => l.length) || [])[0];
     const today = sOK.sl[0].slice(0, 5);
     const days = sOK.sl.map((l, i) => l.length ? `<option value="${i}"${i === SS.day ? ' selected' : ''}>${fmtDay(Date.now() + i * 864e5)}</option>` : '').join('');
     const daySlots = sOK.sl[SS.day] || [];
@@ -330,7 +347,7 @@
       <div class="search-row"><input id="ss-q" type="search" placeholder="City, ZIP or store name" aria-label="Find a store by city, ZIP or name" value="${esc(SS.q)}"><button class="locate" type="button" data-act="locate" aria-label="Use my location">${ic('loc')}</button></div>
       <div class="smap" id="smap-slot" aria-hidden="false"><svg viewBox="0 0 360 180" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 40 C 80 70, 150 60, 200 110 S 300 150, 370 130" stroke="#fff" stroke-width="9" fill="none"/><path d="M40 -10 C 70 60, 120 120, 110 200" stroke="#fff" stroke-width="7" fill="none"/><path d="M230 -10 C 220 60, 260 120, 250 200" stroke="#fff" stroke-width="7" fill="none"/><path d="M-10 150 C 90 130, 180 170, 370 60" stroke="#fff" stroke-width="5" fill="none" opacity=".8"/></svg>${pins}${me}</div>
       <p class="k" style="margin:16px 0 8px">${SS.mode === 'delivery' ? 'Delivering from' : 'Pick up from'}</p>
-      <div class="stores" role="radiogroup" aria-label="Stores">${list.map(s => { const d = dist(s); return `<button type="button" class="store" role="radio" aria-checked="${s.id === SS.store}" data-act="ss-store" data-id="${s.id}"><span class="radio"></span><span class="grow"><b>${esc(s.n)}</b><small>${esc(s.a)}, ${esc(s.c.split(',')[0])}</small><small class="ok">${SS.mode === 'delivery' ? 'Delivery' : 'Ready'} in ~${storePrep(s)} min</small></span>${d != null ? `<span class="mi">${d.toFixed(1)} mi</span>` : ''}</button>`; }).join('') || '<p class="note">No store matches that. Try a city such as Hoover, Pelham or Birmingham.</p>'}</div>
+      <div class="stores" role="radiogroup" aria-label="Stores">${list.map(s => { const d = dist(s); return `<button type="button" class="store" role="radio" aria-checked="${s.id === SS.store}" data-act="ss-store" data-id="${s.id}"><span class="radio"></span><span class="grow"><b>${esc(s.n)}</b><small>${esc(s.a)}, ${esc(s.c.split(',')[0])}</small><small class="${sOK.ok ? 'ok' : 'shut'}">${sOK.ok ? `${SS.mode === 'delivery' ? 'Delivery' : 'Ready'} in ~${storePrep(s)} min` : `Closed now · opens ${first ? (fmtDay(first) === 'Today' ? '' : fmtDay(first) === 'Tomorrow' ? 'tomorrow ' : fmtDay(first) + ' ') + fmtT(first) : 'soon'}`}</small></span>${d != null ? `<span class="mi">${d.toFixed(1)} mi</span>` : ''}</button>`; }).join('') || '<p class="note">No store matches that. Try a city such as Hoover, Pelham or Birmingham.</p>'}</div>
       <p class="k" id="ss-when" style="margin:18px 0 8px">When</p>
       <div class="slots" role="radiogroup" aria-label="Time">
         <button type="button" class="chip" role="radio" aria-checked="${!SS.later && !SS.when && sOK.ok}" data-act="ss-when" data-t="asap" ${sOK.ok ? '' : 'disabled'}>ASAP${sOK.ok ? '' : ' · closed'}</button>
@@ -342,7 +359,7 @@
     const st = STORE[SS.store], ok = $('#ss-ok');
     const needAddr = SS.mode === 'delivery' && !SS.addr.trim();
     ok.disabled = !st || needAddr || (!sOK.ok && !SS.when);
-    ok.innerHTML = !st ? 'Choose a store' : needAddr ? 'Add your delivery address' : `${SS.mode === 'delivery' ? 'Deliver from' : 'Order from'} ${esc(st.n)} ${ic('right')}`;
+    ok.innerHTML = !st ? 'Choose a store' : needAddr ? 'Add your delivery address' : !sOK.ok && SS.when ? `Order ahead from ${esc(st.n)} ${ic('right')}` : `${SS.mode === 'delivery' ? 'Deliver from' : 'Order from'} ${esc(st.n)} ${ic('right')}`;
     const qi = $('#ss-q'); qi.addEventListener('input', () => { SS.q = qi.value; const pos = qi.selectionStart; renderStore(); const n = $('#ss-q'); n.focus(); n.setSelectionRange(pos, pos); });
     const ai = $('#ss-addr'); if (ai) ai.addEventListener('input', () => { SS.addr = ai.value; const okb = $('#ss-ok'); const need = !SS.addr.trim(); okb.disabled = !STORE[SS.store] || need; okb.innerHTML = need ? 'Add your delivery address' : `Deliver from ${esc(STORE[SS.store] ? STORE[SS.store].n : '')} ${ic('right')}`; });
     const dsel = $('#ss-day'); if (dsel) dsel.addEventListener('change', () => { SS.day = +dsel.value; const l = sOK.sl[SS.day]; SS.when = l[Math.min(l.length - 1, 24)] || null; renderStore(); });
@@ -375,7 +392,7 @@
   let IS = null;
   function openItem(id, editUid) {
     const it = ITEM[id]; const l = editUid ? S.cart.find(x => x.uid === editUid) : null;
-    if (!l) setTimeout(() => crew('choose', id, it.n), it.id === 'byo' ? 600 : 520);   // after the sheet has slid up, so the chef stands on it
+    if (!l) setTimeout(() => { if (document.body.classList.contains('sheet-open')) crew('choose', id, it.n); }, it.id === 'byo' ? 600 : 520);   // after the sheet has slid up, so the chef stands on it; not if it was closed already
     if (it.id === 'byo') return openBuilder({ id, cfg: l && l.cfg, editUid, qty: l && l.qty });
     if (it.kind === 'simple') return openSimple(it, l);
     IS = { it, cfg: l ? clone(l.cfg) : pizzaCfg(it), qty: l ? l.qty : 1, editUid: l ? l.uid : null };
@@ -588,6 +605,7 @@
     const prev = cur; cur = R_[name] ? name : 'menu';
     document.body.dataset.view = cur;
     if (!sheet.hidden) closeSheet();
+    crew('hush');
     if (Date.now() - toastAt > 900) hideToast();
     const y = scrollY;
     const run = () => { R_[cur](arg); $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === cur)); fxObserve(); heroState(); };
@@ -620,7 +638,7 @@
   function ptsBar() {
     if (!S.profile) return '';
     const p = S.profile.points, k = Math.min(1, p / R.reward);
-    return `<div class="pts">${ic('star')}<div class="grow"><b>${p} / ${R.reward} points</b><div class="bar-p"><i data-w="${k * 100}%"></i></div></div><small>${p >= R.reward ? 'Free cheese bread ready in your bag' : `${R.reward - p} more = free cheese bread`}</small></div>`;
+    return `<div class="pts"><img class="rw-ic" src="assets/img/app/rewards-coin.webp" alt="" width="40" height="40"><div class="grow"><b>${p} / ${R.reward} points</b><div class="bar-p"><i data-w="${k * 100}%"></i></div></div><small>${p >= R.reward ? 'Free cheese bread ready in your bag' : `${R.reward - p} more = free cheese bread`}</small></div>`;
   }
   const fillBars = () => setTimeout(() => $$('.bar-p i[data-w]').forEach(i => { i.style.width = i.dataset.w; }), 60);
   function usualHTML() {
@@ -679,7 +697,7 @@
 
   function vDeals() {
     view.innerHTML = `<div class="vw"><div class="page-h"><h1 class="disp">Deals</h1></div><p class="lede">This week’s offers from Sanpeggio’s. Tap one and it builds itself in your bag.</p>
-      ${S.profile ? `<div class="pad">${ptsBar()}</div>` : `<div class="pad"><button class="reward-row" type="button" data-act="account">${ic('star')}<span class="grow">Earn a point for every dollar. ${R.reward} points = a free cheese bread. <u>Join free</u></span></button></div>`}
+      ${S.profile ? `<div class="pad">${ptsBar()}</div>` : `<div class="pad"><button class="reward-row" type="button" data-act="account"><img class="rw-ic" src="assets/img/app/rewards-coin.webp" alt="" width="40" height="40"><span class="grow">Earn a point for every dollar. ${R.reward} points = a free cheese bread. <u>Join free</u></span></button></div>`}
       <div class="adgrid" style="margin-top:14px">${D.deals.map(adCard).join('')}</div>
       <div class="pad stack" style="margin-top:14px">
         <a class="card row" href="offers.html" style="padding:14px"><img src="${img('superduper')}" alt="" style="width:58px;rotate:30deg"><span class="grow"><b style="font: 700 15px/1.15 var(--sans);display:block">Spin for a deal</b><small style="display:block;font: 500 12.5px/1.3 var(--sans);color:var(--mute)">Spin the pizza on our offers page for this week’s codes</small></span><span class="chip on">${ic('spin')}Spin</span></a>
@@ -700,7 +718,7 @@
     return `${promise()}
       <div class="lines">${S.cart.map(l => `<div class="line" data-uid="${l.uid}">${lineMark(l) ? `<span class="mark">${lineMark(l)}</span>` : `<img src="${lsrc(l)}" alt="">`}<div class="grow"><b>${esc(lineTitle(l))}</b><span class="ds">${esc(lineDesc(l))}</span><span class="acts">${l.free ? '' : `<button class="link" type="button" data-act="edit" data-uid="${l.uid}">Edit</button>`}<button class="link" type="button" data-act="remove" data-uid="${l.uid}" style="color:var(--mute)">Remove</button></span></div><div class="r"><span class="price money" style="font-size:19px">${l.free ? 'Free' : money(unit(l) * l.qty)}</span>${l.free ? '' : `<span class="mini-q"><button type="button" data-act="qty" data-uid="${l.uid}" data-d="-1" aria-label="One less ${esc(lineTitle(l))}">${ic(l.qty > 1 ? 'minus' : 'trash')}</button><b>${l.qty}</b><button type="button" data-act="qty" data-uid="${l.uid}" data-d="1" aria-label="One more ${esc(lineTitle(l))}">${ic('plus')}</button></span>`}</div></div>`).join('')}</div>
       ${freeBar}
-      ${canRedeem ? `<button class="reward-row" type="button" data-act="redeem">${ic('star')}<span class="grow">Use ${R.reward} points: a free small cheese bread</span><span class="link">Add</span></button>` : ''}
+      ${canRedeem ? `<button class="reward-row" type="button" data-act="redeem"><img class="rw-ic" src="assets/img/app/rewards-coin.webp" alt="" width="40" height="40"><span class="grow">Use ${R.reward} points: a free small cheese bread</span><span class="link">Add</span></button>` : ''}
       ${sugg.length ? `<p class="k" style="margin-top:4px">Goes great with · tap + to add</p><div class="addons">${sugg.map(id => { const it = ITEM[id]; return `<div class="addon"><img src="${img(it.img)}" alt="" loading="lazy" fetchpriority="low" decoding="async"><b>${esc(it.n)}</b><small>${fromPrice(it).replace('from ', '')}</small><button class="plus" type="button" data-act="quick" data-id="${id}" aria-label="Add ${esc(it.n)}">${ic('plus')}</button></div>`; }).join('')}</div>` : ''}
       <div class="code"><input id="code" placeholder="Deal or promo code" aria-label="Deal or promo code" value="${esc(S.code)}" autocapitalize="characters"><button class="btn dark sm" type="button" data-act="code">${S.code ? 'Change' : 'Apply'}</button></div>
       ${S.code ? (t.ok ? `<p class="code-ok">${ic('check')}${esc(S.code)}: ${esc(t.dn)}</p>` : `<p class="code-bad">${esc(S.code)} ${esc(t.msg)}.</p>`) : ''}
@@ -709,7 +727,7 @@
   }
   function promise() {
     const st = STORE[S.store]; if (!st) return `<button class="promise" type="button" data-act="store" style="background:var(--ink)"><span class="clk">${ic('store')}</span><span class="grow"><b>Choose pickup or delivery</b><small>So prices and ready times match your store</small></span><span class="ch">CHOOSE</span></button>`;
-    const r = readyAt(), sch = S.when && S.when > Date.now();
+    const r = readyAt(), sch = (S.when && S.when > Date.now()) || !asapOK();
     return `<button class="promise" type="button" data-act="store"><span class="clk">${fmtT(r).replace(/ ?[AP]M/, '')}<small>${fmtT(r).slice(-2)}</small></span><span class="grow"><b>${S.mode === 'delivery' ? 'Arrives' : 'Ready for pickup'} ${sch ? fmtDay(r).toLowerCase() === 'today' ? 'at ' + fmtT(r) : fmtDay(r) + ' ' + fmtT(r) : 'about ' + fmtT(r)}</b><small>${S.mode === 'delivery' ? `To ${esc(S.addr)} · from ${esc(st.n)}` : `${esc(st.n)} · ${esc(st.a)}`} · we’ll text you</small></span><span class="ch">CHANGE</span></button>`;
   }
   function vBag() {
@@ -743,7 +761,7 @@
         ${CO.pay === 'card' || S.mode === 'delivery' ? `<label class="field" id="f-card"><span>Card number</span><input name="card" inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242"></label>
         <div class="two"><label class="field" id="f-exp"><span>Expiry</span><input name="exp" inputmode="numeric" autocomplete="off" placeholder="MM/YY"></label><label class="field" id="f-cvc"><span>CVC</span><input name="cvc" inputmode="numeric" autocomplete="off" placeholder="123"></label></div>
         <p class="note">${ic('card')}<span>Preview: nothing is charged and card details are never saved. Use 4242 4242 4242 4242 to try it.</span></p>` : ''}
-        ${S.profile ? `<p class="reward-row">${ic('star')}<span class="grow">You’ll earn <b>${Math.floor(t.sub - t.disc)} points</b> on this order.</span></p>` : `<button class="reward-row" type="button" data-act="account">${ic('star')}<span class="grow">Earn <b>${Math.floor(t.sub - t.disc)} points</b> on this order. <u>Sign in or join</u> (optional)</span></button>`}
+        ${S.profile ? `<p class="reward-row"><img class="rw-ic" src="assets/img/app/rewards-coin.webp" alt="" width="40" height="40"><span class="grow">You’ll earn <b>${Math.floor(t.sub - t.disc)} points</b> on this order.</span></p>` : `<button class="reward-row" type="button" data-act="account"><img class="rw-ic" src="assets/img/app/rewards-coin.webp" alt="" width="40" height="40"><span class="grow">Earn <b>${Math.floor(t.sub - t.disc)} points</b> on this order. <u>Sign in or join</u> (optional)</span></button>`}
         <div><div class="sum"><span>Subtotal</span><span class="money">${money(t.sub)}</span></div>${t.disc ? `<div class="sum g"><span>Deal</span><span class="money">−${money(t.disc)}</span></div>` : ''}${S.mode === 'delivery' ? `<div class="sum"><span>Delivery</span><span class="money">${t.fee ? money(t.fee) : 'Free'}</span></div>` : ''}<div class="sum"><span>Estimated tax</span><span class="money">${money(t.tax)}</span></div><div class="sum t"><span>Total</span><span class="money">${money(t.total)}</span></div></div>
       </form>
       <div class="foot-bar"><button class="btn" type="button" data-act="place">Place order · ${money(t.total)}</button><p style="text-align:center;font: 500 11.5px/1.3 var(--sans);color:var(--mute);margin-top:9px">No account needed · Preview build: no order is sent to the store</p></div></div>`;
@@ -912,7 +930,7 @@
   function vOrders() {
     const live = S.orders.filter(o => orderClock(o).p < 1);
     view.innerHTML = `<div class="vw"><div class="page-h"><h1 class="disp">Orders</h1></div>
-      ${S.profile ? `<div class="pad">${ptsBar()}</div>` : `<div class="pad"><button class="reward-row" type="button" data-act="account">${ic('star')}<span class="grow">Sign in to keep your orders and favorites on every device, and earn points. Optional.</span></button></div>`}
+      ${S.profile ? `<div class="pad">${ptsBar()}</div>` : `<div class="pad"><button class="reward-row" type="button" data-act="account"><img class="rw-ic" src="assets/img/app/rewards-coin.webp" alt="" width="40" height="40"><span class="grow">Sign in to keep your orders and favorites on every device, and earn points. Optional.</span></button></div>`}
       ${!S.orders.length && !S.favs.length ? `<div class="empty"><img src="${img('pepperoni')}" alt=""><h2>No orders yet</h2><p>After your first order you can reorder it here in one tap.</p><a class="btn" href="#menu">Start an order ${ic('right')}</a></div>` : ''}
       ${live.length ? `<div class="sec-h"><h2 style="font-size:24px">In progress</h2></div><div class="pad stack">${live.map(o => `<a class="card ocard" href="#order/${o.id}"><img src="${lsrc(o.lines[0])}" alt=""><span class="grow"><span class="live">Live</span><b>#${o.id} · ${o.mode === 'delivery' ? 'Delivery' : 'Pickup'} ${fmtT(o.ready)}</b><small>${esc(STORE[o.store].n)} · ${money(o.totals.total)}</small></span>${ic('right')}</a>`).join('')}</div>` : ''}
       ${S.orders.length ? `<div style="margin-top:6px">${usualHTML()}</div>` : ''}
@@ -924,7 +942,7 @@
   function vMore() {
     const L = (h, i, t, ext) => `<a href="${h}">${ic(i)}<span class="grow">${t}</span>${ic('right', 'go')}</a>`;
     view.innerHTML = `<div class="vw"><div class="page-h"><h1 class="disp">More</h1></div>
-      <div class="mgrid"><a class="bcard c1" href="catering.html"><img src="${img('wings')}" alt=""><b>Catering</b><small>Feed 5 to 50+</small></a><button class="bcard c3" type="button" data-act="account" style="text-align:left"><b>Rewards</b><small>${S.profile ? S.profile.points + ' points' : 'A point for every dollar'}</small></button></div>
+      <div class="mgrid"><a class="bcard c1" href="catering.html"><img src="${img('wings')}" alt=""><b>Catering</b><small>Feed 5 to 50+</small></a><button class="bcard c3 rw" type="button" data-act="account" style="text-align:left"><img src="assets/img/app/rewards.webp" alt="" width="720" height="496"><b>Rewards</b><small>${S.profile ? S.profile.points + ' points' : 'A point for every dollar'}</small></button></div>
       <div class="card mlist">${L('gift-cards.html', 'gift', 'Gift cards')}${L('locations.html', 'pin', 'Locations & hours')}${L('our-story.html', 'book', 'Our story')}${L('inside.html', 'film', 'Inside the kitchen')}${L('menu.html', 'slice', 'The full menu, story style')}${L('offers.html', 'spin', 'Spin for a deal')}${L('franchise.html', 'flag', 'Own a franchise')}${L('join-team.html', 'brief', 'Join our team')}${L('contact-us.html', 'chat', 'Contact us')}</div>
       <div class="card mlist">${S.profile ? `<button type="button" data-act="signout">${ic('user')}<span class="grow">Signed in as ${esc(S.profile.name)} · sign out</span></button>` : `<button type="button" data-act="account">${ic('user')}<span class="grow">Sign in or join (optional)</span>${ic('right', 'go')}</button>`}<button type="button" data-act="reset">${ic('spin')}<span class="grow">Start over (clears this browser’s preview data)</span></button></div>
       <p class="lede" style="text-align:center;margin-top:16px">Seven Birmingham-area kitchens · Handmade is happiness<br>Preview build for review: no orders are sent and no cards are charged.</p></div>`;
@@ -939,7 +957,7 @@
   function openAccount() {
     if (S.profile) { go('orders'); return; }
     const g = S.guest || {};
-    openSheet(`${head('Sign in or join', 'Optional')}<div class="sh-body"><p class="it-d" style="margin-bottom:14px">Keep your favorites and earn a point for every dollar. ${R.reward} points = a free small cheese bread. You can always order as a guest.</p>
+    openSheet(`${head('Sign in or join', 'Optional')}<div class="sh-body"><img class="rw-banner" src="assets/img/app/rewards-wide.webp" alt="Sanpeggio’s reward coins on a cheese pizza" width="1200" height="516"><p class="it-d" style="margin-bottom:14px">Keep your favorites and earn a point for every dollar. ${R.reward} points = a free small cheese bread. You can always order as a guest.</p>
       <form id="acct" class="stack" novalidate><label class="field" id="a-name"><span>Your name</span><input name="name" autocomplete="name" value="${esc(g.name || '')}"></label><label class="field" id="a-phone"><span>Mobile</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" value="${esc(g.phone || '')}" placeholder="(205) 555-0142"></label>
       <p class="note">${ic('user')}<span>Preview: this saves a profile in this browser only. The live app would send a one-time code to your phone.</span></p></form></div>
       <div class="sh-foot"><button class="btn" type="button" data-act="acct-ok">Continue</button></div>`, { label: 'Sign in or join', focus: '#acct input' });

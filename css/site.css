@@ -432,3 +432,9 @@ html.fx .fdup { animation: fxUp .85s var(--ease) var(--fdd, 0ms) backwards; }
 }
 @media (max-width: 379px) { .tz-step { font-size: .72rem; gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { .tz-spin { animation: none; } }
+/* 320 px phones: the "25 years" stat beside the photo is narrow; smaller number, tighter caps so the line fits */
+@media (max-width: 359px) {
+  .stat { padding: 14px; min-height: 0; }
+  .stat strong { font-size: 3.6rem; }
+  .stat span { font-size: .7rem; letter-spacing: .04em; margin-top: 8px; }
+}

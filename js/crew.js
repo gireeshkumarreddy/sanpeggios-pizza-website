@@ -99,7 +99,30 @@
     bubble(c, text, onTap);
     hideT[c] = setTimeout(() => hide(c), ms);
   }
-  function hide(c) { const el = chefs[c]; if (!el) return; clearTimeout(hideT[c]); el.classList.remove('is-peek', 'is-pop', 'talk', 'hop', 'walking', 'side'); el.classList.add('is-hide'); bubble(c, ''); }
+  // now = vanish at once (the sheet or toast it stood on has gone), otherwise duck down behind it
+  function hide(c, now) {
+    const el = chefs[c]; if (!el) return; clearTimeout(hideT[c]);
+    if (now) { el.classList.add('is-gone'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('is-gone'))); }
+    el.classList.remove('is-peek', 'is-pop', 'talk', 'hop', 'walking', 'side'); el.classList.add('is-hide'); bubble(c, '');
+    if (!anyUp()) stopWatch();
+  }
+  const anyUp = () => ['L', 'M', 'R'].some(x => chefs[x] && (chefs[x].classList.contains('is-pop') || chefs[x].classList.contains('is-peek')));
+  // while a chef is up it rides on what it stands on (a toast or sheet still sliding in, a sheet that grows) and leaves the
+  // moment that thing goes (sheet closed with × or swiped down, toast gone, another bar takes over), the tab is hidden,
+  // or the person scrolls with a finger, wheel or keys
+  let watchT = 0, placed = null;
+  function startWatch(a) { placed = a; if (!watchT) watchT = setInterval(check, 100); }
+  function stopWatch() { clearInterval(watchT); watchT = 0; placed = null; }
+  function check() {
+    if (!placed) return stopWatch();
+    if (document.hidden) return Crew.hush(true);
+    const a = anchor();
+    if (a.z !== placed.z) return Crew.hush(true);
+    if (Math.abs(a.b - placed.b) > 1) { layer.style.bottom = a.b + 'px'; placed = a; }
+  }
+  const scrolled = () => { if (placed) Crew.hush(false); };
+  addEventListener('wheel', scrolled, { passive: true }); addEventListener('touchmove', scrolled, { passive: true });
+  addEventListener('keydown', e => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End'].includes(e.key)) scrolled(); });
   function next() { const order = ['L', 'M', 'R']; lastWho = order[(order.indexOf(lastWho) + 1) % 3]; return lastWho; }
   const Crew = {
     react(text, o = {}) {
@@ -108,12 +131,12 @@
       ['L', 'M', 'R'].forEach(x => { if (x !== c) hide(x); });
       // little room above a tall sheet: the chef stands at its left edge and talks sideways
       chefs[c].classList.toggle('side', !!a.peek);
-      place(c, a, a.peek ? a.l + 10 : o.x); show(c, 'pop', text, o.ms || 2800, o.onTap); busy = Date.now();
+      place(c, a, a.peek ? a.l + 10 : o.x); show(c, 'pop', text, o.ms || 2800, o.onTap); busy = Date.now(); startWatch(a);
     },
     choose(id, name) { Crew.react(LINES[id] || `${name}? ${pick(GOOD)}`); },
     added(id, name) { Crew.react(`${pick(ADDED)}${name ? ` ${name} is in your bag.` : ''}`); },
     deal(id) { Crew.react(LINES[id === 'breadsticks' ? 'breadsticks_deal' : id] || pick(GOOD)); },
-    hush() { ['L', 'M', 'R'].forEach(hide); },
+    hush(now = true) { if (!ready) return; ['L', 'M', 'R'].forEach(c => hide(c, now)); stopWatch(); },
     // a chef for a scene inside the page (the order tracker): place it yourself; el.say(text), el.act('hop' | 'spin')
     make(c, kk = .2) {
       let el;

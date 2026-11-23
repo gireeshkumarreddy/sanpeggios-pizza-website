@@ -378,3 +378,9 @@ body.page .phero .rv { transition-duration: .9s; }
 .bd-link > span b { display: block; font: 900 1.6rem/1 var(--display); text-transform: uppercase; color: var(--red); margin-bottom: 6px; }
 .bd-link .pill { grid-column: 1 / -1; justify-self: start; font-style: normal; }
 @media (max-width: 899px) { .bd-links { grid-template-columns: 1fr; } }
+/* 320 px phones: a long code (FREEBRDSTKS) plus its label left no room for "Copy" */
+@media (max-width: 359px) {
+  .code { flex-wrap: wrap; gap: 4px 8px; padding: .65em .8em; }
+  .code span { min-width: 0; width: 100%; }
+  .code b { font-size: 1.15rem; }
+}
