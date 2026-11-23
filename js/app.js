@@ -478,11 +478,15 @@
     SI = { it, cfg: l ? clone(l.cfg) : simpleCfg(it), qty: l ? l.qty : 1, editUid: l ? l.uid : null };
     openSheet(`${head(esc(it.n), it.sec)}<div class="sh-body" id="si"></div><div class="sh-foot" id="si-foot"></div>`, { label: it.n, onClose: () => { SI = null; CB = null; } });
     renderSimple();
+    // every flavour's photo, fetched quietly once the sheet is up, so switching flavour is instant
+    const fl = D.flavImg && D.flavImg[it.id]; if (fl) setTimeout(() => Object.values(fl).forEach(k => { const im = new Image(); im.src = imgL(k); }), 400);
   }
   function renderSimple() {
     const { it, cfg } = SI, si = cfg.sel.size || 0, box = $('#si'); if (!box) return;
-    const pic = flavKey(it.id, cfg) || it.img;
-    box.innerHTML = `<div class="it-ph">${it.img ? `<img src="${imgL(pic)}" alt="${esc(it.n)}"><button class="zoom-btn" type="button" data-act="zoom" data-k="${pic}" data-n="${esc(it.n)}">${ic('search')}Zoom</button>` : `<span class="mark" aria-hidden="true">${it.mark}</span>`}</div>
+    const pic = flavKey(it.id, cfg) || it.img, want = imgL(pic);
+    // a new flavour: keep the photo on screen until the new one has loaded, then swap (never an empty plate)
+    const prev = $('.it-ph img', box), was = prev && prev.complete && prev.naturalWidth ? prev.getAttribute('src') : null, swap = was && was !== want;
+    box.innerHTML = `<div class="it-ph">${it.img ? `<img src="${swap ? was : want}" alt="${esc(it.n)}"><button class="zoom-btn" type="button" data-act="zoom" data-k="${pic}" data-n="${esc(it.n)}">${ic('search')}Zoom</button>` : `<span class="mark" aria-hidden="true">${it.mark}</span>`}</div>
       <p class="it-d">${esc(it.d)}</p>
       ${it.groups.map(g => {
         if (g.one && g.ch.length < 2 && !g.ch[0].p) return '';
@@ -490,6 +494,7 @@
         if (g.one) return `<div class="grp"><p class="k">${esc(g.n)}</p><div class="chips" role="radiogroup" aria-label="${esc(g.n)}">${g.ch.map((c, i) => `<button type="button" class="chip" role="radio" aria-checked="${(cfg.sel[g.k] || 0) === i}" data-act="si-one" data-g="${g.k}" data-i="${i}">${esc(c.n)}${c.p ? `<small>${money(choiceP(c, si))}</small>` : ''}</button>`).join('')}</div></div>`;
         return `<div class="grp"><p class="k">${esc(g.n)} <em>optional</em></p>${g.ch.map((c, i) => `<button type="button" class="opt" role="checkbox" aria-checked="${(cfg.sel[g.k] || []).includes(i)}" data-act="si-multi" data-g="${g.k}" data-i="${i}"><span class="box">${ic('check')}</span>${esc(c.n)}<em>+${money(choiceP(c, si))}</em></button>`).join('')}</div>`;
       }).join('')}<div id="cb-row">${comboRow()}</div>`;
+    if (swap) { const im = new Image(); im.onload = () => { const el = $('.it-ph img', box); if (el && SI && SI.it === it && (flavKey(it.id, SI.cfg) || it.img) === pic) el.src = want; }; im.src = want; }
     const l = { kind: 'simple', id: it.id, cfg };
     $('#si-foot').innerHTML = `<div class="qty"><button type="button" data-act="si-qty" data-d="-1" aria-label="One less">${ic('minus')}</button><b>${SI.qty}</b><button type="button" data-act="si-qty" data-d="1" aria-label="One more">${ic('plus')}</button></div><button class="btn" type="button" data-act="si-add">${SI.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * SI.qty + comboSum())}</button>`;
   }

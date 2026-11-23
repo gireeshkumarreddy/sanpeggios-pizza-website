@@ -28,12 +28,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/img/app/hero.webp" media="(max-width: 1023px)" fetchpriority="high">
-<link rel="stylesheet" href="css/app.css?v=31">
-<link rel="stylesheet" href="css/crew.css?v=31">
+<link rel="stylesheet" href="css/app.css?v=32">
+<link rel="stylesheet" href="css/crew.css?v=32">
 <script>try { var s = JSON.parse(localStorage.getItem('sp-app') || '{}'); if (s.store) document.documentElement.classList.add('has-store'); } catch (e) {}
 // the logo animation plays once per visit on the home screen; deep links, repeat views and reduced motion go straight to ordering
 try { var q = location.search, h = location.hash, intro = /[?&]intro/.test(q) || (!/nointro/.test(q) && !matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('sp:app-intro') && (!h || h === '#' || h === '#menu') && !/[?&]store=/.test(q));
-  if (!intro) document.documentElement.classList.add('no-intro'); else ['js/film.js?v=31', 'assets/sprites/sprites.json'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.href = u; l.as = /json$/.test(u) ? 'fetch' : 'script'; if (/json$/.test(u)) l.crossOrigin = 'anonymous'; document.head.appendChild(l); });
+  if (!intro) document.documentElement.classList.add('no-intro'); else ['js/film.js?v=32', 'assets/sprites/sprites.json'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.href = u; l.as = /json$/.test(u) ? 'fetch' : 'script'; if (/json$/.test(u)) l.crossOrigin = 'anonymous'; document.head.appendChild(l); });
 } catch (e) { document.documentElement.classList.add('no-intro'); }</script>
 </head>
 <body class="app">
@@ -122,8 +122,8 @@ try { var q = location.search, h = location.hash, intro = /[?&]intro/.test(q) ||
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
 </svg>
 
-<script src="js/app-data.js?v=31" defer></script>
-<script src="js/app.js?v=31" defer></script>
-<script src="js/crew.js?v=31" defer></script>
+<script src="js/app-data.js?v=32" defer></script>
+<script src="js/app.js?v=32" defer></script>
+<script src="js/crew.js?v=32" defer></script>
 </body>
 </html>
