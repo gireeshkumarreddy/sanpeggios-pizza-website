@@ -20,53 +20,53 @@ window.SP = (() => {
 
   const items = [
     // pizza: the two classics are build-your-own pizzas with a preset
-    { id: 'pepperoni', cat: 'pizza', sec: 'Classics', kind: 'byo', n: 'Pepperoni', d: 'Hand-tossed New York-style crust, homemade sauce, cheese medley and pepperoni.', img: 'pepperoni', preset: ['pepperoni'] },
-    { id: 'cheese', cat: 'pizza', sec: 'Classics', kind: 'byo', n: 'Cheese', d: 'Our homemade sauce and a melty cheese medley on hand-tossed dough.', img: 'cheese', preset: [] },
-    P('superduper', 'Super-Duper Supreme', 'Pepperoni, mushrooms, green peppers, onions, beef, sausage, black olives, bacon, ham & pineapple.', 'superduper', ['pepperoni', 'mushrooms', 'green-peppers', 'onions', 'beef', 'sausage', 'black-olives', 'bacon', 'ham', 'pineapple'], { sec: 'Specialty', plus: 1, tag: '10 toppings' }),
-    P('mr-meaty', 'Mr. Meaty', 'Pepperoni, ham, bacon, beef & sausage.', 'mr-meaty', ['pepperoni', 'ham', 'bacon', 'beef', 'sausage'], { sec: 'Specialty', tag: '5 meats' }),
-    P('supreme', 'Supreme', 'Pepperoni, beef & sausage, mushrooms, green peppers & onion.', 'supreme', ['pepperoni', 'beef', 'sausage', 'mushrooms', 'green-peppers', 'onions'], { sec: 'Specialty' }),
-    P('veggie', 'Very Veggie', 'Mushroom, onions, green peppers, black olives & tomatoes.', 'veggie', ['mushrooms', 'onions', 'green-peppers', 'black-olives', 'tomatoes'], { sec: 'Specialty', tag: 'Meat-free' }),
-    P('tikka', 'Chicken Tikka Masala', 'Signature tikka masala sauce, tikka masala chicken, red onions, jalapeños and arugula.', 'tikka', ['chicken', 'onions', 'jalapenos'], { sec: 'Gourmet', plus: 2, sauce: 'Tikka masala', tag: 'Spicy' }),
-    P('hawaiian', 'Hawaiian Punch', 'A melted medley of cheeses and sauce, topped with ham & pineapple.', 'hawaiian', ['ham', 'pineapple'], { sec: 'Gourmet' }),
-    P('fajita', 'Fajita Fiesta', 'Cheese medley and sauce topped with fajita chicken, green peppers & onions.', 'fajita', ['chicken', 'green-peppers', 'onions'], { sec: 'Gourmet' }),
-    P('meatballs', 'Chef’s Meatballs', 'Pizza chef Dan’s favorite, with meatballs, spinach, mushrooms & red onions.', 'meatballs', ['meatballs', 'spinach', 'mushrooms', 'onions'], { sec: 'Gourmet' }),
-    P('bbq', 'BBQ Chicken', 'Barbecue sauce, cheese medley & chicken.', 'bbq', ['chicken'], { sec: 'Gourmet', sauce: 'BBQ' }),
-    P('buffalo', 'Buffalo Chicken', 'Mild buffalo sauce, cheese medley & chicken.', 'buffalo', ['chicken'], { sec: 'Gourmet', sauce: 'Mild Buffalo' }),
-    P('white', 'White', 'Alfredo sauce, cheese medley & garlic.', 'white', [], { sec: 'Gourmet', sauce: 'Alfredo' }),
-    P('alfredo', 'Spinach & Bacon Alfredo', 'Alfredo sauce, cheese medley, bacon & spinach.', 'alfredo', ['bacon', 'spinach'], { sec: 'Gourmet', sauce: 'Alfredo' }),
-    P('pesto', 'Pesto', 'Fresh pesto sauce and sun-dried tomatoes, topped with cheese medley.', 'pesto', ['sun-dried-tomatoes'], { sec: 'Gourmet', sauce: 'Pesto' }),
+    { id: 'pepperoni', cat: 'pizza', sec: 'Homestyle Pizza', kind: 'byo', n: 'Pepperoni', d: 'Hand-tossed New York-style crust, homemade sauce, cheese medley and pepperoni.', img: 'pepperoni', preset: ['pepperoni'] },
+    { id: 'cheese', cat: 'pizza', sec: 'Homestyle Pizza', kind: 'byo', n: 'Cheese', d: 'Our homemade sauce and a melty cheese medley on hand-tossed dough.', img: 'cheese', preset: [] },
+    P('superduper', 'Super-Duper Supreme', 'Pepperoni, mushrooms, green peppers, onions, beef, sausage, black olives, bacon, ham & pineapple.', 'superduper', ['pepperoni', 'mushrooms', 'green-peppers', 'onions', 'beef', 'sausage', 'black-olives', 'bacon', 'ham', 'pineapple'], { sec: 'Specialty Pizzas', plus: 1, tag: '10 toppings' }),
+    P('mr-meaty', 'Mr. Meaty', 'Pepperoni, ham, bacon, beef & sausage.', 'mr-meaty', ['pepperoni', 'ham', 'bacon', 'beef', 'sausage'], { sec: 'Specialty Pizzas', tag: '5 meats' }),
+    P('supreme', 'Supreme', 'Pepperoni, beef & sausage, mushrooms, green peppers & onion.', 'supreme', ['pepperoni', 'beef', 'sausage', 'mushrooms', 'green-peppers', 'onions'], { sec: 'Specialty Pizzas' }),
+    P('veggie', 'Very Veggie', 'Mushroom, onions, green peppers, black olives & tomatoes.', 'veggie', ['mushrooms', 'onions', 'green-peppers', 'black-olives', 'tomatoes'], { sec: 'Specialty Pizzas', tag: 'Meat-free' }),
+    P('tikka', 'Chicken Tikka Masala', 'Signature tikka masala sauce, tikka masala chicken, red onions, jalapeños and arugula.', 'tikka', ['chicken', 'onions', 'jalapenos'], { sec: 'Gourmet Pizzas', plus: 2, sauce: 'Tikka masala', tag: 'Spicy' }),
+    P('hawaiian', 'Hawaiian Punch', 'A melted medley of cheeses and sauce, topped with ham & pineapple.', 'hawaiian', ['ham', 'pineapple'], { sec: 'Gourmet Pizzas' }),
+    P('fajita', 'Fajita Fiesta', 'Cheese medley and sauce topped with fajita chicken, green peppers & onions.', 'fajita', ['chicken', 'green-peppers', 'onions'], { sec: 'Gourmet Pizzas' }),
+    P('meatballs', 'Chef’s Meatballs', 'Pizza chef Dan’s favorite, with meatballs, spinach, mushrooms & red onions.', 'meatballs', ['meatballs', 'spinach', 'mushrooms', 'onions'], { sec: 'Gourmet Pizzas' }),
+    P('bbq', 'BBQ Chicken', 'Barbecue sauce, cheese medley & chicken.', 'bbq', ['chicken'], { sec: 'Gourmet Pizzas', sauce: 'BBQ' }),
+    P('buffalo', 'Buffalo Chicken', 'Mild buffalo sauce, cheese medley & chicken.', 'buffalo', ['chicken'], { sec: 'Gourmet Pizzas', sauce: 'Mild Buffalo' }),
+    P('white', 'White', 'Alfredo sauce, cheese medley & garlic.', 'white', [], { sec: 'Gourmet Pizzas', sauce: 'Alfredo' }),
+    P('alfredo', 'Spinach & Bacon Alfredo', 'Alfredo sauce, cheese medley, bacon & spinach.', 'alfredo', ['bacon', 'spinach'], { sec: 'Gourmet Pizzas', sauce: 'Alfredo' }),
+    P('pesto', 'Pesto', 'Fresh pesto sauce and sun-dried tomatoes, topped with cheese medley.', 'pesto', ['sun-dried-tomatoes'], { sec: 'Gourmet Pizzas', sauce: 'Pesto' }),
     // build your own
-    { id: 'byo', cat: 'build', sec: 'Build your own', kind: 'byo', n: 'Build your own', d: 'Your size, your crust, your sauce and up to 18 toppings. Half-and-half welcome.', img: 'byo', preset: [] },
+    { id: 'byo', cat: 'build', sec: 'Build Your Own', kind: 'byo', n: 'Build Your Own Pizza', d: 'Your size, your crust, your sauce and up to 18 toppings. Half-and-half welcome.', img: 'byo', preset: [] },
     // wings & sides
-    S('wings', 'wings', 'Wings', 'Traditional wings', 'Mild or hot, enough to share. Served with Ranch.', 'wings-mild', [{ k: 'size', n: 'Size', one: true, ch: [{ n: '6 pcs', p: 9.99 }, { n: '12 pcs', p: 19.99 }] }, flavours]),
-    S('boneless', 'wings', 'Wings', 'Boneless wings', 'All the flavour, no bones. Served with Ranch.', 'boneless-mild', [{ k: 'size', n: 'Size', one: true, ch: [{ n: '6 pcs', p: 6.99 }, { n: '12 pcs', p: 12.99 }] }, flavours]),
-    S('cheesebread', 'wings', 'Breads', 'Cheese bread', 'Baked fresh in our ovens, with homemade sauce to dip.', 'breads', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Small', p: 8.99 }, { n: 'Large', p: 12.99 }] }]),
+    S('wings', 'wings', 'Wings', 'Traditional Wings', 'Mild or hot, enough to share. Served with Ranch.', 'wings-mild', [{ k: 'size', n: 'Size', one: true, ch: [{ n: '6 pcs', p: 9.99 }, { n: '12 pcs', p: 19.99 }] }, flavours]),
+    S('boneless', 'wings', 'Wings', 'Boneless Wings', 'All the flavour, no bones. Served with Ranch.', 'boneless-mild', [{ k: 'size', n: 'Size', one: true, ch: [{ n: '6 pcs', p: 6.99 }, { n: '12 pcs', p: 12.99 }] }, flavours]),
+    S('cheesebread', 'wings', 'Breads', 'Cheese Bread', 'Baked fresh in our ovens, with homemade sauce to dip.', 'breads', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Small', p: 8.99 }, { n: 'Large', p: 12.99 }] }]),
     S('breadsticks', 'wings', 'Breads', 'Breadsticks', 'Buttery, garlicky and baked fresh.', 'breadsticks', one(6.99)),
-    S('greek', 'wings', 'Salads', 'Greek salad', 'Crisp greens, fresh veggies and feta with house-made dressing.', 'salad', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Small', p: 6.99 }, { n: 'Large', p: 8.99 }] }, dress, saladAdd]),
-    S('tossed', 'wings', 'Salads', 'Tossed salad', 'Crisp greens and fresh veggies with house-made dressing.', 'tossed', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Small', p: 6.49 }, { n: 'Large', p: 8.49 }] }, dress, saladAdd]),
-    S('dip', 'wings', 'Dips', 'Dip cup, 2 oz', 'Ranch, marinara, Alfredo, Greek vinaigrette or garlic butter.', 'dip', [{ k: 'flav', n: 'Dip', one: true, ch: ['Ranch', 'Marinara', 'Alfredo', 'Greek vinaigrette', 'Garlic butter'].map(n => ({ n, p: .75 })) }], { small: true }),
+    S('greek', 'wings', 'Salads', 'Greek Salad', 'Crisp greens, fresh veggies and feta with house-made dressing.', 'salad', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Small', p: 6.99 }, { n: 'Large', p: 8.99 }] }, dress, saladAdd]),
+    S('tossed', 'wings', 'Salads', 'Tossed Salad', 'Crisp greens and fresh veggies with house-made dressing.', 'tossed', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Small', p: 6.49 }, { n: 'Large', p: 8.49 }] }, dress, saladAdd]),
+    S('dip', 'wings', 'Extras', 'Dip Cup (2 oz)', 'Ranch, marinara, Alfredo, Greek vinaigrette or garlic butter.', 'dip', [{ k: 'flav', n: 'Dip', one: true, ch: ['Ranch', 'Marinara', 'Alfredo', 'Greek vinaigrette', 'Garlic butter'].map(n => ({ n, p: .75 })) }], { small: true }),
     // pasta, calzones, subs
     S('spaghetti', 'pasta', 'Pastas', 'Spaghetti', 'Classic Italian, served with fresh-from-the-oven buttery garlic bread.', 'pasta', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, pastaAdd]),
     S('alfredo-pasta', 'pasta', 'Pastas', 'Fettuccine Alfredo', 'Creamy Alfredo, served with buttery garlic bread.', 'fettuccine', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, pastaAdd]),
     S('lasagna', 'pasta', 'Pastas', 'Lasagna', 'Layered and baked, served with buttery garlic bread.', 'lasagna', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 11.99 }] }, pastaAdd]),
     S('ziti', 'pasta', 'Pastas', 'Ziti', 'Baked ziti, served with buttery garlic bread.', 'ziti', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, pastaAdd]),
-    S('kids', 'pasta', 'Pastas', 'Kid’s spaghetti', 'A smaller plate for smaller people.', 'pasta', one(6.99)),
-    S('cal-supreme', 'pasta', 'Calzones', 'Super Supreme calzone', 'Folded pizza crust stuffed with cheese and toppings, with homemade sauce to dip.', 'calzone', one(11.99)),
-    S('cal-veggie', 'pasta', 'Calzones', 'Veggie calzone', 'Stuffed with cheese and veggies, with homemade sauce to dip.', 'cal-veggie', one(9.99)),
-    S('cal-byo', 'pasta', 'Calzones', 'Build your own calzone', 'Cheese inside; add toppings at $1.50 each.', 'calzone', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Cheese', p: 7.99 }] }, { k: 'add', n: 'Toppings, $1.50 each', ch: tops.filter(t => t.byo).map(t => ({ n: t.n, p: 1.50 })) }]),
-    S('sub-italian', 'pasta', 'Subs', 'Italian sub', 'Fresh bread topped with meats, cheese and veggies.', 'sub', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, subAdd]),
-    S('sub-chicken', 'pasta', 'Subs', 'Chicken sub', 'Fresh bread, chicken, cheese and veggies.', 'sub-chicken', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, subAdd]),
-    S('sub-meatball', 'pasta', 'Subs', 'Meatball sub', 'Meatballs, sauce and melted cheese.', 'sub-meatball', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, subAdd]),
-    S('sub-ham', 'pasta', 'Subs', 'Ham & cheese sub', 'Fresh bread, ham, cheese and veggies.', 'sub-ham', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, subAdd]),
-    S('sub-veggie', 'pasta', 'Subs', 'Veggie sub', 'Fresh bread, cheese and crisp veggies.', 'sub-veggie', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 8.99 }] }, subAdd]),
+    S('kids', 'pasta', 'Pastas', 'Kid’s Spaghetti', 'A smaller plate for smaller people.', 'pasta', one(6.99)),
+    S('cal-supreme', 'pasta', 'Calzones', 'Super Supreme Calzone', 'Folded pizza crust stuffed with cheese and toppings, with homemade sauce to dip.', 'calzone', one(11.99)),
+    S('cal-veggie', 'pasta', 'Calzones', 'Veggie Calzone', 'Stuffed with cheese and veggies, with homemade sauce to dip.', 'cal-veggie', one(9.99)),
+    S('cal-byo', 'pasta', 'Calzones', 'Build Your Own Calzone', 'Cheese inside; add toppings at $1.50 each.', 'calzone', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Cheese', p: 7.99 }] }, { k: 'add', n: 'Toppings, $1.50 each', ch: tops.filter(t => t.byo).map(t => ({ n: t.n, p: 1.50 })) }]),
+    S('sub-italian', 'pasta', 'Subs', 'Italian Sub', 'Fresh bread topped with meats, cheese and veggies.', 'sub', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, subAdd]),
+    S('sub-chicken', 'pasta', 'Subs', 'Chicken Sub', 'Fresh bread, chicken, cheese and veggies.', 'sub-chicken', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, subAdd]),
+    S('sub-meatball', 'pasta', 'Subs', 'Meatball Sub', 'Meatballs, sauce and melted cheese.', 'sub-meatball', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, subAdd]),
+    S('sub-ham', 'pasta', 'Subs', 'Ham & Cheese Sub', 'Fresh bread, ham, cheese and veggies.', 'sub-ham', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, subAdd]),
+    S('sub-veggie', 'pasta', 'Subs', 'Veggie Sub', 'Fresh bread, cheese and crisp veggies.', 'sub-veggie', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 8.99 }] }, subAdd]),
     // sweets & drinks
-    S('cookie', 'sweets', 'Desserts', '8” chocolate chip cookie', 'Warm, gooey and big enough to share.', 'desserts', one(10.99)),
+    S('cookie', 'sweets', 'Desserts', '8” Chocolate Chip Cookie', 'Warm, gooey and big enough to share.', 'desserts', one(10.99)),
     S('tiramisu', 'sweets', 'Desserts', 'Tiramisu', 'The Italian classic.', 'tiramisu', one(6.99)),
-    S('limoncello', 'sweets', 'Desserts', 'Limoncello mascarpone cake', 'Bright lemon and creamy mascarpone.', 'limoncello', one(6.99)),
-    S('two-litre', 'sweets', 'Drinks', '2-litre soda', 'For the whole table.', 'drinks', [{ k: 'size', n: 'Size', one: true, ch: [{ n: '2 litres', p: 4.79 }] }, soda]),
-    S('bottle', 'sweets', 'Drinks', '20 oz drink', 'Ice-cold.', 'drinks', [{ k: 'size', n: 'Size', one: true, ch: [{ n: '20 oz', p: 3.29 }] }, soda]),
-    S('tea', 'sweets', 'Drinks', 'Gold Peak extra sweet tea', '18.5 oz bottle.', 'tea', one(3.29)),
-    S('fountain', 'sweets', 'Drinks', 'Fountain drink, 16 oz', 'At select locations.', 'drinks', one(3.49)),
+    S('limoncello', 'sweets', 'Desserts', 'Limoncello Mascarpone Cake', 'Bright lemon and creamy mascarpone.', 'limoncello', one(6.99)),
+    S('two-litre', 'sweets', 'Beverages', '2 Litres Soda', 'For the whole table.', 'drinks', [{ k: 'size', n: 'Size', one: true, ch: [{ n: '2 litres', p: 4.79 }] }, soda]),
+    S('bottle', 'sweets', 'Beverages', '20oz Drink', 'Ice-cold.', 'drinks', [{ k: 'size', n: 'Size', one: true, ch: [{ n: '20 oz', p: 3.29 }] }, soda]),
+    S('tea', 'sweets', 'Beverages', 'Gold Peak Extra Sweet Tea', '18.5 oz bottle.', 'tea', one(3.29)),
+    S('fountain', 'sweets', 'Beverages', 'Fountain Drink 16oz', 'At select locations.', 'drinks', one(3.49)),
   ];
 
   // the offers running on sanpeggiopizza.com/offers (22 Nov 2026), with the ad pictures from that page (assets/img/ads)
@@ -101,10 +101,23 @@ window.SP = (() => {
     ['pelham', 'Pelham', '1948 Montgomery Hwy', 'Pelham, AL 35244', '(205) 354-6661', 33.33, -86.8, 17],
   ].map(([id, n, a, c, ph, lat, lon, prep]) => ({ id, n, a, c, ph, lat, lon, prep }));
 
+  // the sections of the sanpeggiopizza.com menu, in its order, with its own lines
   const cats = [
-    { k: 'build', n: 'Build your own', img: 'byo' }, { k: 'pizza', n: 'Pizza', img: 'superduper' },
-    { k: 'wings', n: 'Wings & sides', img: 'wings' }, { k: 'pasta', n: 'Pasta & subs', img: 'pasta' }, { k: 'sweets', n: 'Sweets & drinks', img: 'desserts' },
+    { k: 'build', n: 'Build Your Own', img: 'byo' },
+    { k: 'homestyle', n: 'Homestyle Pizza', img: 'pepperoni', d: 'Hand-tossed, authentic New York-style crust, topped with homemade tomato sauce, high-quality meats, a medley of melty cheeses, and locally sourced veggies.' },
+    { k: 'favorites', n: 'Neighborhood Favorites', img: 'superduper', d: 'Can’t decide? Try one of our most popular pies.' },
+    { k: 'pastas', n: 'Pastas', img: 'pasta', d: 'Classic Italian dishes served with fresh-from-the-oven buttery garlic bread.' },
+    { k: 'calzones', n: 'Calzones', img: 'calzone', d: 'Folded pizza crust stuffed with cheese, toppings & served with homemade sauce dip.' },
+    { k: 'salads', n: 'Salads', img: 'salad', d: 'Crisp greens topped with fresh veggies and meats, plus house-made dressing.' },
+    { k: 'subs', n: 'Subs', img: 'sub', d: 'Fresh bread topped with meats, cheese and veggies.' },
+    { k: 'wings', n: 'Wings', img: 'wings', d: 'Mild or hot? Either way, get enough to share! Served with Ranch.' },
+    { k: 'breads', n: 'Breads', img: 'breads', d: 'Baked fresh in our ovens.' },
+    { k: 'desserts', n: 'Desserts', img: 'desserts', d: 'Delectable sweet treats.' },
+    { k: 'extras', n: 'Extras', img: 'dip', d: 'Ranch, Marinara, Alfredo, Greek Vinaigrette or Garlic Butter.' },
+    { k: 'beverages', n: 'Beverages', img: 'drinks', d: 'Ice-cold favorites.' },
   ];
+  // which section an item belongs to
+  const mcat = i => i.id === 'byo' ? 'build' : ({ 'Homestyle Pizza': 'homestyle', 'Specialty Pizzas': 'favorites', 'Gourmet Pizzas': 'favorites' })[i.sec] || i.sec.toLowerCase();
 
   const byo = { base: [8.49, 12.49, 14.49, 16.49], top: [1.50, 1.75, 2.25, 2.75], xcheese: [1.75, 2.00, 2.50, 3.00] };
   const crusts = [{ k: 'ny', n: 'New York style', add: 0 }, { k: 'thin', n: 'Thin & crispy', add: 2, only: [2, 3], note: '14” & 16”' }, { k: 'cauli', n: 'Cauliflower', add: 3, only: [1], note: '12”, gluten-free' }];
@@ -138,7 +151,7 @@ window.SP = (() => {
   }
 
   return {
-    items, tops, sizes, house, deals, codes, stores, cats, byo, crusts, ITEM, DEAL, r2, choiceP, pizzaCfg, simpleCfg, unit,
+    items, tops, sizes, house, deals, codes, stores, cats, mcat, byo, crusts, ITEM, DEAL, r2, choiceP, pizzaCfg, simpleCfg, unit,
     sauces: ['Homemade red', 'Alfredo', 'BBQ', 'Pesto', 'Mild Buffalo', 'Tikka masala'],
     cheeses: ['Regular', 'Light', 'Extra', 'None'],
     addons: ['cheesebread', 'wings', 'two-litre', 'cookie', 'breadsticks', 'greek'],

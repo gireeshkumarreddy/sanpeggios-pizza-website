@@ -55,6 +55,7 @@
 .mpz-groups .chip { border-color: rgba(77, 32, 28, .35); color: var(--ink); }
 .mpz-groups .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--cream); }
 .mpz-groups .chip[aria-pressed="true"]::before { content: none; }
+@media (max-width: 480px) { .mpz-groups { flex-wrap: nowrap; gap: 6px; } .mpz-groups .chip { white-space: nowrap; padding: .85em .8em; letter-spacing: .03em; font-size: clamp(10px, 3vw, 12px); } }
 .mpz-track { --pz: 380px; position: relative; height: calc(var(--pz) * 1.12); margin: clamp(10px, 2vw, 26px) 0 clamp(12px, 2vw, 22px); outline: none; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .mpz-track:focus-visible { outline: 3px solid var(--green); outline-offset: -3px; }
 .mpz-track.drag { cursor: grabbing; }

@@ -124,7 +124,7 @@
   }
   // ------------------------------------------------------------------ combos: the add-ons that go with what was chosen
   let CB = null;   // the open sheet's add-ons: { ids: offered, sel: ticked }
-  const pairsOf = id => { const P = D.pairs, it = ITEM[id]; if (P[id]) return P[id]; if (!it) return P._deal; if (it.cat === 'pizza' || it.cat === 'build') return P._pizza; return P['_' + ({ Pastas: 'pasta', Calzones: 'calzone', Subs: 'sub', Desserts: 'dessert', Drinks: 'drink' })[it.sec]] || P._pizza; };
+  const pairsOf = id => { const P = D.pairs, it = ITEM[id]; if (P[id]) return P[id]; if (!it) return P._deal; if (it.cat === 'pizza' || it.cat === 'build') return P._pizza; return P['_' + ({ Pastas: 'pasta', Calzones: 'calzone', Subs: 'sub', Desserts: 'dessert', Beverages: 'drink' })[it.sec]] || P._pizza; };
   const combosFor = (ids, n = 3) => { const out = []; for (const id of ids) for (const a of pairsOf(id)) if (ITEM[a] && !out.includes(a) && !ids.includes(a) && !S.cart.some(l => l.id === a)) out.push(a); return out.slice(0, n); };
   const sideName = id => D.side[id] || ITEM[id].n.toLowerCase();
   const sideShort = id => sideName(id).replace(/^(a|an|the) /, '').replace(/^./, c => c.toUpperCase());
@@ -495,7 +495,7 @@
     if (it.id === 'byo') return openBuilder({ id, cfg: l && l.cfg, editUid, qty: l && l.qty });
     if (it.kind === 'simple') return openSimple(it, l);
     IS = { it, cfg: l ? clone(l.cfg) : pizzaCfg(it), qty: l ? l.qty : 1, editUid: l ? l.uid : null };
-    openSheet(`${head(esc(it.n), it.kind === 'pizza' ? it.sec + ' pizza' : 'Classic')}<div class="sh-pic" id="is-pic"></div><div class="sh-body" id="is"></div><div class="sh-dock" id="cb-row">${comboRow()}</div><div class="sh-foot" id="is-foot"></div>`, { full: true, label: it.n, onClose: () => { IS = null; CB = null; } });
+    openSheet(`${head(esc(it.n), it.sec.replace('Pizzas', 'Pizza'))}<div class="sh-pic" id="is-pic"></div><div class="sh-body" id="is"></div><div class="sh-dock" id="cb-row">${comboRow()}</div><div class="sh-foot" id="is-foot"></div>`, { full: true, label: it.n, onClose: () => { IS = null; CB = null; } });
     renderItem(true);
   }
   function renderItem(first) {
@@ -725,7 +725,7 @@
   function vBuild() {
     if (!B) B = { id: 'byo', cfg: pizzaCfg(ITEM.byo), editUid: null, qty: 1, step: 0, place: 'whole', cb: { ids: combosFor(['byo']), sel: [] } };
     const it = ITEM[B.id];
-    view.innerHTML = `<div class="vw bld" id="bld"><div class="page-h bld-h"><a class="hbtn" href="#menu" aria-label="Back to the menu">${ic('left')}</a><h1 class="disp" style="font-size:30px">${it.id === 'byo' ? 'Build your own' : esc(it.n)}</h1></div><div class="bld-top">
+    view.innerHTML = `<div class="vw bld" id="bld"><div class="page-h bld-h"><a class="hbtn" href="#menu" aria-label="Back to the menu">${ic('left')}</a><h1 class="disp" style="font-size:30px">${it.id === 'byo' ? 'Build Your Own Pizza' : esc(it.n)}</h1></div><div class="bld-top">
         <div class="steps" role="tablist" aria-label="Build steps" id="b-steps"></div>
         <div class="bpz" id="bpz" data-place="${B.place}" style="--pz:${PZ[B.cfg.size]}px"><span class="hl"></span><span class="bases"></span><span class="split"></span><button type="button" class="half l" data-act="b-half" data-w="left" aria-label="Put toppings on the left half"></button><button type="button" class="half r" data-act="b-half" data-w="right" aria-label="Put toppings on the right half"></button></div>
       </div>
@@ -793,7 +793,7 @@
   addEventListener('scroll', heroState, { passive: true });
 
   function card(it, i) {
-    if (it.id === 'byo') return `<article class="item wide fx" data-id="byo"><button class="item-hit" type="button" data-act="build" aria-label="Build your own pizza"></button><div class="grow"><p class="k">Half-and-half welcome</p><h3>Build your own pizza</h3><p class="meta">Your size, crust, sauce, cheese and 18 toppings.</p><div class="pr"><span class="price">from ${money(D.byo.base[0])}</span><button class="btn cream sm" type="button" data-act="build" aria-label="Start building your pizza">Start ${ic('right')}</button></div></div><div class="ph"><img src="${img('byo')}" alt="A pizza with pepperoni and sausage on one half, mushrooms, peppers and olives on the other" decoding="async" width="480" height="480"></div></article>`;
+    if (it.id === 'byo') return `<article class="item wide fx" data-id="byo"><button class="item-hit" type="button" data-act="build" aria-label="Build your own pizza"></button><div class="grow"><p class="k">Half-and-half welcome</p><h3>Build Your Own Pizza</h3><p class="meta">Your size, crust, sauce, cheese and 18 toppings.</p><div class="pr"><span class="price">from ${money(D.byo.base[0])}</span><button class="btn cream sm" type="button" data-act="build" aria-label="Start building your pizza">Start ${ic('right')}</button></div></div><div class="ph"><img src="${img('byo')}" alt="A pizza with pepperoni and sausage on one half, mushrooms, peppers and olives on the other" decoding="async" width="480" height="480"></div></article>`;
     return `<article class="item fx${it.small ? ' small' : ''}" style="--d:${(i % 3) * 60}ms" data-id="${it.id}">
       <button class="item-hit" type="button" data-act="item" data-id="${it.id}" aria-label="${esc(it.n)}: see sizes and options"></button>
       ${it.tag ? `<span class="badge">${esc(it.tag)}</span>` : ''}
@@ -830,10 +830,10 @@
     const greet = S.store && (S.orders.length || S.profile);
     const build = `<section class="msec byo-sec" id="c-build" data-cat="build" aria-label="Build your own pizza">${card(ITEM.byo, 0)}</section>`;
     const secs = D.cats.filter(c => c.k !== 'build').map(c => {
-      const its = D.items.filter(i => i.cat === c.k);
+      const its = D.items.filter(i => D.mcat(i) === c.k); if (!its.length) return '';
       const subs = [...new Set(its.map(i => i.sec))];
-      const body = subs.map(s => `${subs.length > 1 || c.k === 'pizza' ? `<p class="sub-h">${esc(s)}</p>` : ''}<div class="grid">${its.filter(i => i.sec === s).map(card).join('')}</div>`).join('');
-      return `<section class="msec" id="c-${c.k}" data-cat="${c.k}" aria-label="${esc(c.n)}"><div class="sec-h"><h2>${esc(c.n)}</h2><small>${c.k === 'pizza' ? '14” Large shown · tap + to add' : ''}</small></div>${body}</section>`;
+      const body = subs.map(s => `${subs.length > 1 ? `<p class="sub-h">${esc(s)}</p>` : ''}<div class="grid">${its.filter(i => i.sec === s).map(card).join('')}</div>`).join('');
+      return `<section class="msec" id="c-${c.k}" data-cat="${c.k}" aria-label="${esc(c.n)}"><div class="sec-h"><h2>${esc(c.n)}</h2></div><p class="sec-d">${esc(c.d)}</p>${its.some(i => i.cat === 'pizza') ? '<p class="sec-n">14” Large shown · tap + to add</p>' : ''}${body}</section>`;
     }).join('');
     rest.innerHTML = `${greet ? `<div class="welcome fx"><h1 class="disp">${S.profile ? 'Welcome back, ' + esc(S.profile.name.split(' ')[0]) : 'Welcome back'}</h1>${ptsBar()}</div>${usualHTML()}${S.favs.length ? `<div class="sec-h" style="padding-top:18px"><h2 style="font-size:24px">Your favorites</h2><small>One tap</small></div><div class="favs">${S.favs.map(favCard).join('')}</div>` : ''}` : ''}
       <div class="sec-h"><h2>Online deals</h2><a class="link" href="#deals">See all</a></div>
@@ -856,7 +856,7 @@
       const on = $(`#cats .cat[data-cat="${k}"]`), bar = $('#cats'); if (on && bar) bar.scrollTo({ left: on.offsetLeft - 16, behavior: reduce ? 'auto' : 'smooth' });
     }), { rootMargin: '-45% 0px -50% 0px' });
     $$('.msec').forEach(s => spy.observe(s));
-    if (arg) requestAnimationFrame(() => { const s = $('#c-' + arg); s && s.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
+    if (arg) requestAnimationFrame(() => { const s = $('#c-' + ({ pizza: 'favorites', pasta: 'pastas', sweets: 'desserts', drinks: 'beverages' }[arg] || arg)); s && s.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
     S.cart.forEach(l => markAdded(l.id, true));
   }
   function markAdded(id, quiet) {

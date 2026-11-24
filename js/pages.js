@@ -93,7 +93,9 @@
   safe(() => {
     const tabs = $$('.mtabs a'); if (!tabs.length) return;
     const secs = tabs.map(a => $(a.getAttribute('href')));
-    const strip = $('.mtabs-in');
+    const strip = $('.mtabs-in'), bar = $('#bar');
+    const under = () => { $('.mtabs').style.top = `${bar.offsetHeight - 1}px`; };   // right under the header, whatever its height
+    if (bar) { under(); if ('ResizeObserver' in window) new ResizeObserver(under).observe(bar); addEventListener('resize', under); }
     const run = () => {
       let cur = 0; secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top < 190) cur = i; });
       tabs.forEach((a, i) => a.classList.toggle('on', i === cur));
