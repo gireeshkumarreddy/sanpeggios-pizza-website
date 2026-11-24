@@ -77,7 +77,7 @@
   // a dish whose photo follows a choice (each wing flavour has its own photo once it is in D.flavImg)
   const flavKey = (id, cfg) => { const m = D.flavImg && D.flavImg[id], it = ITEM[id]; if (!m || !it || !it.groups || !cfg || !cfg.sel) return null; const g = it.groups.find(x => x.k === 'flav'); const f = g && g.ch[cfg.sel.flav || 0]; return (f && m[f.n]) || null; };
   const SAUCE_KEY = { 'Homemade red': 'red', Alfredo: 'alfredo', BBQ: 'bbq', Pesto: 'pesto', 'Mild Buffalo': 'buffalo', 'Tikka masala': 'tikka' };
-  const builtKey = l => l.id === 'byo' && l.cfg && SAUCE_KEY[l.cfg.sauce] && (l.cfg.sauce !== 'Homemade red' || l.cfg.cheese !== 'Regular') ? `base/${SAUCE_KEY[l.cfg.sauce]}-${(l.cfg.cheese || 'Regular').toLowerCase()}` : '';
+  const builtKey = l => l.id === 'byo' && l.cfg && SAUCE_KEY[l.cfg.sauce] ? `base/${SAUCE_KEY[l.cfg.sauce]}-${(l.cfg.cheese || 'Regular').toLowerCase()}` : '';
   const lineImg = l => l.kind === 'fixed' ? null : l.kind === 'deal' ? (DEAL[l.id] || {}).img : (l.kind === 'simple' && flavKey(l.id, l.cfg)) || builtKey(l) || ITEM[l.id].img;
   const lsrc = l => l.kind === 'fixed' ? l.img : img(lineImg(l) || 'cheese');
   const lineMark = l => l.kind === 'simple' && !ITEM[l.id].img ? ITEM[l.id].mark : '';
@@ -141,7 +141,7 @@
     const was = CB.sel.includes(id), now = on == null ? !was : on;
     CB.sel = now ? [...new Set([...CB.sel, id])] : CB.sel.filter(x => x !== id);
     if (cur === 'build' && B && sheet.hidden) renderBuild();
-    else { const row = $('#cb-row', sheet); if (row) row.innerHTML = comboRow(); if (IS) renderItem(); else if (SI) renderSimple(); else if (DS) dealFoot(); }
+    else { const row = $('#cb-row', sheet); if (row) row.innerHTML = comboRow(); if (UP) renderUp(); else if (IS) renderItem(); else if (SI) renderSimple(); else if (DS) dealFoot(); }
     if (now && !was) crew('react', pick(['Great combo!', 'Now that’s a combo!', 'Perfect together!']), { ms: 1800 });
   }
   // the chef on an open sheet suggests the first add-on; tapping the bubble ticks it
@@ -162,6 +162,30 @@
     });
   }
   const pick = a => a[Math.floor(Math.random() * a.length)];
+  // at checkout, once per order: a panel over half the screen with what goes with the bag, one tap to add it
+  let UP = null; const UPK = 'sp:up';
+  const upSeen = v => { try { if (v === 0) sessionStorage.removeItem(UPK); else if (v) sessionStorage.setItem(UPK, '1'); return !!sessionStorage.getItem(UPK); } catch (e) { return false; } };
+  function offerCombo() {
+    if (upSeen() || !S.cart.length || !sheet.hidden) return;
+    const ids = combosFor(S.cart.filter(l => l.kind !== 'fixed').map(l => l.id), 3); if (!ids.length) return;
+    upSeen(1);
+    const first = S.cart.find(l => l.kind === 'pizza' || l.kind === 'byo' || l.kind === 'deal') || S.cart[0];
+    const name = first.kind === 'deal' ? DEAL[first.id].title : first.id === 'byo' ? 'pizza' : lineTitle(first);
+    CB = { ids, sel: [ids[0]] }; UP = { name };
+    openSheet(`<div class="up-pics" id="up-pics"></div><div class="up-main"><p class="k">Before you pay</p><h2 class="disp">Make it a combo?</h2><p class="up-s">Goes great with your ${esc(name)}.</p><div id="cb-row">${comboRow()}</div><div class="up-acts"><button class="btn" type="button" data-act="up-add" id="up-add"></button><button class="up-no" type="button" data-act="close">No, thanks</button></div></div>`,
+      { cls: 'up', label: 'Make it a combo', focus: '#up-add', onClose: () => { UP = null; CB = null; } });
+    renderUp();
+  }
+  function renderUp() {
+    const box = $('#up-pics'), btn = $('#up-add'); if (!UP || !box || !btn) return;
+    const sel = CB.ids.filter(id => CB.sel.includes(id)), show = sel.length ? sel : CB.ids.slice(0, 1), key = show.join();
+    if (box.dataset.key !== key) {
+      box.dataset.key = key; box.dataset.n = show.length;
+      box.innerHTML = show.map(id => `<figure><img src="${img(ITEM[id].img)}" data-want="${imgL(ITEM[id].img)}" alt="${esc(ITEM[id].n)}"></figure>`).join(''); $$('img', box).forEach(sharpen);
+    }
+    box.classList.toggle('off', !sel.length);
+    btn.innerHTML = sel.length ? `<span>Add to order · ${money(comboSum())}</span>` : 'Continue to checkout';
+  }
   function fromPrice(it) {
     if (it.kind === 'pizza') return money(it.prices[2]);
     if (it.kind === 'byo') return it.id === 'byo' ? 'from ' + money(D.byo.base[0]) : money(unit({ kind: 'byo', id: it.id, cfg: pizzaCfg(it) }));
@@ -312,9 +336,11 @@
   function bump() { [$('#tab-bag'), $('#pane h2')].forEach(b => { if (!b) return; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }); }
 
   // ------------------------------------------------------------------ sheet
-  let sheetDone = null, lastFocus = null;
+  let sheetDone = null, lastFocus = null, histOn = false, skipPop = false;
+  addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (histOn) { histOn = false; closeSheet('pop'); } });
   function openSheet(html, o = {}) {
-    lastFocus = document.activeElement; hideToast(); sheet.className = 'sheet' + (o.full ? ' full' : '');
+    lastFocus = document.activeElement; hideToast(); sheet.className = 'sheet' + (o.full ? ' full' : '') + (o.cls ? ' ' + o.cls : '');
+    if (o.full && !histOn) { try { history.pushState({ sheet: 1 }, ''); histOn = true; } catch (e) { /* the sheet works without it */ } }
     sheet.innerHTML = `<div class="grab" aria-hidden="true"></div>${html}`;
     sheet.setAttribute('aria-label', o.label || 'Details');
     sheet.hidden = false; scrim.hidden = false; sheetDone = o.onClose || null;
@@ -322,8 +348,9 @@
     document.body.style.overflow = 'hidden';
     setTimeout(() => { const f = o.focus ? $(o.focus, sheet) : $('.sh-x', sheet); f && f.focus({ preventScroll: true }); }, 60);
   }
-  function closeSheet() {
-    if (sheet.hidden) return;
+  function closeSheet(how) {
+    if (sheet.hidden || !document.body.classList.contains('sheet-open') && how === 'pop') return;
+    if (histOn) { histOn = false; if (how === 'nav') { try { history.replaceState(null, ''); } catch (e) { /* */ } } else if (how !== 'pop') { skipPop = true; history.back(); } }
     crew('hush');
     document.body.classList.remove('sheet-open'); document.body.style.overflow = '';
     sheet.style.transform = ''; const done = sheetDone; sheetDone = null;
@@ -611,7 +638,7 @@
   function openBuilder(o = {}) {
     const it = ITEM[o.id || 'byo'];
     B = { id: it.id, cfg: o.cfg ? clone(o.cfg) : pizzaCfg(it), editUid: o.editUid || null, qty: o.qty || 1, step: o.step ?? (it.kind === 'pizza' ? 4 : 0), place: 'whole', cb: o.editUid ? null : { ids: combosFor([it.id]), sel: o.sel || [] } };
-    closeSheet(); go('build');
+    closeSheet('nav'); go('build');
   }
   const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   // Where a topping's pieces go. Each topping is spread evenly over the whole cheese (or its half), out to the crust, leaving
@@ -750,7 +777,7 @@
     const [name, arg] = (location.hash.slice(1) || 'menu').split('/');
     const prev = cur; cur = R_[name] ? name : 'menu';
     document.body.dataset.view = cur;
-    if (!sheet.hidden) closeSheet();
+    if (!sheet.hidden) closeSheet('nav');
     crew('hush');
     if (Date.now() - toastAt > 900) hideToast();
     const y = scrollY;
@@ -766,7 +793,7 @@
   addEventListener('scroll', heroState, { passive: true });
 
   function card(it, i) {
-    if (it.id === 'byo') return `<article class="item wide fx" data-id="byo"><button class="item-hit" type="button" data-act="build" aria-label="Build your own pizza"></button><div class="ph"><img src="${img('cheese')}" alt="" loading="lazy" fetchpriority="low" decoding="async" width="360" height="360"></div><div class="grow"><h3>Build your own</h3><p class="meta">4 sizes · 3 crusts · 18 toppings · half-and-half</p><div class="pr"><span class="price">from ${money(D.byo.base[0])}</span><button class="plus go" type="button" data-act="build" aria-label="Open the pizza builder">${ic('right')}</button></div></div></article>`;
+    if (it.id === 'byo') return `<article class="item wide fx" data-id="byo"><button class="item-hit" type="button" data-act="build" aria-label="Build your own pizza"></button><div class="grow"><p class="k">Half-and-half welcome</p><h3>Build your own pizza</h3><p class="meta">Your size, crust, sauce, cheese and 18 toppings.</p><div class="pr"><span class="price">from ${money(D.byo.base[0])}</span><button class="btn cream sm" type="button" data-act="build" aria-label="Start building your pizza">Start ${ic('right')}</button></div></div><div class="ph"><img src="${img('byo')}" alt="A pizza with pepperoni and sausage on one half, mushrooms, peppers and olives on the other" decoding="async" width="480" height="480"></div></article>`;
     return `<article class="item fx${it.small ? ' small' : ''}" style="--d:${(i % 3) * 60}ms" data-id="${it.id}">
       <button class="item-hit" type="button" data-act="item" data-id="${it.id}" aria-label="${esc(it.n)}: see sizes and options"></button>
       ${it.tag ? `<span class="badge">${esc(it.tag)}</span>` : ''}
@@ -801,15 +828,17 @@
     if (!S.store) { view.append(heroNode); refresh(); }
     const rest = document.createElement('div'); rest.className = 'home'; rest.id = 'home-rest';
     const greet = S.store && (S.orders.length || S.profile);
-    const secs = D.cats.map(c => {
+    const build = `<section class="msec byo-sec" id="c-build" data-cat="build" aria-label="Build your own pizza">${card(ITEM.byo, 0)}</section>`;
+    const secs = D.cats.filter(c => c.k !== 'build').map(c => {
       const its = D.items.filter(i => i.cat === c.k);
       const subs = [...new Set(its.map(i => i.sec))];
-      const body = c.k === 'build' ? `<div class="grid">${card(ITEM.byo, 0)}</div>` : subs.map(s => `${subs.length > 1 || c.k === 'pizza' ? `<p class="sub-h">${esc(s)}</p>` : ''}<div class="grid">${its.filter(i => i.sec === s).map(card).join('')}</div>`).join('');
-      return `<section class="msec" id="c-${c.k}" data-cat="${c.k}" aria-label="${esc(c.n)}"><div class="sec-h"><h2>${esc(c.n)}</h2><small>${c.k === 'pizza' ? '14” Large shown · tap + to add' : c.k === 'build' ? 'Half-and-half welcome' : ''}</small></div>${body}</section>`;
+      const body = subs.map(s => `${subs.length > 1 || c.k === 'pizza' ? `<p class="sub-h">${esc(s)}</p>` : ''}<div class="grid">${its.filter(i => i.sec === s).map(card).join('')}</div>`).join('');
+      return `<section class="msec" id="c-${c.k}" data-cat="${c.k}" aria-label="${esc(c.n)}"><div class="sec-h"><h2>${esc(c.n)}</h2><small>${c.k === 'pizza' ? '14” Large shown · tap + to add' : ''}</small></div>${body}</section>`;
     }).join('');
     rest.innerHTML = `${greet ? `<div class="welcome fx"><h1 class="disp">${S.profile ? 'Welcome back, ' + esc(S.profile.name.split(' ')[0]) : 'Welcome back'}</h1>${ptsBar()}</div>${usualHTML()}${S.favs.length ? `<div class="sec-h" style="padding-top:18px"><h2 style="font-size:24px">Your favorites</h2><small>One tap</small></div><div class="favs">${S.favs.map(favCard).join('')}</div>` : ''}` : ''}
       <div class="sec-h"><h2>Online deals</h2><a class="link" href="#deals">See all</a></div>
       <div class="strip ads">${D.deals.map(adCard).join('')}</div>
+      ${build}
       <nav class="cats" id="cats" aria-label="Menu categories">${D.cats.map((c, i) => `<a class="cat${i ? '' : ' on'}" href="#menu/${c.k}" data-cat="${c.k}"><img src="${img(c.img)}" alt="" loading="lazy" fetchpriority="low" decoding="async">${esc(c.n)}</a>`).join('')}</nav>
       ${secs}
       <section class="brand fx" aria-label="More from Sanpeggio’s"><p class="k" style="margin-bottom:10px">Handmade is happiness</p><div class="brand-grid">
@@ -912,6 +941,7 @@
       </form>
       <div class="foot-bar"><button class="btn" type="button" data-act="place">Place order · ${money(t.total)}</button><p style="text-align:center;font: 500 11.5px/1.3 var(--sans);color:var(--mute);margin-top:9px">No account needed · Preview build: no order is sent to the store</p></div></div>`;
     const f = $('#co'); f.addEventListener('input', e => { const fl = e.target.closest('.field'); if (fl) { fl.classList.remove('bad'); const er = $('.err', fl); er && er.remove(); } if (e.target.name === 'exp') { let v = digits(e.target.value).slice(0, 4); if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2); e.target.value = v; } if (e.target.name === 'card') { e.target.value = digits(e.target.value).slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 '); } });
+    setTimeout(() => { if (cur === 'checkout') offerCombo(); }, reduce ? 60 : 520);
   }
   function validate(wallet) {
     const f = $('#co'), v = n => (f.elements[n] ? f.elements[n].value.trim() : ''), bad = [];
@@ -966,7 +996,7 @@
       const o = { id, placed: Date.now(), hold: Date.now() + HOLD, code: S.code, when: S.when, ready, mode: S.mode, store: S.store, addr: S.addr, lines: clone(S.cart), totals: t, name: who.name, phone: who.phone, pay: wallet || (CO.pay === 'store' && S.mode === 'pickup' ? 'Pay at pickup' : 'Card'), skip: 0, scheduled: !!(S.when && S.when > Date.now()) };
       S.orders.unshift(o); S.orders = S.orders.slice(0, 20);
       if (S.profile) { S.profile.points += Math.floor(t.sub - t.disc); if (S.cart.some(l => l.free)) S.profile.points -= R.reward; }
-      S.guest = { name: who.name, phone: who.phone }; S.cart = []; S.code = ''; S.when = null; persist(); ov.remove(); refresh(); go('order/' + id);
+      S.guest = { name: who.name, phone: who.phone }; S.cart = []; upSeen(0); S.code = ''; S.when = null; persist(); ov.remove(); refresh(); go('order/' + id);
     }, wallet ? 1400 : 1000);
   }
 
@@ -1224,6 +1254,13 @@
     code: () => { const v = ($('#code') || {}).value.trim().toUpperCase(); if (!v) { S.code = ''; save(); route(true); return; } if (D.codes[v]) { S.code = v; save(); route(true); toast({ t: `${v} applied`, s: D.codes[v].n }); } else toast({ t: 'That code isn’t valid', s: 'Try BOGOPIZZA, BOGOWINGS or BOGOPASTA.' }); },
     redeem: () => { addLine({ kind: 'simple', id: R.rewardItem, cfg: simpleCfg(ITEM[R.rewardItem]), qty: 1, free: true }); route(true); },
     checkout: () => { if (!S.store) return needStore(() => go('checkout')); go('checkout'); },
+    'up-add': () => {
+      const names = CB ? CB.ids.filter(id => CB.sel.includes(id)).map(id => ITEM[id].n) : [], ids = addCombo(); closeSheet();
+      if (!ids.length) return;
+      if (cur === 'checkout') route(true);
+      toast({ img: ITEM[ids[0]].img, t: `Added: ${ids.length > 1 ? ids.length + ' add-ons' : names[0]}`, s: 'Great combo! The total is updated.' });
+      setTimeout(() => crew('react', pick(['Great combo!', 'Now that’s a combo!', 'Perfect together!']), { ms: 2000 }), 500);
+    },
     'co-pay': el => { CO.pay = el.dataset.p; const f = $('#co'); const keep = f ? { name: f.elements.name.value, phone: f.elements.phone.value } : null; vCheckout(); if (keep) { $('#co').elements.name.value = keep.name; $('#co').elements.phone.value = keep.phone; } },
     wallet: el => review(el.dataset.w),
     place: () => review(null),

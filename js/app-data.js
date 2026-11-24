@@ -36,7 +36,7 @@ window.SP = (() => {
     P('alfredo', 'Spinach & Bacon Alfredo', 'Alfredo sauce, cheese medley, bacon & spinach.', 'alfredo', ['bacon', 'spinach'], { sec: 'Gourmet', sauce: 'Alfredo' }),
     P('pesto', 'Pesto', 'Fresh pesto sauce and sun-dried tomatoes, topped with cheese medley.', 'pesto', ['sun-dried-tomatoes'], { sec: 'Gourmet', sauce: 'Pesto' }),
     // build your own
-    { id: 'byo', cat: 'build', sec: 'Build your own', kind: 'byo', n: 'Build your own', d: 'Your size, your crust, your sauce and up to 18 toppings. Half-and-half welcome.', img: 'cheese', preset: [] },
+    { id: 'byo', cat: 'build', sec: 'Build your own', kind: 'byo', n: 'Build your own', d: 'Your size, your crust, your sauce and up to 18 toppings. Half-and-half welcome.', img: 'byo', preset: [] },
     // wings & sides
     S('wings', 'wings', 'Wings', 'Traditional wings', 'Mild or hot, enough to share. Served with Ranch.', 'wings-mild', [{ k: 'size', n: 'Size', one: true, ch: [{ n: '6 pcs', p: 9.99 }, { n: '12 pcs', p: 19.99 }] }, flavours]),
     S('boneless', 'wings', 'Wings', 'Boneless wings', 'All the flavour, no bones. Served with Ranch.', 'boneless-mild', [{ k: 'size', n: 'Size', one: true, ch: [{ n: '6 pcs', p: 6.99 }, { n: '12 pcs', p: 12.99 }] }, flavours]),
@@ -102,7 +102,7 @@ window.SP = (() => {
   ].map(([id, n, a, c, ph, lat, lon, prep]) => ({ id, n, a, c, ph, lat, lon, prep }));
 
   const cats = [
-    { k: 'pizza', n: 'Pizza', img: 'superduper' }, { k: 'build', n: 'Build your own', img: 'cheese' },
+    { k: 'build', n: 'Build your own', img: 'byo' }, { k: 'pizza', n: 'Pizza', img: 'superduper' },
     { k: 'wings', n: 'Wings & sides', img: 'wings' }, { k: 'pasta', n: 'Pasta & subs', img: 'pasta' }, { k: 'sweets', n: 'Sweets & drinks', img: 'desserts' },
   ];
 
