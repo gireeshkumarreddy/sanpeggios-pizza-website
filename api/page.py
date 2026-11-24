@@ -49,14 +49,20 @@ def shape(r):
 
 
 def content():
-    if _mem['c'] and time.time() - _mem['t'] < 8:
+    if _mem['c'] and time.time() - _mem["t"] < 4:
         return _mem['c']
     ds = os.environ.get('SANITY_DATASET') or 'production'
-    host = 'api' if os.environ.get('CMS_FRESH') else 'apicdn'
-    u = f'https://{PROJECT}.{host}.sanity.io/{API}/data/query/{ds}?perspective=published&query=' + urllib.parse.quote(QUERY)
-    with urllib.request.urlopen(urllib.request.Request(u, headers={'accept': 'application/json'}), timeout=4) as r:
-        _mem.update(c=shape(json.loads(r.read())['result']), t=time.time())
-    return _mem['c']
+    for host in ('api', 'apicdn'):   # the store itself first, so an edit shows quickly; its cached copy if that fails
+        try:
+            u = f'https://{PROJECT}.{host}.sanity.io/{API}/data/query/{ds}?perspective=published&query=' + urllib.parse.quote(QUERY)
+            with urllib.request.urlopen(urllib.request.Request(u, headers={'accept': 'application/json'}), timeout=3) as r:
+                _mem.update(c=shape(json.loads(r.read())['result']), t=time.time())
+            return _mem['c']
+        except Exception as e:
+            err = e
+    if _mem['c']:
+        return _mem['c']
+    raise err
 
 
 def now_central():

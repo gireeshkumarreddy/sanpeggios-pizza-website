@@ -36,9 +36,12 @@ function shape(r) {
   return out;
 }
 
-// fresh = straight from the store (after a save); otherwise Sanity's own fast copy
-async function load({ fresh = false, token = '', wait = 6000 } = {}) {
-  const host = fresh ? 'api' : 'apicdn';
+// always straight from the store, so an edit shows quickly (the network edge keeps the answer for 10 seconds, so this is
+// asked rarely); if that fails, Sanity's own cached copy
+async function load(o = {}) {
+  try { return await ask('api', o); } catch (e) { if (o.fresh) throw e; return ask('apicdn', o); }
+}
+async function ask(host, { token = '', wait = 6000 } = {}) {
   const ac = new AbortController();
   const tm = setTimeout(() => ac.abort(), wait);
   try {
