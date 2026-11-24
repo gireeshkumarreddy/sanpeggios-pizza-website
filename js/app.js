@@ -674,7 +674,8 @@
   const baseAlt = c => `Your pizza: ${c.sauce.toLowerCase()} sauce, ${c.cheese === 'None' ? 'no' : c.cheese.toLowerCase()} cheese`;
   function drawBase(now) {
     const box = $('#bpz .bases'); if (!box) return;
-    const src = baseImg(B.cfg), top = box.lastElementChild; if (top && top.dataset.src === src) return;
+    const src = baseImg(B.cfg), top = box.lastElementChild; if (box.dataset.want === src) return;
+    box.dataset.want = src; if (top && top.dataset.src === src && box.children.length === 1) return;
     const e = new Image(); e.className = 'base'; e.alt = baseAlt(B.cfg); e.dataset.src = src; e.decoding = 'async';
     const put = () => {
       if (!B || baseImg(B.cfg) !== src || !document.contains(box)) return;   // another sauce was picked while this one loaded
