@@ -116,6 +116,8 @@ window.SP = (() => {
     { k: 'extras', n: 'Extras', img: 'dip', d: 'Ranch, Marinara, Alfredo, Greek Vinaigrette or Garlic Butter.' },
     { k: 'beverages', n: 'Beverages', img: 'drinks', d: 'Ice-cold favorites.' },
   ];
+  // the catering menu's three pizza tiers (catering.html has the whole menu); price is per 14” pizza
+  const catering = [{ n: 'For the ‘Fam’', r: '5–10 people', p: '$11.99' }, { n: 'For the Gang', r: '11–20 people', p: '$10.99' }, { n: 'For the Clan', r: '21+ people', p: '$9.99' }];
   // which section an item belongs to
   const mcat = i => i.id === 'byo' ? 'build' : ({ 'Homestyle Pizza': 'homestyle', 'Specialty Pizzas': 'favorites', 'Gourmet Pizzas': 'favorites' })[i.sec] || i.sec.toLowerCase();
 
@@ -151,7 +153,7 @@ window.SP = (() => {
   }
 
   return {
-    items, tops, sizes, house, deals, codes, stores, cats, mcat, byo, crusts, ITEM, DEAL, r2, choiceP, pizzaCfg, simpleCfg, unit,
+    items, tops, sizes, house, deals, codes, stores, cats, mcat, catering, byo, crusts, ITEM, DEAL, r2, choiceP, pizzaCfg, simpleCfg, unit,
     sauces: ['Homemade red', 'Alfredo', 'BBQ', 'Pesto', 'Mild Buffalo', 'Tikka masala'],
     cheeses: ['Regular', 'Light', 'Extra', 'None'],
     addons: ['cheesebread', 'wings', 'two-litre', 'cookie', 'breadsticks', 'greek'],

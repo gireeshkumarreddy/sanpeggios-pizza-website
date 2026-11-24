@@ -304,6 +304,7 @@
     const rail = $('#rail'); if (!rail) return;
     rail.innerHTML = `<p class="k">Menu</p>${D.cats.map(c => `<a class="cat" href="#menu/${c.k}" data-cat="${c.k}"><img src="${img(c.img)}" alt="" loading="lazy" fetchpriority="low" decoding="async">${c.n}</a>`).join('')}
       <a class="cat" href="#deals"><img src="${img('pepperoni')}" alt="" loading="lazy" fetchpriority="low" decoding="async">Deals</a>
+      <a class="cat" href="catering.html" data-ct><img src="assets/img/app/spread-s.webp" alt="" loading="lazy" fetchpriority="low" decoding="async">Catering</a>
       <div class="rail-foot"><a href="catering.html">Catering</a> · <a href="gift-cards.html">Gift cards</a> · <a href="locations.html">Locations</a><br><a href="our-story.html">Our story</a> · <a href="franchise.html">Franchise</a> · <a href="join-team.html">Careers</a> · <a href="contact-us.html">Contact</a></div>`;
   }
   function renderPane() {
@@ -339,7 +340,7 @@
   let sheetDone = null, lastFocus = null, histOn = false, skipPop = false;
   addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (histOn) { histOn = false; closeSheet('pop'); } });
   function openSheet(html, o = {}) {
-    lastFocus = document.activeElement; hideToast(); sheet.className = 'sheet' + (o.full ? ' full' : '') + (o.cls ? ' ' + o.cls : '');
+    lastFocus = document.activeElement; hideToast(); hideNote(); sheet.className = 'sheet' + (o.full ? ' full' : '') + (o.cls ? ' ' + o.cls : '');
     if (o.full && !histOn) { try { history.pushState({ sheet: 1 }, ''); histOn = true; } catch (e) { /* the sheet works without it */ } }
     sheet.innerHTML = `<div class="grab" aria-hidden="true"></div>${html}`;
     sheet.setAttribute('aria-label', o.label || 'Details');
@@ -620,8 +621,13 @@
   // now and then, a current offer greets you when the app opens (at most once a day, never over checkout or a deep link)
   function maybePromo() {
     const force = /[?&]promo/.test(location.search);
-    if (!force && (cur !== 'menu' || /[?&]nointro/.test(location.search))) return;
+    if (!force && !/[?&]catering/.test(location.search) && (cur !== 'menu' || /[?&]nointro/.test(location.search))) return;
     const w = wall(Date.now()), day = `${w.y}-${w.mo}-${w.d}`;
+    const ctForce = /[?&]catering/.test(location.search);
+    if (ctForce || (!force && mem('sp:cater-day') !== day && !liveOrders().length)) {
+      if (!sheet.hidden || $('#intro')) { setTimeout(maybePromo, 1500); return; }
+      const im = new Image(); im.src = SPREAD; const open = () => { if (!sheet.hidden || (cur !== 'menu' && !ctForce)) return; mem('sp:cater-day', day); openCater(); }; im.decode().then(open, open); return;
+    }
     let last = '', n = 0; try { last = localStorage.getItem('sp:promo-day') || ''; n = +localStorage.getItem('sp:promo-n') || 0; } catch (e) { /* */ }
     if (!force && last === day) return;
     if (!sheet.hidden || $('#intro')) { setTimeout(maybePromo, 1500); return; }
@@ -630,6 +636,42 @@
     try { localStorage.setItem('sp:promo-day', day); localStorage.setItem('sp:promo-n', n + 1); } catch (e) { /* */ }
     openDeal(d.id, null, true); sheet.classList.add('promo');
   }
+
+  // ------------------------------------------------------------------ catering: the card, the pop-up, the notification and the dot on More
+  const SPREAD = 'assets/img/app/spread.webp';
+  const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* private window */ } return null; };
+  const today = () => { const w = wall(Date.now()); return `${w.y}-${w.mo}-${w.d}`; };
+  const ctTiers = () => `<ul class="ct-t">${D.catering.map(t => `<li><b>${t.n}</b><small>${t.r}</small><strong>${t.p}</strong></li>`).join('')}</ul>`;
+  const ctPic = lazy => `<span class="ct-pic"><img src="${SPREAD}" alt="" width="1100" height="683"${lazy ? ' loading="lazy" fetchpriority="low"' : ''} decoding="async"></span>`;
+  const ctCard = lazy => `<div class="ctw"><a class="ctc" href="catering.html" data-ct aria-label="Catering: feed 5 to 50 and more. See the catering menu">${ctPic(lazy)}<span class="ctc-b"><span class="k">Birthdays, game days, office lunches</span><h2 class="disp">Catering</h2><span class="ctc-s">Feed 5 to 50+. 14” pizzas, wings by the 50, pans of pasta and salad.</span>${ctTiers()}<span class="ctc-n">Per 14” pizza. 24-hour notice preferred.</span><span class="btn">See the catering menu</span></span></a></div>`;
+  function openCater() {
+    openSheet(`${head('Catering', 'Party coming up?')}<div class="sh-body">${ctPic()}<p class="it-d">Feed 5 to 50+. 14” pizzas, wings by the 50, pans of pasta and salad, subs and desserts.</p>${ctTiers()}<p class="ctc-n">Per 14” pizza. 24-hour notice preferred, pick up only.</p></div>
+      <div class="sh-foot"><button class="btn line" type="button" data-act="close">Not now</button><a class="btn" href="catering.html#cmenu" data-ct>See the menu</a></div>`, { label: 'Catering', cls: 'promo cater' });
+  }
+  // the notification: once a day, after half a minute on the menu or as soon as the bag is party size; never over a sheet, a toast or checkout
+  let noteT, noteSeen, noteN = 0, noteEl = null;
+  const partySize = () => S.cart.reduce((n, l) => n + (ITEM[l.id] && (ITEM[l.id].kind === 'pizza' || ITEM[l.id].kind === 'byo') ? l.qty : 0), 0) >= 4;
+  function hideNote() { clearTimeout(noteT); clearTimeout(noteSeen); if (noteEl) { const e = noteEl; noteEl = null; e.classList.remove('on'); setTimeout(() => e.remove(), 450); } }
+  function showNote() {
+    hideNote(); noteSeen = setTimeout(() => mem('sp:cater-note', today()), 3000);   // read, not just glimpsed behind a dish that opened
+    const e = noteEl = document.createElement('aside'); e.className = 'cnote'; e.setAttribute('role', 'status'); e.setAttribute('aria-label', 'Catering');
+    e.innerHTML = `<img src="assets/img/app/spread-s.webp" alt="" width="62" height="41"><span class="grow"><small>Catering</small><b>${partySize() ? 'Feeding a crowd?' : 'Party coming up?'}</b><span>14” pizzas from $9.99, wings by the 50.</span></span><a href="catering.html#cmenu" data-ct>See menu</a><button type="button" aria-label="Close">${ic('x')}</button>`;
+    document.body.append(e); e.querySelector('button').addEventListener('click', () => { mem('sp:cater-note', today()); hideNote(); });
+    const arm = () => { clearTimeout(noteT); noteT = setTimeout(hideNote, 12000); };
+    e.addEventListener('pointerenter', () => clearTimeout(noteT)); e.addEventListener('pointerleave', arm); e.addEventListener('focusin', () => clearTimeout(noteT)); e.addEventListener('focusout', arm);
+    requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add('on'))); arm();
+  }
+  const noteOff = /[?&]nointro/.test(location.search) && !/[?&]note/.test(location.search);
+  if (!noteOff) setInterval(() => {
+    if (noteEl || document.hidden || !['menu', 'deals', 'bag'].includes(cur) || !sheet.hidden || $('#intro') || toastEl.classList.contains('on') || mem('sp:cater-note') === today() || liveOrders().length) return;
+    if (++noteN >= 30 || (noteN > 2 && partySize())) showNote();
+  }, 1000);
+  // the dot on More: there until catering has been seen that day
+  function renderDot() {
+    const on = mem('sp:cater-dot') !== today();
+    $$('.nav-dot').forEach(d => { d.hidden = !on; const a = d.parentElement; if (on) a.setAttribute('aria-label', 'More, 1 notification: catering'); else a.removeAttribute('aria-label'); });
+  }
+  document.addEventListener('click', e => { if (e.target.closest('[data-ct]')) { mem('sp:cater-dot', today()); mem('sp:cater-note', today()); mem('sp:cater-day', today()); renderDot(); hideNote(); } });
 
   // ------------------------------------------------------------------ builder
   const STEPS = ['Size', 'Crust', 'Sauce', 'Cheese', 'Toppings'];
@@ -778,6 +820,7 @@
     const prev = cur; cur = R_[name] ? name : 'menu';
     document.body.dataset.view = cur;
     if (!sheet.hidden) closeSheet('nav');
+    if (!['menu', 'deals', 'bag'].includes(cur)) hideNote();
     crew('hush');
     if (Date.now() - toastAt > 900) hideToast();
     const y = scrollY;
@@ -841,8 +884,7 @@
       ${build}
       <nav class="cats" id="cats" aria-label="Menu categories">${D.cats.map((c, i) => `<a class="cat${i ? '' : ' on'}" href="#menu/${c.k}" data-cat="${c.k}"><img src="${img(c.img)}" alt="" loading="lazy" fetchpriority="low" decoding="async">${esc(c.n)}</a>`).join('')}</nav>
       ${secs}
-      <section class="brand fx" aria-label="More from Sanpeggio’s"><p class="k" style="margin-bottom:10px">Handmade is happiness</p><div class="brand-grid">
-        <a class="bcard c1" href="catering.html"><img src="${img('wings')}" alt="" loading="lazy" fetchpriority="low" decoding="async"><b>Catering</b><small>Feed 5 to 50+</small></a>
+      <section class="brand fx" aria-label="More from Sanpeggio’s"><p class="k" style="margin-bottom:10px">Handmade is happiness</p>${ctCard(true)}<div class="brand-grid">
         <a class="bcard c2" href="our-story.html"><img src="${img('superduper')}" alt="" loading="lazy" fetchpriority="low" decoding="async"><b>Our story</b><small>Since 2000, in Chelsea</small></a>
         <a class="bcard c3" href="inside.html"><img src="${img('pepperoni')}" alt="" loading="lazy" fetchpriority="low" decoding="async"><b>Inside the kitchen</b><small>How every pie is made</small></a>
         <a class="bcard c4" href="franchise.html"><img src="${img('cheese')}" alt="" loading="lazy" fetchpriority="low" decoding="async"><b>Franchise</b><small>Open a Sanpeggio’s</small></a></div></section>
@@ -1145,9 +1187,10 @@
     fillBars();
   }
   function vMore() {
+    mem('sp:cater-dot', today()); renderDot();
     const L = (h, i, t, ext) => `<a href="${h}">${ic(i)}<span class="grow">${t}</span>${ic('right', 'go')}</a>`;
     view.innerHTML = `<div class="vw"><div class="page-h"><h1 class="disp">More</h1></div>
-      <div class="mgrid"><a class="bcard c1" href="catering.html"><img src="${img('wings')}" alt=""><b>Catering</b><small>Feed 5 to 50+</small></a><button class="bcard c3 rw" type="button" data-act="account" style="text-align:left"><img src="assets/img/app/rewards.webp" alt="" width="720" height="496"><b>Rewards</b><small>${S.profile ? S.profile.points + ' points' : 'A point for every dollar'}</small></button></div>
+      <div class="pad">${ctCard()}</div><div class="mgrid one"><button class="bcard c3 rw" type="button" data-act="account" style="text-align:left"><img src="assets/img/app/rewards-wide.webp" alt="" width="1200" height="516"><b>Rewards</b><small>${S.profile ? S.profile.points + ' points' : 'A point for every dollar'}</small></button></div>
       <div class="card mlist">${L('gift-cards.html', 'gift', 'Gift cards')}${L('locations.html', 'pin', 'Locations & hours')}${L('our-story.html', 'book', 'Our story')}${L('inside.html', 'film', 'Inside the kitchen')}${L('menu.html', 'slice', 'The full menu, story style')}${L('offers.html', 'spin', 'Spin for a deal')}${L('franchise.html', 'flag', 'Own a franchise')}${L('join-team.html', 'brief', 'Join our team')}${L('contact-us.html', 'chat', 'Contact us')}</div>
       <div class="card mlist">${S.profile ? `<button type="button" data-act="signout">${ic('user')}<span class="grow">Signed in as ${esc(S.profile.name)} · sign out</span></button>` : `<button type="button" data-act="account">${ic('user')}<span class="grow">Sign in or join (optional)</span>${ic('right', 'go')}</button>`}<button type="button" data-act="reset">${ic('spin')}<span class="grow">Start over (clears this browser’s preview data)</span></button></div>
       <p class="lede" style="text-align:center;margin-top:16px">Seven Birmingham-area kitchens · Handmade is happiness<br>Preview build for review: no orders are sent and no cards are charged.</p></div>`;
@@ -1382,7 +1425,7 @@
   renderRail();
   addEventListener('resize', (() => { let w = isWide(); return () => { if (isWide() !== w) { w = isWide(); refresh(); } else opPill(); }; })());
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { [$('#op-a'), $('#op-b')].forEach(e => { e.__fit = ''; }); opPill(); });
-  refresh(); route(); runIntro(); setTimeout(maybePromo, 4200);
+  renderDot(); refresh(); route(); runIntro(); setTimeout(maybePromo, 4200);
   // if the phone already allows location, quietly suggest the nearest store on the first screen
   if (!S.store && navigator.permissions && navigator.geolocation) navigator.permissions.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted') locate(); }).catch(() => {});
   window.__app = { get state() { return S; }, totals, unit, go, route, ready: true };

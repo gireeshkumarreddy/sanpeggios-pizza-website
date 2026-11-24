@@ -28,12 +28,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/img/app/hero.webp" media="(max-width: 1023px)" fetchpriority="high">
-<link rel="stylesheet" href="css/app.css?v=39">
-<link rel="stylesheet" href="css/crew.css?v=39">
+<link rel="stylesheet" href="css/app.css?v=40">
+<link rel="stylesheet" href="css/crew.css?v=40">
 <script>try { var s = JSON.parse(localStorage.getItem('sp-app') || '{}'); if (s.store) document.documentElement.classList.add('has-store'); } catch (e) {}
 // the logo animation plays once per visit on the home screen; deep links, repeat views and reduced motion go straight to ordering
 try { var q = location.search, h = location.hash, intro = /[?&]intro/.test(q) || (!/nointro/.test(q) && !matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('sp:app-intro') && (!h || h === '#' || h === '#menu') && !/[?&]store=/.test(q));
-  if (!intro) document.documentElement.classList.add('no-intro'); else ['js/film.js?v=39', 'assets/sprites/sprites.json'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.href = u; l.as = /json$/.test(u) ? 'fetch' : 'script'; if (/json$/.test(u)) l.crossOrigin = 'anonymous'; document.head.appendChild(l); });
+  if (!intro) document.documentElement.classList.add('no-intro'); else ['js/film.js?v=40', 'assets/sprites/sprites.json'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.href = u; l.as = /json$/.test(u) ? 'fetch' : 'script'; if (/json$/.test(u)) l.crossOrigin = 'anonymous'; document.head.appendChild(l); });
 } catch (e) { document.documentElement.classList.add('no-intro'); }</script>
 </head>
 <body class="app">
@@ -43,7 +43,7 @@ try { var q = location.search, h = location.hash, intro = /[?&]intro/.test(q) ||
 <header class="ah" id="ah">
   <a class="ah-logo" href="#menu" aria-label="Sanpeggio’s Pizza, menu"><img src="assets/img/app/logo.webp" alt="Sanpeggio’s Pizza" width="181" height="150"></a>
   <button class="op" id="op" type="button" data-act="store" aria-label="Change pickup or delivery, store and time"><span class="op-ic" id="op-ic"><svg class="i"><use href="#i-box"/></svg></span><span class="op-tx"><b id="op-a">Choose pickup or delivery</b><span id="op-b">7 kitchens around Birmingham</span></span><svg class="i op-dn"><use href="#i-down"/></svg></button>
-  <nav class="ah-nav" aria-label="Main"><a href="#menu" data-nav="menu">Menu</a><a href="#deals" data-nav="deals">Deals</a><a href="#orders" data-nav="orders">Orders</a><a href="#more" data-nav="more">More</a></nav>
+  <nav class="ah-nav" aria-label="Main"><a href="#menu" data-nav="menu">Menu</a><a href="#deals" data-nav="deals">Deals</a><a href="#orders" data-nav="orders">Orders</a><a href="#more" data-nav="more">More<em class="nav-dot" hidden>1</em></a></nav>
   <button class="hbtn" type="button" data-act="search" aria-label="Search the menu"><svg class="i"><use href="#i-search"/></svg></button>
   <button class="ah-acct" id="ah-acct" type="button" data-act="account"><svg class="i"><use href="#i-user"/></svg><span>Sign in</span></button>
   <button class="ah-bag" id="ah-bag" type="button" data-act="go" data-to="bag" aria-label="Bag"><svg class="i"><use href="#i-bag"/></svg><span class="bag-t">Bag</span><em class="bag-n" hidden>0</em></button>
@@ -76,7 +76,7 @@ try { var q = location.search, h = location.hash, intro = /[?&]intro/.test(q) ||
   <a href="#deals" data-nav="deals"><svg class="i"><use href="#i-tag"/></svg>Deals</a>
   <a href="#bag" data-nav="bag" class="tab-bag" id="tab-bag" aria-label="Bag"><svg class="i"><use href="#i-bag"/></svg><span class="bag-t">Bag</span><em class="bag-n" hidden>0</em></a>
   <a href="#orders" data-nav="orders"><svg class="i"><use href="#i-rcpt"/></svg>Orders</a>
-  <a href="#more" data-nav="more"><svg class="i"><use href="#i-more"/></svg>More</a>
+  <a href="#more" data-nav="more"><svg class="i"><use href="#i-more"/></svg>More<em class="nav-dot" hidden>1</em></a>
 </nav>
 
 <div class="scrim" id="scrim" hidden data-act="close"></div>
@@ -123,8 +123,8 @@ try { var q = location.search, h = location.hash, intro = /[?&]intro/.test(q) ||
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
 </svg>
 
-<script src="js/app-data.js?v=39" defer></script>
-<script src="js/app.js?v=39" defer></script>
-<script src="js/crew.js?v=39" defer></script>
+<script src="js/app-data.js?v=40" defer></script>
+<script src="js/app.js?v=40" defer></script>
+<script src="js/crew.js?v=40" defer></script>
 </body>
 </html>
