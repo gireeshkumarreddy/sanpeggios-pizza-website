@@ -142,6 +142,7 @@ html.has-store .hero { display: none; }
 .usual .u1 { position: absolute; right: -54px; top: 10px; width: 196px; filter: drop-shadow(0 14px 14px rgba(0, 0, 0, .35)); animation: spinIn 1s var(--ease) both; }
 .usual .u2 { position: absolute; right: 54px; top: 104px; width: 100px; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .35)); }
 .usual .btn { width: auto; height: 46px; margin-top: 14px; display: inline-flex; }
+@media (max-width: 379px) { .usual .u1 { width: 150px; right: -44px; } .usual .u2 { width: 74px; right: 36px; top: 96px; } .usual h2 { max-width: 62%; } .usual p { max-width: 54%; } }
 @keyframes spinIn { from { transform: rotate(-90deg) scale(.85); opacity: .01; } }
 .favs { display: flex; gap: 10px; overflow-x: auto; padding: 4px var(--gut) 8px; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .favs::-webkit-scrollbar, .strip::-webkit-scrollbar, .cats::-webkit-scrollbar, .addons::-webkit-scrollbar { display: none; }
@@ -383,6 +384,13 @@ button.addon:active { transform: scale(.97); }
 .ocard img { width: 60px; height: 60px; object-fit: contain; }
 .ocard b { display: block; font: 700 14.5px/1.2 var(--sans); }
 .ocard small { display: block; font: 500 12px/1.35 var(--sans); color: var(--mute); }
+/* past orders: the name gets the width; Status and Reorder move under it when the card is narrow */
+.ocard.past { flex-wrap: wrap; }
+.ocard.past > img { flex: none; }
+.ocard.past > .grow { flex: 1000 1 170px; min-width: 0; }
+.ocard.past small { margin-top: 3px; }
+.oacts { flex: 1 0 auto; display: flex; gap: 8px; }
+.oacts .chip { flex: 1; justify-content: center; height: 44px; }
 .live { display: inline-flex; align-items: center; gap: 6px; font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--red); }
 .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse 1.4s infinite; }
 
