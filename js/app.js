@@ -127,12 +127,13 @@
   const pairsOf = id => { const P = D.pairs, it = ITEM[id]; if (P[id]) return P[id]; if (!it) return P._deal; if (it.cat === 'pizza' || it.cat === 'build') return P._pizza; return P['_' + ({ Pastas: 'pasta', Calzones: 'calzone', Subs: 'sub', Desserts: 'dessert', Drinks: 'drink' })[it.sec]] || P._pizza; };
   const combosFor = (ids, n = 3) => { const out = []; for (const id of ids) for (const a of pairsOf(id)) if (ITEM[a] && !out.includes(a) && !ids.includes(a) && !S.cart.some(l => l.id === a)) out.push(a); return out.slice(0, n); };
   const sideName = id => D.side[id] || ITEM[id].n.toLowerCase();
+  const sideShort = id => sideName(id).replace(/^(a|an|the) /, '').replace(/^./, c => c.toUpperCase());
   const sideLine = id => ({ kind: 'simple', id, cfg: simpleCfg(ITEM[id]), qty: 1 });
   const sidePrice = id => unit(sideLine(id));
   const comboSum = () => CB ? CB.sel.reduce((a, id) => a + sidePrice(id), 0) : 0;
   function comboRow() {
     if (!CB || !CB.ids.length) return '';
-    return `<div class="grp combo"><p class="k">Make it a combo <em>optional</em></p><div class="addons cmb" role="group" aria-label="Add-ons that go with it">${CB.ids.map(id => { const it = ITEM[id], on = CB.sel.includes(id); return `<button type="button" class="addon${on ? ' on' : ''}" data-act="combo" data-id="${id}" aria-pressed="${on}"><img src="${img(it.img)}" alt="" loading="lazy" decoding="async"><b>${esc(it.n)}</b><small>+${money(sidePrice(id))}</small><span class="plus${on ? ' done' : ''}">${ic(on ? 'check' : 'plus')}</span></button>`; }).join('')}</div></div>`;
+    return `<div class="grp combo"><p class="k">Make it a combo <em>optional</em></p><div class="addons cmb" role="group" aria-label="Add-ons that go with it">${CB.ids.map(id => { const it = ITEM[id], on = CB.sel.includes(id); return `<button type="button" class="addon${on ? ' on' : ''}" data-act="combo" data-id="${id}" aria-pressed="${on}" aria-label="${esc(it.n)}, ${money(sidePrice(id))}"><img src="${img(it.img)}" alt="" decoding="async"><span class="tx"><b>${esc(sideShort(id))}</b><small>+${money(sidePrice(id))}</small></span><span class="plus${on ? ' done' : ''}">${ic(on ? 'check' : 'plus')}</span></button>`; }).join('')}</div></div>`;
   }
   // tick or untick an add-on in the open sheet; the price on the Add button follows
   function toggleCombo(id, on) {
@@ -221,7 +222,8 @@
   // the longest wording that fits the header at this width
   function fit(el, texts) {
     const key = el.clientWidth + '|' + texts.join('|'); if (el.__fit === key) return el.textContent;
-    for (const t of texts) { el.textContent = t; if (el.scrollWidth <= el.clientWidth + .5 || !el.clientWidth) break; }
+    const rg = document.createRange();
+    for (const t of texts) { el.textContent = t; rg.selectNodeContents(el); if (!el.clientWidth || rg.getBoundingClientRect().width <= el.getBoundingClientRect().width + .1) break; }
     el.__fit = key; return el.textContent;
   }
   function opPill() {
@@ -312,7 +314,7 @@
   // ------------------------------------------------------------------ sheet
   let sheetDone = null, lastFocus = null;
   function openSheet(html, o = {}) {
-    lastFocus = document.activeElement; hideToast(); sheet.className = 'sheet';
+    lastFocus = document.activeElement; hideToast(); sheet.className = 'sheet' + (o.full ? ' full' : '');
     sheet.innerHTML = `<div class="grab" aria-hidden="true"></div>${html}`;
     sheet.setAttribute('aria-label', o.label || 'Details');
     sheet.hidden = false; scrim.hidden = false; sheetDone = o.onClose || null;
@@ -465,7 +467,7 @@
     if (it.id === 'byo') return openBuilder({ id, cfg: l && l.cfg, editUid, qty: l && l.qty });
     if (it.kind === 'simple') return openSimple(it, l);
     IS = { it, cfg: l ? clone(l.cfg) : pizzaCfg(it), qty: l ? l.qty : 1, editUid: l ? l.uid : null };
-    openSheet(`${head(esc(it.n), it.kind === 'pizza' ? it.sec + ' pizza' : 'Classic')}<div class="sh-body" id="is"></div><div class="sh-foot" id="is-foot"></div>`, { label: it.n, onClose: () => { IS = null; CB = null; } });
+    openSheet(`${head(esc(it.n), it.kind === 'pizza' ? it.sec + ' pizza' : 'Classic')}<div class="sh-pic" id="is-pic"></div><div class="sh-body" id="is"></div><div class="sh-dock" id="cb-row">${comboRow()}</div><div class="sh-foot" id="is-foot"></div>`, { full: true, label: it.n, onClose: () => { IS = null; CB = null; } });
     renderItem(true);
   }
   function renderItem(first) {
@@ -473,21 +475,19 @@
     const sz = cfg.size, l = { kind: it.kind, id: it.id, cfg };
     const tops = Object.keys(cfg.tops);
     const rings = [3, 2, 1, 0].map(i => `<button type="button" class="rg${i === sz ? ' on' : i < sz ? ' in' : ''}" style="width:${RING[i] * 100}%;height:${RING[i] * 100}%" data-act="is-size" data-i="${i}" aria-label="${sizeLabel(i)}"><span>${D.sizes[i].in}${i === sz ? ' ' + D.sizes[i].n.toUpperCase() : ''}</span></button>`).join('');
-    const pz = $('.rings img', box);
+    const pic = $('#is-pic'), pz = $('.rings img', pic);
     if (first || !pz) {
-      box.innerHTML = `<div class="rings">${rings}<img src="${imgL(it.img)}" alt="${esc(it.n)}" style="width:${RING[sz] * 92}%;height:${RING[sz] * 92}%"><button class="zoom-btn" type="button" data-act="zoom" data-k="${it.img}" data-n="${esc(it.n)}">${ic('search')}Zoom</button></div>
-        <div class="it-name"><p class="it-d" style="margin:0;flex:1">${esc(it.d)}</p></div>
-        <div class="grp"><p class="k">Size</p><div class="chips" role="radiogroup" aria-label="Size" id="is-sizes"></div></div>
-        <div class="grp"><p class="k">Crust</p><div class="chips" role="radiogroup" aria-label="Crust" id="is-crust"></div></div>
-        <button class="tops-row" type="button" data-act="is-edit"><span class="stack-imgs">${tops.slice(0, 4).map(k => `<img src="${topImg(k)}" alt="">`).join('') || `<img src="${topImg('pepperoni')}" alt="">`}</span><span class="grow"><b style="font: 700 14px/1.15 var(--sans);display:block">${tops.length ? `${tops.length} topping${tops.length > 1 ? 's' : ''} on it` : 'Cheese pizza'}</b><small style="display:block;font: 500 12px/1.3 var(--sans);color:var(--mute)">Remove, add or go half-and-half</small></span><span class="link">Edit</span></button>
-        <p class="it-d" id="is-desc"></p><div id="cb-row">${comboRow()}</div>`;
+      pic.innerHTML = `<div class="rings" style="--rk:${Math.max(RING[sz], .63)}">${rings}<img src="${imgL(it.img)}" alt="${esc(it.n)}" style="width:${RING[sz] * 92}%;height:${RING[sz] * 92}%"></div><button class="zoom-btn" type="button" data-act="zoom" data-k="${it.img}" data-n="${esc(it.n)}">${ic('search')}Zoom</button>`;
+      box.innerHTML = `<p class="it-d">${esc(it.d)}</p>
+        <div class="grp"><p class="k">Size</p><div class="picks four" role="radiogroup" aria-label="Size" id="is-sizes"></div></div>
+        <div class="grp"><p class="k">Crust</p><div class="picks three" role="radiogroup" aria-label="Crust" id="is-crust"></div></div>
+        <button class="tops-row" type="button" data-act="is-edit"><span class="stack-imgs">${tops.slice(0, 4).map(k => `<img src="${topImg(k)}" alt="">`).join('') || `<img src="${topImg('pepperoni')}" alt="">`}</span><span class="grow"><b style="font: 700 14px/1.15 var(--sans);display:block">${tops.length ? `${tops.length} topping${tops.length > 1 ? 's' : ''} on it` : 'Cheese pizza'}</b><small style="display:block;font: 500 12px/1.3 var(--sans);color:var(--mute)">Remove, add or go half-and-half</small></span><span class="link">Edit</span></button>`;
     } else {
-      $$('.rg', box).forEach(r => r.remove()); $('.rings', box).insertAdjacentHTML('afterbegin', rings);
+      $$('.rg', pic).forEach(r => r.remove()); $('.rings', pic).insertAdjacentHTML('afterbegin', rings); $('.rings', pic).style.setProperty('--rk', Math.max(RING[sz], .63));
       pz.style.width = pz.style.height = RING[sz] * 92 + '%'; pz.style.rotate = (sz * 40) + 'deg';
     }
-    $('#is-sizes').innerHTML = D.sizes.map((s, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === sz}" data-act="is-size" data-i="${i}">${s.in} ${s.n}<small>${money(unit({ ...l, cfg: { ...cfg, size: i, crust: 'ny' } }))}</small></button>`).join('');
-    $('#is-crust').innerHTML = D.crusts.map(c => { const okc = !c.only || c.only.includes(sz); return `<button type="button" class="chip" role="radio" aria-checked="${cfg.crust === c.k}" data-act="is-crust" data-k="${c.k}" ${okc ? '' : 'disabled'}>${c.n}${c.add ? `<small>+${money(c.add)}${c.note ? ' · ' + c.note : ''}</small>` : ''}</button>`; }).join('');
-    const d = lineDesc(l); $('#is-desc').textContent = d;
+    $('#is-sizes').innerHTML = D.sizes.map((s, i) => `<button type="button" class="pk" role="radio" aria-checked="${i === sz}" data-act="is-size" data-i="${i}"><b>${s.in}</b><span>${s.n}</span><small>${money(unit({ ...l, cfg: { ...cfg, size: i, crust: 'ny' } }))}</small></button>`).join('');
+    $('#is-crust').innerHTML = D.crusts.map(c => { const okc = !c.only || c.only.includes(sz); return `<button type="button" class="pk" role="radio" aria-checked="${cfg.crust === c.k}" data-act="is-crust" data-k="${c.k}" ${okc ? '' : 'disabled'}><span>${c.n}</span><small>${!okc ? c.note.split(',')[0] + ' only' : c.add ? '+' + money(c.add) : 'Included'}</small></button>`; }).join('');
     $('#is-foot').innerHTML = `<div class="qty"><button type="button" data-act="is-qty" data-d="-1" aria-label="One less">${ic('minus')}</button><b>${IS.qty}</b><button type="button" data-act="is-qty" data-d="1" aria-label="One more">${ic('plus')}</button></div><button class="btn" type="button" data-act="is-add">${IS.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * IS.qty + comboSum())}</button>`;
   }
   function itemCommit() {
@@ -503,7 +503,7 @@
   let SI = null;
   function openSimple(it, l) {
     SI = { it, cfg: l ? clone(l.cfg) : simpleCfg(it), qty: l ? l.qty : 1, editUid: l ? l.uid : null };
-    openSheet(`${head(esc(it.n), it.sec)}<div class="sh-body" id="si"></div><div class="sh-foot" id="si-foot"></div>`, { label: it.n, onClose: () => { SI = null; CB = null; } });
+    openSheet(`${head(esc(it.n), it.sec)}<div class="sh-pic" id="si-pic"></div><div class="sh-body" id="si"></div><div class="sh-dock" id="cb-row">${comboRow()}</div><div class="sh-foot" id="si-foot"></div>`, { full: true, label: it.n, onClose: () => { SI = null; CB = null; } });
     renderSimple();
     // every flavour's photo, fetched quietly once the sheet is up, so switching flavour is instant
     const fl = D.flavImg && D.flavImg[it.id]; if (fl) setTimeout(() => Object.values(fl).forEach(k => { const im = new Image(); im.src = imgL(k); }), 400);
@@ -512,16 +512,16 @@
     const { it, cfg } = SI, si = cfg.sel.size || 0, box = $('#si'); if (!box) return;
     const pic = flavKey(it.id, cfg) || it.img, want = imgL(pic);
     // a new flavour: keep the photo on screen until the new one has loaded, then swap (never an empty plate)
-    const prev = $('.it-ph img', box), was = prev && prev.complete && prev.naturalWidth ? prev.getAttribute('src') : null, swap = was && was !== want;
-    box.innerHTML = `<div class="it-ph">${it.img ? `<img src="${swap ? was : want}" alt="${esc(it.n)}"><button class="zoom-btn" type="button" data-act="zoom" data-k="${pic}" data-n="${esc(it.n)}">${ic('search')}Zoom</button>` : `<span class="mark" aria-hidden="true">${it.mark}</span>`}</div>
-      <p class="it-d">${esc(it.d)}</p>
+    const picEl = $('#si-pic'), prev = $('.it-ph img', picEl), was = prev && prev.complete && prev.naturalWidth ? prev.getAttribute('src') : null, swap = was && was !== want;
+    if (!prev || swap) picEl.innerHTML = `<div class="it-ph">${it.img ? `<img src="${swap ? was : want}" alt="${esc(it.n)}">` : `<span class="mark" aria-hidden="true">${it.mark}</span>`}</div>${it.img ? `<button class="zoom-btn" type="button" data-act="zoom" data-k="${pic}" data-n="${esc(it.n)}">${ic('search')}Zoom</button>` : ''}`;
+    box.innerHTML = `<p class="it-d">${esc(it.d)}</p>
       ${it.groups.map(g => {
         if (g.one && g.ch.length < 2 && !g.ch[0].p) return '';
         if (g.one && g.ch.length < 2) return '';
         if (g.one) return `<div class="grp"><p class="k">${esc(g.n)}</p><div class="chips" role="radiogroup" aria-label="${esc(g.n)}">${g.ch.map((c, i) => `<button type="button" class="chip" role="radio" aria-checked="${(cfg.sel[g.k] || 0) === i}" data-act="si-one" data-g="${g.k}" data-i="${i}">${esc(c.n)}${c.p ? `<small>${money(choiceP(c, si))}</small>` : ''}</button>`).join('')}</div></div>`;
         return `<div class="grp"><p class="k">${esc(g.n)} <em>optional</em></p>${g.ch.map((c, i) => `<button type="button" class="opt" role="checkbox" aria-checked="${(cfg.sel[g.k] || []).includes(i)}" data-act="si-multi" data-g="${g.k}" data-i="${i}"><span class="box">${ic('check')}</span>${esc(c.n)}<em>+${money(choiceP(c, si))}</em></button>`).join('')}</div>`;
-      }).join('')}<div id="cb-row">${comboRow()}</div>`;
-    if (swap) { const im = new Image(); im.onload = () => { const el = $('.it-ph img', box); if (el && SI && SI.it === it && (flavKey(it.id, SI.cfg) || it.img) === pic) el.src = want; }; im.src = want; }
+      }).join('')}`;
+    if (swap) { const im = new Image(); im.onload = () => { const el = $('.it-ph img', picEl); if (el && SI && SI.it === it && (flavKey(it.id, SI.cfg) || it.img) === pic) el.src = want; }; im.src = want; }
     const l = { kind: 'simple', id: it.id, cfg };
     $('#si-foot').innerHTML = `<div class="qty"><button type="button" data-act="si-qty" data-d="-1" aria-label="One less">${ic('minus')}</button><b>${SI.qty}</b><button type="button" data-act="si-qty" data-d="1" aria-label="One more">${ic('plus')}</button></div><button class="btn" type="button" data-act="si-add">${SI.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * SI.qty + comboSum())}</button>`;
   }
@@ -554,11 +554,11 @@
     const foot = d.dine ? `<a class="btn line" href="locations.html">Find a store</a><button class="btn" type="button" data-act="close">Got it</button>`
       : d.code ? `${promo ? '<button class="btn line" type="button" data-act="close">Not now</button>' : ''}<button class="btn" type="button" data-act="deal-add">Use code ${esc(d.code)}</button>`
       : `${promo ? '<button class="btn line" type="button" data-act="close">Not now</button>' : ''}<button class="btn" type="button" data-act="deal-add" id="ds-add">${editUid ? 'Update deal' : 'Add deal'} · ${money(d.price)}</button>`;
-    openSheet(`${head(esc(d.title), promo ? 'Today’s offer' : d.dine ? 'Dine-in offer' : d.code ? 'Online offer · code ' + d.code : 'Online deal · ' + money(d.price) + (d.was ? ' (was ' + money(d.was) + ')' : ''))}<div class="sh-body"><img class="ad-big" src="${adSrc(d, true)}" alt="${esc(d.title)}. ${esc(d.line)}"><p class="it-d">${esc(d.line)}</p>
-      ${d.parts && !promo ? d.parts.map(field).join('') : ''}<div id="cb-row">${comboRow()}</div>
+    openSheet(`${head(esc(d.title), promo ? 'Today’s offer' : d.dine ? 'Dine-in offer' : d.code ? 'Online offer · code ' + d.code : 'Online deal · ' + money(d.price) + (d.was ? ' (was ' + money(d.was) + ')' : ''))}${promo ? '' : `<div class="sh-pic ad"><img class="ad-big" src="${adSrc(d, true)}" alt="${esc(d.title)}. ${esc(d.line)}"></div>`}<div class="sh-body">${promo ? `<img class="ad-big" src="${adSrc(d, true)}" alt="${esc(d.title)}. ${esc(d.line)}">` : ''}<p class="it-d">${esc(d.line)}</p>
+      ${d.parts && !promo ? d.parts.map(field).join('') : ''}
       ${d.code && d.adds ? `<p class="note" style="margin-top:12px">${ic('tag')}<span>Adds ${d.adds[1] > 1 ? d.adds[1] + ' × ' : ''}${esc(ITEM[d.adds[0]].n)} and the code to your bag. Change them in the bag any time.</span></p>` : ''}
       ${d.dine ? `<p class="note" style="margin-top:12px">${ic('store')}<span>Dine-in only, so it isn’t ordered online. Show this at the counter.</span></p>` : ''}
-      </div><div class="sh-foot">${foot}</div>`, { label: d.title, onClose: () => { DS = null; CB = null; } });
+      </div>${promo ? '' : `<div class="sh-dock" id="cb-row">${comboRow()}</div>`}<div class="sh-foot">${foot}</div>`, { full: !promo, label: d.title, onClose: () => { DS = null; CB = null; } });
     if (CB) setTimeout(() => { if (document.body.classList.contains('sheet-open') && DS && DS.d.id === id) comboSay(); }, 520);
     $$('[data-dp]', sheet).forEach(s => s.addEventListener('change', () => { const i = +s.dataset.dp; if (s.dataset.j == null) DS.cfg.p[i] = s.value; else { const a = DS.cfg.p[i] = [...(DS.cfg.p[i] || [])]; a[+s.dataset.j] = s.value; } }));
   }
@@ -716,15 +716,14 @@
     if (B.step === 4) {
       const pre = new Set(it.kind === 'pizza' ? it.tops : []);
       h = `<h2>Toppings</h2><div class="seg" role="radiogroup" aria-label="Where the next topping goes" style="--n:3;--at:${['left', 'whole', 'right'].indexOf(B.place)};margin-bottom:8px">${['left', 'whole', 'right'].map(w => `<button type="button" role="radio" aria-checked="${B.place === w}" data-act="b-half" data-w="${w}">${w === 'whole' ? 'Whole' : w[0].toUpperCase() + w.slice(1) + ' half'}</button>`).join('')}</div>
-        <p>Tap a side of the pizza, or choose above. Tap a topping again for <b style="color:var(--ink)">extra</b>, a third time to take it off. ${money(D.byo.top[c.size])} each on a ${D.sizes[c.size].in}.</p>
-        <div class="tiles">${D.tops.filter(t => t.byo || pre.has(t.k)).map(t => { const v = c.tops[t.k]; return `<button type="button" class="tile${v ? ' on' : ''}${pre.has(t.k) ? ' preset' : ''}" data-act="b-top" data-k="${t.k}" aria-pressed="${!!v}" aria-label="${esc(t.n)}${v ? `, on the ${v.w === 'whole' ? 'whole pizza' : v.w + ' half'}${v.x > 1 ? ', extra' : ''}` : ''}">${v ? `<span class="where">${v.w.toUpperCase()}${v.x > 1 ? ' ×2' : ''}</span>` : ''}<img src="${topImg(t.k)}" alt="" loading="lazy" fetchpriority="low" decoding="async">${esc(t.n)}<small>${pre.has(t.k) ? 'On this pizza' : '+' + money(D.byo.top[c.size])}</small></button>`; }).join('')}</div><div id="cb-row">${comboRow()}</div>`;
+        <p class="b-help"><span class="lg">Tap a side of the pizza, or choose above. </span>Tap a topping again for <b style="color:var(--ink)">extra</b>, a third time to take it off<span class="lg">. ${money(D.byo.top[c.size])} each on a ${D.sizes[c.size].in}</span>.</p>
+        <div class="tiles">${D.tops.filter(t => t.byo || pre.has(t.k)).map(t => { const v = c.tops[t.k]; return `<button type="button" class="tile${v ? ' on' : ''}${pre.has(t.k) ? ' preset' : ''}" data-act="b-top" data-k="${t.k}" aria-pressed="${!!v}" aria-label="${esc(t.n)}${v ? `, on the ${v.w === 'whole' ? 'whole pizza' : v.w + ' half'}${v.x > 1 ? ', extra' : ''}` : ''}">${v ? `<span class="where">${v.w.toUpperCase()}${v.x > 1 ? ' ×2' : ''}</span>` : ''}<img src="${topImg(t.k)}" alt="" loading="lazy" fetchpriority="low" decoding="async">${esc(t.n)}<small>${pre.has(t.k) ? 'On this pizza' : '+' + money(D.byo.top[c.size])}</small></button>`; }).join('')}</div>`;
     }
-    const cmb = $('.cmb', P), cmbX = cmb ? cmb.scrollLeft : 0;
-    P.innerHTML = h; if (cmbX && $('.cmb', P)) $('.cmb', P).scrollLeft = cmbX;
+    P.innerHTML = h;
     const price = unit(l) * B.qty + comboSum(), last = B.step === 4;
     const extra = lineDesc(l).split(' · ').slice(2).join(' · ') || 'Cheese pizza';
-    $('#b-foot').innerHTML = `<div class="bf-sum"><span class="price money">${money(price)}</span><small title="${esc(extra)}">${D.sizes[c.size].in} · ${comboSum() ? `+ ${CB.sel.length} add-on${CB.sel.length > 1 ? 's' : ''}` : esc(extra)}</small></div>
-      <div class="btns">${last ? '' : `<button class="btn line" type="button" data-act="b-add" aria-label="Add to bag now, ${money(price)}">Add</button>`}<button class="btn" type="button" data-act="${last ? 'b-add' : 'b-next'}">${last ? `${B.editUid ? 'Update bag' : 'Add to bag'}` : `Next: ${STEPS[B.step + 1]} ${ic('right')}`}</button></div>`;
+    $('#b-foot').innerHTML = `${last && comboRow() ? `<div class="bf-combo" id="cb-row">${comboRow()}</div>` : ''}<div class="bf-row"><div class="bf-sum"><span class="price money">${money(price)}</span><small title="${esc(extra)}">${D.sizes[c.size].in} · ${comboSum() ? `+ ${CB.sel.length} add-on${CB.sel.length > 1 ? 's' : ''}` : esc(extra)}</small></div>
+      <div class="btns">${last ? '' : `<button class="btn line" type="button" data-act="b-add" aria-label="Add to bag now, ${money(price)}">Add</button>`}<button class="btn" type="button" data-act="${last ? 'b-add' : 'b-next'}">${last ? `${B.editUid ? 'Update bag' : 'Add to bag'}` : `Next: ${STEPS[B.step + 1]} ${ic('right')}`}</button></div></div>`;
   }
   function buildCommit() {
     const it = ITEM[B.id], l = { kind: it.kind, id: it.id, cfg: clone(B.cfg), qty: B.qty };

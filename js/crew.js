@@ -62,7 +62,10 @@
   // where the chefs stand: behind the top edge of an open sheet, the toast, the tab bar, or the bottom of the window
   function anchor() {
     const sh = document.getElementById('sheet');
-    if (sh && !sh.hidden && document.body.classList.contains('sheet-open')) { const r = sh.getBoundingClientRect(); return { b: innerHeight - r.top - 2, z: 95, l: r.left, r: r.right, peek: r.top < 210 }; }
+    if (sh && !sh.hidden && document.body.classList.contains('sheet-open')) { const r = sh.getBoundingClientRect();
+      // a full-screen sheet has no edge to stand on: the chef stands beside the picture, at the bottom left of it
+      const pic = sh.classList.contains('full') && sh.querySelector('.sh-pic'); if (pic) { const q = pic.getBoundingClientRect(); return { b: innerHeight - q.bottom, z: 101, l: q.left, r: q.right, peek: true, pic: true }; }
+      return { b: innerHeight - r.top - 2, z: 95, l: r.left, r: r.right, peek: r.top < 210 }; }
     const t = document.querySelector('.toast.on:not(.top), .abar-toast.on');
     if (t) { const r = t.getBoundingClientRect(); return { b: innerHeight - r.top - 2, z: app ? 109 : 59, l: r.left, r: r.right, under: true }; }
     // bars pinned to the bottom of a screen (the builder's Add bar, the bag's Checkout bar): stand behind them, never over the button
@@ -80,7 +83,7 @@
     el.style.setProperty('--k', kk); el.style.width = w + 'px'; el.style.height = CHEFS[c].box[3] * kk + 'px';
     if (x == null) x = a.l + (a.r - a.l) * CHEFS[c].slot;
     el.style.left = Math.max(a.l + 4, Math.min(a.r - w - 4, x)) + 'px';
-    layer.style.bottom = a.b + 'px'; layer.style.zIndex = a.z;
+    layer.style.bottom = a.b + 'px'; layer.style.zIndex = a.z; layer.classList.toggle('in-pic', !!a.pic); layer.dataset.r = a.pic ? a.r : '';
   }
   function bubble(c, text, onTap) {
     const el = chefs[c], say = el.querySelector('.cf-say');
@@ -88,7 +91,7 @@
     if (text && onTap) { const add = document.createElement('b'); add.className = 'cf-add'; add.textContent = '+ Add'; say.append(' ', add); }
     say.onclick = onTap ? e => { e.stopPropagation(); onTap(); hide(c); } : null;
     say.style.setProperty('--sx', '0px');
-    if (text && el.classList.contains('side')) { const r = el.getBoundingClientRect(); say.style.maxWidth = Math.max(140, Math.min(260, innerWidth - r.right - 4)) + 'px'; }
+    if (text && el.classList.contains('side')) { const r = el.getBoundingClientRect(); say.style.maxWidth = Math.max(140, Math.min(layer.dataset.r ? 220 : 260, (+layer.dataset.r || innerWidth) - r.right - 4)) + 'px'; }
     else say.style.maxWidth = '';
     if (text && !el.classList.contains('side')) { const r = el.getBoundingClientRect(), bw = say.offsetWidth, x0 = r.left + r.width / 2 - bw / 2; let sx = 0; if (x0 < 8) sx = 8 - x0; if (x0 + bw > innerWidth - 8) sx = innerWidth - 8 - (x0 + bw); say.style.setProperty('--sx', sx + 'px'); }
   }

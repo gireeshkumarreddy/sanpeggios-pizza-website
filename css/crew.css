@@ -1,5 +1,8 @@
 /* The three logo chefs (js/crew.js): puppets that stand behind the tab bar, a toast, a sheet or the bottom edge. */
 #crew { position: fixed; left: 0; right: 0; bottom: 0; height: 0; z-index: 60; pointer-events: none; }
+/* beside a dish's picture: cut off at the picture's bottom edge */
+#crew.in-pic { clip-path: inset(-600px 0 0 0); }
+#crew.in-pic .chef.side .cf-say { bottom: 27%; }
 /* a chef is invisible unless it is popped up: hiding never depends on something else covering it */
 .chef { position: absolute; bottom: 0; --y: 104%; transform: translateY(var(--y)); visibility: hidden; opacity: 0; transition: transform .4s cubic-bezier(.5, 0, .75, 0), left 0s, opacity .2s .1s, visibility 0s .4s; will-change: transform, left; }
 .chef.is-peek, .chef.is-pop { visibility: visible; opacity: 1; transition: transform .55s cubic-bezier(.34, 1.45, .5, 1), left var(--walk, 0s) linear, opacity .12s, visibility 0s; }
