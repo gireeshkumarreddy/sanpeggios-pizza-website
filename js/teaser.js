@@ -7,7 +7,7 @@
     const layer = card.querySelector('.tz-layer'), n = card.querySelector('.tz-n'), price = card.querySelector('.tz-price');
     let step = 0, timer = 0, live = false, seed = 9;
     const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    const show = k => { n.textContent = k; price.textContent = '$' + (14.49 + k * 2.25).toFixed(2); if (!reduce) price.animate([{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); };
+    const show = k => { n.textContent = k; price.textContent = '$' + ((+price.dataset.base || 14.49) + k * (+price.dataset.top || 2.25)).toFixed(2); if (!reduce) price.animate([{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); };
     const drop = ([file, variants, count, size]) => {
       for (let i = 0; i < count; i++) {
         const r = 36 * Math.sqrt(rnd()), a = rnd() * 6.283, el = new Image();

@@ -1,23 +1,17 @@
 {
   "cleanUrls": true,
+  "functions": {
+    "api/page.py": { "includeFiles": "api/_lib/**", "excludeFiles": "{assets,css,js,admin}/**", "maxDuration": 10 },
+    "api/content.js": { "includeFiles": "api/_lib/**", "maxDuration": 10 },
+    "api/admin/*.js": { "includeFiles": "api/_lib/**", "maxDuration": 20 }
+  },
+  "rewrites": [
+    { "source": "/:page(inside|our-story|build|menu|catering|offers|franchise|locations|gift-cards|contact-us|join-team|loyalty)", "destination": "/api/page?p=:page" },
+    { "source": "/:page(inside|our-story|build|menu|catering|offers|franchise|locations|gift-cards|contact-us|join-team|loyalty).html", "destination": "/api/page?p=:page" }
+  ],
   "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
-        }
-      ]
-    },
-    {
-      "source": "/assets/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=604800"
-        }
-      ]
-    }
+    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
+    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
+    { "source": "/admin(.*)", "headers": [{ "key": "X-Frame-Options", "value": "DENY" }, { "key": "Referrer-Policy", "value": "same-origin" }] }
   ]
 }

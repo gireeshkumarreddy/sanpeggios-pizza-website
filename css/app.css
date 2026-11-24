@@ -987,7 +987,7 @@ body[data-view="build"] .toast { bottom: calc(180px + var(--safe)); }
 .sh-foot .rv-edit { flex: none; padding: 0 22px; }
 @media (max-width: 380px) { .rv-yes { display: none; } .sh-foot .rv-edit { padding: 0 16px; } }
 
-@media (min-width: 1024px) and (max-height: 850px) { .rail-foot { display: none; } }
+@media (min-width: 1024px) and (max-height: 850px) { .rail-foot { display: none; } .rail { padding-top: 14px; padding-bottom: 10px; gap: 2px !important; } .rail .cat { height: 41px; } }
 
 /* ------------------------------------------------------------ catering: card, pop-up, notification, dot on More */
 .ctw { container-type: inline-size; }
@@ -1056,3 +1056,11 @@ body[data-view="build"] .toast { bottom: calc(180px + var(--safe)); }
   .sheet.cater .ct-pic { grid-row: 1 / -1; display: grid; place-items: center; padding: 16px; } .sheet.cater .ct-pic img { max-height: none; }
   .sheet.cater .it-d { align-self: end; font-size: 16px; line-height: 1.45; } .sheet.cater .ctc-n { align-self: start; }
 }
+
+/* ------------------------------------------------------------ from the CMS: sold out, message bar, uploaded photos */
+.notice { display: flex; align-items: center; gap: 10px; margin: 10px var(--gut) 4px; padding: 12px 14px; border-radius: 16px; background: var(--green); color: #fff; font: 600 14px/1.35 var(--sans); }
+.notice span { flex: 1; min-width: 0; } .notice svg { width: 20px; height: 20px; flex: none; } .notice.shut { background: var(--ink); }
+.item.sold .ph img, .tile.sold img { filter: grayscale(1); opacity: .5; } .item.sold .price { opacity: .5; } .item .badge.so { background: var(--ink); }
+.item .plus:disabled { background: var(--line2); color: var(--mute); box-shadow: none; } .tile.sold { opacity: .6; }
+.ph.flat img { object-fit: cover; border-radius: 16px; }
+@media (min-width: 1024px) { .notice { margin: 14px 22px 4px; } }

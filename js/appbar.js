@@ -51,7 +51,7 @@
       const sig = l => l.kind + '|' + l.id + '|' + JSON.stringify(l.cfg || {}) + (l.kind === 'fixed' ? l.n + l.unit : '');
       const ex = s.cart.find(l => sig(l) === sig(line) && !l.free);
       if (ex) ex.qty += 1; else s.cart.push({ ...line, qty: 1, uid: Math.random().toString(36).slice(2, 9) });
-      store(s); paint(); fly(from, line.kind === 'fixed' ? line.img : `assets/img/app/${(D.ITEM[line.id] || {}).img || 'cheese'}.webp`);
+      store(s); paint(); fly(from, line.kind === 'fixed' ? line.img : D.pic((D.ITEM[line.id] || {}).img || 'cheese'));
       toast(`Added: ${label || line.n || (D.ITEM[line.id] || {}).n}`, s.store ? '' : 'Pick your store when you check out');
       setTimeout(() => { if (window.Crew) window.Crew.added(line.id, label || line.n || (D.ITEM[line.id] || {}).n); }, 450);
     },
@@ -65,7 +65,7 @@
     go.addEventListener('click', e => {
       e.preventDefault();
       const size = +(document.querySelector('#sizes [aria-pressed="true"]') || { dataset: { i: 2 } }).dataset.i;
-      const crust = ['ny', 'thin', 'cauli'][+(document.querySelector('#crusts [aria-pressed="true"]') || { dataset: { crust: 0 } }).dataset.crust];
+      const cb = document.querySelector('#crusts [aria-pressed="true"]'), crust = cb && cb.dataset.k || 'ny';
       const tops = {};
       document.querySelectorAll('#mb-tops [aria-pressed="true"]').forEach(c => { const t = D.tops.find(x => x.n.toLowerCase() === c.textContent.trim().toLowerCase()); if (t) tops[t.k] = { w: 'whole', x: 1 }; });
       window.SPBag.add({ kind: 'byo', id: 'byo', cfg: { size, crust: D.crusts.find(c => c.k === crust && (!c.only || c.only.includes(size))) ? crust : 'ny', sauce: 'Homemade red', cheese: 'Regular', tops } }, document.getElementById('mb-pie'), 'your pizza');

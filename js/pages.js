@@ -107,34 +107,35 @@
   // ------------------------------------------------------------------ menu: build your own, priced from the real menu
   safe(() => {
     const sizesEl = $('#sizes'); if (!sizesEl) return;
-    const SZ = [{ in: 7, name: 'Small', price: 8.49, top: 1.50 }, { in: 12, name: 'Medium', price: 12.49, top: 1.75 }, { in: 14, name: 'Large', price: 14.49, top: 2.25 }, { in: 16, name: 'X-Large', price: 16.49, top: 2.75 }];
+    const D = window.SP, SZ = D ? D.sizes.map((s, i) => ({ in: parseInt(s.in, 10) || 12, name: s.n, price: D.byo.base[i], top: D.byo.top[i] })) : [{ in: 7, name: 'Small', price: 8.49, top: 1.50 }, { in: 12, name: 'Medium', price: 12.49, top: 1.75 }, { in: 14, name: 'Large', price: 14.49, top: 2.25 }, { in: 16, name: 'X-Large', price: 16.49, top: 2.75 }];
+    const CR = D ? D.crusts : [{ add: 0 }, { add: 2, only: [2, 3] }, { add: 3, only: [1] }], fits = (c, s) => !CR[c] || !CR[c].only || CR[c].only.includes(s);
     const sizeBtns = $$('.size', sizesEl), crustBtns = $$('#crusts .chip'), topBtns = $$('#mb-tops .chip');
     const pie = $('#mb-pie'), inch = $('#mb-in'), total = $('#mb-total'), each = $('#tp-each'), layer = $('#mb-layer');
-    const FILES = { Pepperoni: 'pepperoni', 'Black Olives': 'olive', 'Green Olives': 'olive', 'Green Peppers': 'pepper', 'Banana Peppers': 'pepper', 'Hot Peppers': 'chilli', Jalapeños: 'chilli', Mushrooms: 'mushroom', 'Sun-Dried Tomatoes': 'tomato', Spinach: 'basil' };
+    const FILE = Object.fromEntries(Object.entries({ Pepperoni: 'pepperoni', 'Black Olives': 'olive', 'Green Olives': 'olive', 'Green Peppers': 'pepper', 'Banana Peppers': 'pepper', 'Hot Peppers': 'chilli', Jalapeños: 'chilli', Mushrooms: 'mushroom', 'Sun-Dried Tomatoes': 'tomato', Spinach: 'basil' }).map(([k, v]) => [k.toLowerCase(), v])), fileOf = n => FILE[String(n).toLowerCase()];
     let size = 2, crust = 0; const on = new Map(); let seed = 11;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     function render() {
       const s = SZ[size];
       sizeBtns.forEach((b, i) => b.setAttribute('aria-pressed', i === size));
-      crustBtns.forEach((b, i) => { b.setAttribute('aria-pressed', i === crust); b.disabled = (i === 1 && size < 2) || (i === 2 && size !== 1); });
+      crustBtns.forEach((b, i) => { b.setAttribute('aria-pressed', i === crust); b.disabled = !fits(i, size) && (CR[i].only || []).length > 1; });
       const frac = .48 + (s.in - 7) / 9 * .52;
       pie.style.width = pie.style.height = (frac * 100) + '%';
       inch.textContent = s.in + '”'; inch.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 350, easing: 'ease-out' });
       layer.style.inset = ((1 - frac) / 2 * 100) + '%';
       const n = topBtns.filter(b => b.getAttribute('aria-pressed') === 'true').length;
-      const price = s.price + n * s.top + (crust === 1 ? 2 : crust === 2 ? 3 : 0);
+      const price = s.price + n * s.top + ((CR[crust] || {}).add || 0);
       total.textContent = money(price); each.textContent = `${money(s.top)} each on a ${s.name}`;
     }
-    sizeBtns.forEach((b, i) => b.addEventListener('click', () => { size = i; if (crust === 1 && size < 2) crust = 0; if (crust === 2 && size !== 1) crust = 0; render(); }));
-    crustBtns.forEach((b, i) => b.addEventListener('click', () => { if (b.disabled) return; crust = i; if (i === 2) size = 1; render(); }));
+    sizeBtns.forEach((b, i) => b.addEventListener('click', () => { size = i; if (!fits(crust, size)) crust = 0; render(); }));
+    crustBtns.forEach((b, i) => b.addEventListener('click', () => { if (b.disabled) return; crust = i; if (!fits(i, size) && CR[i].only) size = CR[i].only[0]; render(); }));
     topBtns.forEach(b => b.addEventListener('click', () => {
       const name = b.textContent.trim(), was = b.getAttribute('aria-pressed') === 'true'; b.setAttribute('aria-pressed', !was);
       if (was) { (on.get(name) || []).forEach(el => { el.classList.add('out'); setTimeout(() => el.remove(), 340); }); on.delete(name); }
-      else if (FILES[name]) {
+      else if (fileOf(name)) {
         const els = []; for (let k = 0; k < 6; k++) {
           const r = 36 * Math.sqrt(rnd()), a = rnd() * 6.283, el = new Image();
-          el.src = `assets/img/toppings/${FILES[name]}-${k % 2 + 1}.webp`; el.alt = '';
-          el.style.cssText = `left:${50 + r * Math.cos(a)}%;top:${50 + r * Math.sin(a)}%;width:${FILES[name] === 'olive' ? 7 : 12}%;--r0:${(rnd() * 360) | 0}deg;--r1:${(rnd() * 360) | 0}deg;--dl:${k * 60}ms`;
+          el.src = `assets/img/toppings/${fileOf(name)}-${k % 2 + 1}.webp`; el.alt = '';
+          el.style.cssText = `left:${50 + r * Math.cos(a)}%;top:${50 + r * Math.sin(a)}%;width:${fileOf(name) === 'olive' ? 7 : 12}%;--r0:${(rnd() * 360) | 0}deg;--r1:${(rnd() * 360) | 0}deg;--dl:${k * 60}ms`;
           layer.append(el); els.push(el);
         }
         on.set(name, els);

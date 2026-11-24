@@ -111,7 +111,8 @@
   safe(() => {
     const f = $('#plan-form'), box = $('#plan-pack'); if (!f || !box) return;
     const inp = f.elements.people, b = $('b', box), s = $('span', box), st = $('strong', box);
-    const T = [[10, 'For the ‘Fam’', 11.99], [20, 'For the Gang', 10.99], [Infinity, 'For the Clan', 9.99]];
+    let T = [[10, 'For the ‘Fam’', 11.99], [20, 'For the Gang', 10.99], [Infinity, 'For the Clan', 9.99]];
+    try { const d = JSON.parse(box.dataset.tiers); if (d.length) T = d.map((x, i) => [d[i + 1] ? d[i + 1][1] - 1 : Infinity, x[0], x[2]]); } catch (e) { /* the built-in prices */ }
     const upd = () => {
       const n = parseInt(inp.value, 10);
       if (!n || n < 1) { b.textContent = 'How many people?'; s.textContent = 'Type a number in the form and we’ll size it up.'; st.textContent = ''; box.classList.remove('on'); return; }

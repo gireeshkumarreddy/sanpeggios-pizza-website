@@ -10,14 +10,13 @@
   const r2 = n => Math.round(n * 100) / 100;
   const money = n => '$' + r2(n).toFixed(2);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const img = k => `assets/img/app/${k}.webp`, imgL = k => `assets/img/app/${k}-l.webp`, topImg = k => `assets/img/app/top/${k}.webp`;
+  const img = k => D.pic(k), imgL = k => D.pic(k, '-l'), topImg = k => D.TOP[k] && D.TOP[k].img ? D.pic(D.TOP[k].img) : `assets/img/app/top/${k}.webp`;
   const ic = (n, c = '') => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const clone = o => JSON.parse(JSON.stringify(o));
   const uid = () => Math.random().toString(36).slice(2, 9);
-  const crew = (fn, ...a) => { try { if (window.Crew) window.Crew[fn](...a); } catch (e) { /* the chefs are only decoration */ } };
-  const imgXL = k => `assets/img/app/${k}-xl.webp`;
-  const ITEM = Object.fromEntries(D.items.map(i => [i.id, i])), TOP = Object.fromEntries(D.tops.map(t => [t.k, t]));
-  const STORE = Object.fromEntries(D.stores.map(s => [s.id, s])), DEAL = Object.fromEntries(D.deals.map(d => [d.id, d]));
+  const crew = (fn, ...a) => { if (!D.set.chefs && fn !== 'hush' && fn !== 'make') return; try { if (window.Crew) window.Crew[fn](...a); } catch (e) { /* the chefs are only decoration */ } };
+  const imgXL = k => D.pic(k, '-xl');
+  const ITEM = D.ITEM, TOP = D.TOP, STORE = D.STORE, DEAL = D.DEAL;   // these hold everything, also what is off the menu now (old orders still show it)
   const R = D.rules;
   const view = $('#view'), heroNode = $('#hero'), sheet = $('#sheet'), scrim = $('#scrim'), toastEl = $('#toast');
 
@@ -30,8 +29,9 @@
     if (!l || typeof l !== 'object' || !(l.qty > 0)) return false;
     if (!l.uid) l.uid = uid();
     if (l.kind === 'fixed') return !!l.n && isFinite(l.unit);
-    if (l.kind === 'deal') return !!DEAL[l.id];
-    const it = ITEM[l.id]; if (!it) return false;
+    if (l.kind === 'deal') return !!DEAL[l.id] && !DEAL[l.id].off;
+    const it = ITEM[l.id]; if (!it || it.off) return false;
+    Object.keys((l.cfg && l.cfg.tops) || {}).forEach(k => { if (!TOP[k]) delete l.cfg.tops[k]; });
     if (l.kind === 'simple') { if (!l.cfg || !l.cfg.sel || typeof l.cfg.sel !== 'object') l.cfg = D.simpleCfg(it); return isFinite(D.unit(l)); }
     const c = l.cfg; if (!c || !D.sizes[c.size] || !D.crusts.some(x => x.k === c.crust)) return false;
     if (!c.tops || typeof c.tops !== 'object') c.tops = {};
@@ -39,6 +39,10 @@
   } catch (e) { return false; } };
   const load = () => { try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}')); if (!Array.isArray(S.cart)) S.cart = []; S.cart = S.cart.filter(okLine); if (!Array.isArray(S.orders)) S.orders = []; if (!Array.isArray(S.favs)) S.favs = []; } catch (e) { S = fresh(); } };
   load();
+  // an old order or favourite may hold a dish that was removed from the menu since: it stays in the list, by name only
+  const known = l => l.kind === 'fixed' || (l.kind === 'deal' ? !!DEAL[l.id] : !!ITEM[l.id] && (l.kind === 'simple' || (l.cfg && D.sizes[l.cfg.size] && D.crusts.some(x => x.k === l.cfg.crust) && Object.keys(l.cfg.tops || {}).every(k => TOP[k]))));
+  const keepKnown = o => { o.lines = (o.lines || []).map(l => known(l) ? l : { kind: 'fixed', id: 'gone', n: 'No longer on the menu', unit: 0, img: 'assets/img/app/cheese.webp', qty: l.qty || 1, uid: l.uid || uid() }); };
+  S.orders.forEach(keepKnown); (S.favs || []).forEach(keepKnown); if (S.store && (!STORE[S.store] || STORE[S.store].off)) S.store = null; if (S.store && S.mode === 'delivery' && STORE[S.store].delivery === false) S.mode = 'pickup';
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode: the app still works for this visit */ } };
   const save = () => { persist(); refresh(); };
   addEventListener('storage', e => { if (e.key === KEY) { load(); refresh(); if (cur === 'bag') route(); } });
@@ -52,7 +56,7 @@
     let disc = 0, dn = '', ok = false, msg = ''; const rule = D.codes[S.code];
     if (rule && rule.kind === 'bogo') {
       const u = []; S.cart.forEach(l => { if (rule.test(l)) for (let i = 0; i < l.qty; i++) u.push(unit(l)); });
-      u.sort((a, b) => b - a); for (let i = 1; i < u.length; i += 2) disc += u[i] * .5;
+      u.sort((a, b) => b - a); for (let i = 1; i < u.length; i += 2) disc += u[i] * (rule.off ?? .5);
       disc = r2(disc); ok = disc > 0; msg = ok ? rule.n : `needs ${rule.need}`;
     } else if (rule && rule.kind === 'free') {
       const l = S.cart.find(x => x.id === rule.item && !x.free);
@@ -60,17 +64,34 @@
       else if (!l) msg = `add ${ITEM[rule.item].n.toLowerCase()} to use it`;
       else { disc = unit(l); ok = true; msg = rule.n; }
     }
+    else if (rule && (rule.kind === 'percent' || rule.kind === 'amount')) {
+      if (sub < (rule.over || 0)) msg = `${money(rule.over - sub)} more to use it`;
+      else { disc = Math.min(sub, r2(rule.kind === 'percent' ? sub * rule.amount / 100 : rule.amount)); ok = disc > 0; msg = rule.n; }
+    }
     const base = r2(sub - disc);
     let fee = S.mode === 'delivery' && S.cart.length ? R.fee : 0;
     if (rule && rule.kind === 'delivery') {
       if (S.mode !== 'delivery') msg = 'is for delivery orders';
-      else if (base < R.freeOver) msg = `${money(R.freeOver - base)} more for free delivery`;
+      else if (base < (rule.over ?? R.freeOver)) msg = `${money((rule.over ?? R.freeOver) - base)} more for free delivery`;
       else { fee = 0; ok = true; msg = rule.n; }
     }
     if (ok) dn = rule.n;
     const tax = r2(base * R.tax);
     return { sub, disc, dn, ok, msg, fee, tax, total: r2(base + fee + tax), count: S.cart.reduce((a, l) => a + l.qty, 0) };
   }
+
+  // ------------------------------------------------------------------ sold out today, store closed for orders
+  const out = x => D.soldOut(x, S.store || null);
+  const outTxt = () => S.store && STORE[S.store] ? `Sold out today at ${STORE[S.store].n}` : 'Sold out today';
+  const shutTxt = () => { if (!D.set.ordering) return D.set.pausedText || 'We are not taking online orders right now.'; const st = S.store && STORE[S.store]; return st && st.paused ? st.pausedText || `${st.n} is not taking online orders right now. Call ${st.ph}.` : ''; };
+  const soldLines = () => S.cart.filter(l => l.kind !== 'fixed' && l.kind !== 'deal' && out(ITEM[l.id]));
+  // checkout is only possible when the store takes orders and nothing in the bag is sold out
+  function blocked() {
+    const m = shutTxt(); if (m) { toast({ t: 'Online orders are paused', s: m, ms: 6000 }); return true; }
+    const g = soldLines(); if (g.length) { toast({ t: `${ITEM[g[0].id].n} is sold out today`, s: 'Please take it out of your bag, or pick another store.', ms: 6000 }); if (cur !== 'bag') go('bag'); return true; }
+    return false;
+  }
+  const noticeHTML = () => { const m = shutTxt(), n = D.set.noticeOn && D.set.notice; return `${m ? `<p class="notice shut">${ic('clock')}<span>${esc(m)}</span></p>` : ''}${n ? (D.set.noticeLink ? `<a class="notice" href="${esc(D.set.noticeLink)}">${ic('tag')}<span>${esc(n)}</span>${ic('right')}</a>` : `<p class="notice">${ic('tag')}<span>${esc(n)}</span></p>`) : ''}`; };
 
   // ------------------------------------------------------------------ names and descriptions
   const sizeLabel = i => `${D.sizes[i].in} ${D.sizes[i].n}`;
@@ -124,8 +145,8 @@
   }
   // ------------------------------------------------------------------ combos: the add-ons that go with what was chosen
   let CB = null;   // the open sheet's add-ons: { ids: offered, sel: ticked }
-  const pairsOf = id => { const P = D.pairs, it = ITEM[id]; if (P[id]) return P[id]; if (!it) return P._deal; if (it.cat === 'pizza' || it.cat === 'build') return P._pizza; return P['_' + ({ Pastas: 'pasta', Calzones: 'calzone', Subs: 'sub', Desserts: 'dessert', Beverages: 'drink' })[it.sec]] || P._pizza; };
-  const combosFor = (ids, n = 3) => { const out = []; for (const id of ids) for (const a of pairsOf(id)) if (ITEM[a] && !out.includes(a) && !ids.includes(a) && !S.cart.some(l => l.id === a)) out.push(a); return out.slice(0, n); };
+  const pairsOf = id => { const P = D.pairs, it = ITEM[id]; if (P[id] && P[id].length) return P[id]; if (!it) return P._deal; if (it.cat === 'pizza' || it.cat === 'build') return P._pizza; return P['_' + ({ pastas: 'pasta', calzones: 'calzone', subs: 'sub', desserts: 'dessert', beverages: 'drink' })[D.mcat(it)]] || P._pizza; };
+  const combosFor = (ids, n = 3) => { const out = []; for (const id of ids) for (const a of pairsOf(id)) if (ITEM[a] && !ITEM[a].off && !D.soldOut(ITEM[a], S.store) && !out.includes(a) && !ids.includes(a) && !S.cart.some(l => l.id === a)) out.push(a); return out.slice(0, n); };
   const sideName = id => D.side[id] || ITEM[id].n.toLowerCase();
   const sideShort = id => sideName(id).replace(/^(a|an|the) /, '').replace(/^./, c => c.toUpperCase());
   const sideLine = id => ({ kind: 'simple', id, cfg: simpleCfg(ITEM[id]), qty: 1 });
@@ -166,7 +187,7 @@
   let UP = null; const UPK = 'sp:up';
   const upSeen = v => { try { if (v === 0) sessionStorage.removeItem(UPK); else if (v) sessionStorage.setItem(UPK, '1'); return !!sessionStorage.getItem(UPK); } catch (e) { return false; } };
   function offerCombo() {
-    if (upSeen() || !S.cart.length || !sheet.hidden) return;
+    if (!D.set.checkoutCombo || upSeen() || !S.cart.length || !sheet.hidden) return;
     const ids = combosFor(S.cart.filter(l => l.kind !== 'fixed').map(l => l.id), 3); if (!ids.length) return;
     upSeen(1);
     const first = S.cart.find(l => l.kind === 'pizza' || l.kind === 'byo' || l.kind === 'deal') || S.cart[0];
@@ -208,23 +229,25 @@
   const wall = t => { const p = Object.fromEntries(tzFmt.formatToParts(new Date(t)).map(x => [x.type, x.value])); return { y: +p.year, mo: +p.month - 1, d: +p.day, h: +p.hour % 24, mi: +p.minute, wd: p.weekday }; };
   const tzOff = t => { const w = wall(t); return Date.UTC(w.y, w.mo, w.d, w.h, w.mi) - Math.floor(t / 6e4) * 6e4; };
   const at = (y, mo, d, h, mi) => { const g = Date.UTC(y, mo, d, h, mi); return g - tzOff(g - tzOff(g)); };
-  const openAt = t => { const w = wall(t), h = w.h + w.mi / 60; return h >= R.open && h <= R.close - .5; };
+  const openAt = t => { const w = wall(t), h = w.h + w.mi / 60, H = D.hours(S.store, t); return !!H && h >= H.open && h <= H.close - .5; };
   const asapOK = () => openAt(Date.now()) && openAt(Date.now() + prep() * 6e4);
   function slotsFor(day) {
-    const w = wall(Date.now() + day * 864e5), start = at(w.y, w.mo, w.d, R.open, 0), end = at(w.y, w.mo, w.d, R.close, 0) - 30 * 6e4;
+    const t0 = Date.now() + day * 864e5, w = wall(t0), H = D.hours(S.store, t0); if (!H) return [];
+    const clock = v => at(w.y, w.mo, w.d, Math.floor(v), Math.round(v % 1 * 60)), start = clock(H.open), end = clock(H.close) - 30 * 6e4;
     const min = Date.now() + (prep() + 10) * 6e4, out = [];
     for (let t = start; t <= end; t += 15 * 6e4) if (t >= min) out.push(t);
     return out;
   }
   // closed right now and no time picked: the earliest real slot after opening, never "7:01 AM" before the store opens
-  const readyAt = () => S.when && S.when > Date.now() ? new Date(S.when) : asapOK() ? new Date(Date.now() + prep() * 6e4) : new Date(slotsFor(0)[0] || slotsFor(1)[0] || Date.now() + prep() * 6e4);
+  const readyAt = () => S.when && S.when > Date.now() ? new Date(S.when) : asapOK() ? new Date(Date.now() + prep() * 6e4) : new Date(nextSlot() || Date.now() + prep() * 6e4);
+  const nextSlot = () => { for (let d = 0; d < 7; d++) { const l = slotsFor(d); if (l.length) return l[0]; } return 0; };
   const fmtT = d => new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: TZ });
   const weekday = d => wall(+new Date(d)).wd;
   function fmtDay(d) {
     const a = wall(Date.now()), b = wall(+new Date(d)), n = Math.round((Date.UTC(b.y, b.mo, b.d) - Date.UTC(a.y, a.mo, a.d)) / 864e5);
     return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : new Date(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: TZ });
   }
-  const opensTxt = () => { const n = slotsFor(0)[0] || slotsFor(1)[0]; return n ? `${fmtDay(n)} ${fmtT(n)}` : ''; };
+  const opensTxt = () => { const n = nextSlot(); return n ? `${fmtDay(n)} ${fmtT(n)}` : ''; };
   const verb = () => S.mode === 'delivery' ? 'arrives' : 'ready';
   function whenTxt(short) {
     if (S.when && S.when > Date.now()) return `${fmtDay(S.when)} · ${fmtT(S.when)}`;
@@ -426,12 +449,14 @@
   function renderStore() {
     const box = $('#ss'); if (!box || !SS) return;
     const q = SS.q.trim().toLowerCase();
-    const list = sortedStores().filter(s => !q || (s.n + ' ' + s.a + ' ' + s.c).toLowerCase().includes(q));
+    const list = sortedStores().filter(s => SS.mode !== 'delivery' || s.delivery !== false).filter(s => !q || (s.n + ' ' + s.a + ' ' + s.c).toLowerCase().includes(q));
     const la = D.stores.map(s => s.lat), lo = D.stores.map(s => s.lon), mx = [Math.min(...lo), Math.max(...lo)], my = [Math.min(...la), Math.max(...la)];
     const P = (lat, lon) => [8 + (lon - mx[0]) / (mx[1] - mx[0]) * 84, 30 + (my[1] - lat) / (my[1] - my[0]) * 62];
     const pins = D.stores.map((s, i) => { const [x, y] = P(s.lat, s.lon); return `<button type="button" class="mpin${s.id === SS.store ? ' sel' : ''}" style="left:${x}%;top:${y}%;--d:${i * 50}ms" data-act="ss-store" data-id="${s.id}" aria-label="${esc(s.n)}"><i></i>${s.id === SS.store ? `<b>${esc(s.n)}</b>` : ''}</button>`; }).join('');
     let me = ''; if (S.loc) { const [x, y] = P(S.loc.lat, S.loc.lon); if (x > -5 && x < 105 && y > -5 && y < 105) me = `<span class="me" style="left:${Math.min(96, Math.max(4, x))}%;top:${Math.min(94, Math.max(6, y))}%"></span>`; }
-    const sOK = (() => { const sv = S.mode; S.mode = SS.mode; const ok = asapOK(); const sl = [0, 1, 2, 3, 4, 5, 6].map(slotsFor); S.mode = sv; return { ok, sl }; })();
+    const as = (id, fn) => { const sv = S.mode, ss = S.store; S.mode = SS.mode; S.store = id; const r = fn(); S.mode = sv; S.store = ss; return r; };
+    const sOK = as(SS.store, () => ({ ok: asapOK(), sl: [0, 1, 2, 3, 4, 5, 6].map(slotsFor) }));
+    const stat = s => { const x = as(s.id, () => ({ ok: asapOK(), first: nextSlot() })); return s.paused ? ['shut', 'Not taking online orders right now'] : x.ok ? ['ok', `${SS.mode === 'delivery' ? 'Delivery' : 'Ready'} in ~${storePrep(s)} min`] : ['shut', `Closed now · opens ${x.first ? (fmtDay(x.first) === 'Today' ? '' : fmtDay(x.first) === 'Tomorrow' ? 'tomorrow ' : fmtDay(x.first) + ' ') + fmtT(x.first) : 'soon'}`]; };
     // closed right now: pick the first time the store can have it ready, so "Order ahead" works in one tap
     if (!sOK.ok && !SS.when && !SS.later) { if (sOK.sl[0][0]) SS.when = sOK.sl[0][0]; else { const d = sOK.sl.findIndex(l => l.length); if (d > 0) { SS.later = true; SS.day = d; SS.when = sOK.sl[d][0]; } } }
     const first = sOK.sl[0][0] || (sOK.sl.find(l => l.length) || [])[0];
@@ -445,7 +470,7 @@
       <div class="search-row"><input id="ss-q" type="search" placeholder="City, ZIP or store" aria-label="Find a store by city, ZIP or name" value="${esc(SS.q)}"><button class="locate" type="button" data-act="locate" aria-label="Use my location">${ic('loc')}</button></div>
       <div class="smap" id="smap-slot" aria-hidden="false"><svg viewBox="0 0 360 180" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 40 C 80 70, 150 60, 200 110 S 300 150, 370 130" stroke="#fff" stroke-width="9" fill="none"/><path d="M40 -10 C 70 60, 120 120, 110 200" stroke="#fff" stroke-width="7" fill="none"/><path d="M230 -10 C 220 60, 260 120, 250 200" stroke="#fff" stroke-width="7" fill="none"/><path d="M-10 150 C 90 130, 180 170, 370 60" stroke="#fff" stroke-width="5" fill="none" opacity=".8"/></svg>${pins}${me}</div>
       <p class="k" style="margin:16px 0 8px">${SS.mode === 'delivery' ? 'Delivering from' : 'Pick up from'}</p>
-      <div class="stores" role="radiogroup" aria-label="Stores">${list.map(s => { const d = dist(s); return `<button type="button" class="store" role="radio" aria-checked="${s.id === SS.store}" data-act="ss-store" data-id="${s.id}"><span class="radio"></span><span class="grow"><b>${esc(s.n)}</b><small>${esc(s.a)}, ${esc(s.c.split(',')[0])}</small><small class="${sOK.ok ? 'ok' : 'shut'}">${sOK.ok ? `${SS.mode === 'delivery' ? 'Delivery' : 'Ready'} in ~${storePrep(s)} min` : `Closed now · opens ${first ? (fmtDay(first) === 'Today' ? '' : fmtDay(first) === 'Tomorrow' ? 'tomorrow ' : fmtDay(first) + ' ') + fmtT(first) : 'soon'}`}</small></span>${d != null ? `<span class="mi">${d.toFixed(1)} mi</span>` : ''}</button>`; }).join('') || '<p class="note">No store matches that. Try a city such as Hoover, Pelham or Birmingham.</p>'}</div>
+      <div class="stores" role="radiogroup" aria-label="Stores">${list.map(s => { const d = dist(s); return `<button type="button" class="store" role="radio" aria-checked="${s.id === SS.store}" data-act="ss-store" data-id="${s.id}"><span class="radio"></span><span class="grow"><b>${esc(s.n)}</b><small>${esc(s.a)}, ${esc(s.c.split(',')[0])}</small><small class="${stat(s)[0]}">${stat(s)[1]}</small></span>${d != null ? `<span class="mi">${d.toFixed(1)} mi</span>` : ''}</button>`; }).join('') || '<p class="note">No store matches that. Try a city such as Hoover, Pelham or Birmingham.</p>'}</div>
       <p class="k" id="ss-when" style="margin:18px 0 8px">When</p>
       <div class="slots" role="radiogroup" aria-label="Time">
         <button type="button" class="chip" role="radio" aria-checked="${!SS.later && !SS.when && sOK.ok}" data-act="ss-when" data-t="asap" ${sOK.ok ? '' : 'disabled'}>ASAP${sOK.ok ? '' : ' · closed'}</button>
@@ -453,10 +478,10 @@
         <button type="button" class="chip" role="radio" aria-checked="${SS.later}" data-act="ss-later">Later…</button>
       </div>
       ${SS.later ? `<div class="two" style="margin-top:10px"><label class="field"><span>Day</span><select id="ss-day">${days}</select></label><label class="field"><span>Time</span><select id="ss-time">${daySlots.map(t => `<option value="${t}"${t === SS.when ? ' selected' : ''}>${fmtT(t)}</option>`).join('')}</select></label></div><p class="lede" style="padding:8px 0 0;margin:0">Order up to 7 days ahead.</p>` : ''}
-      <p class="lede" style="padding:12px 0 0;margin:0">Times are Birmingham time. Hours (11 AM–10 PM) and prep times are sample values in this preview; the live app uses each store’s real ones.</p>`;
+      <p class="lede" style="padding:12px 0 0;margin:0">Times are Birmingham time. Hours and prep times are sample values in this preview; the live app uses each store’s real ones.</p>`;
     const st = STORE[SS.store], ok = $('#ss-ok');
     const needAddr = SS.mode === 'delivery' && !SS.addr.trim();
-    ok.disabled = !st || needAddr || (!sOK.ok && !SS.when);
+    ok.disabled = !st || st.paused || needAddr || (!sOK.ok && !SS.when);
     ok.innerHTML = !st ? 'Choose a store' : needAddr ? 'Add your delivery address' : !sOK.ok && SS.when ? `Order ahead from ${esc(st.n)} ${ic('right')}` : `${SS.mode === 'delivery' ? 'Deliver from' : 'Order from'} ${esc(st.n)} ${ic('right')}`;
     const qi = $('#ss-q'); qi.addEventListener('input', () => { SS.q = qi.value; const pos = qi.selectionStart; renderStore(); const n = $('#ss-q'); n.focus(); n.setSelectionRange(pos, pos); });
     const ai = $('#ss-addr'); if (ai) ai.addEventListener('input', () => { SS.addr = ai.value; const okb = $('#ss-ok'); const need = !SS.addr.trim(); okb.disabled = !STORE[SS.store] || need; okb.innerHTML = need ? 'Add your delivery address' : `Deliver from ${esc(STORE[SS.store] ? STORE[SS.store].n : '')} ${ic('right')}`; });
@@ -468,7 +493,7 @@
     if (!SS || !STORE[SS.store]) return;
     const first = !S.store;
     S.mode = SS.mode; S.store = SS.store; S.addr = SS.addr.trim(); S.when = SS.when;
-    if (!S.when && !asapOK()) S.when = slotsFor(0)[0] || slotsFor(1)[0];
+    if (!S.when && !asapOK()) S.when = nextSlot() || null;
     const then = SS.then; persist(); closeSheet(); refresh();
     const lv = liveOrders()[0]; toast({ t: `${lv ? 'Next order: ' : ''}${S.mode === 'delivery' ? 'delivery from' : 'pickup at'} ${STORE[S.store].n}`.replace(/^./, c => c.toUpperCase()), s: lv ? `Order SP ${lv.id} stays at ${STORE[lv.store].n}.` : whenTxt(), ms: lv ? 3600 : 2600 });
     if (cur === 'menu' && first) { route(); scrollTo({ top: 0 }); }
@@ -518,18 +543,21 @@
     }
     $('#is-sizes').innerHTML = D.sizes.map((s, i) => `<button type="button" class="pk" role="radio" aria-checked="${i === sz}" data-act="is-size" data-i="${i}"><b>${s.in}</b><span>${s.n}</span><small>${money(unit({ ...l, cfg: { ...cfg, size: i, crust: 'ny' } }))}</small></button>`).join('');
     $('#is-crust').innerHTML = D.crusts.map(c => { const okc = !c.only || c.only.includes(sz); return `<button type="button" class="pk" role="radio" aria-checked="${cfg.crust === c.k}" data-act="is-crust" data-k="${c.k}" ${okc ? '' : 'disabled'}><span>${c.n}</span><small>${!okc ? c.note.split(',')[0] + ' only' : c.add ? '+' + money(c.add) : 'Included'}</small></button>`; }).join('');
-    $('#is-foot').innerHTML = `<div class="qty"><button type="button" data-act="is-qty" data-d="-1" aria-label="One less">${ic('minus')}</button><b>${IS.qty}</b><button type="button" data-act="is-qty" data-d="1" aria-label="One more">${ic('plus')}</button></div><button class="btn" type="button" data-act="is-add">${IS.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * IS.qty + comboSum())}</button>`;
+    $('#is-foot').innerHTML = `<div class="qty"><button type="button" data-act="is-qty" data-d="-1" aria-label="One less">${ic('minus')}</button><b>${IS.qty}</b><button type="button" data-act="is-qty" data-d="1" aria-label="One more">${ic('plus')}</button></div><button class="btn" type="button" data-act="is-add">${IS.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * IS.qty + comboSum())}</button>`; soldFoot('#is-foot', it);
   }
   function itemCommit() {
     const { it, cfg, qty, editUid } = IS; const l = { kind: it.kind, id: it.id, cfg: clone(cfg), qty };
     const from = $('.rings img', sheet) || $('.it-ph img', sheet);
     needStore(() => {
+      if (out(it)) { toast({ img: it.img, t: it.n, s: outTxt() }); return; }
       if (editUid) { const i = S.cart.findIndex(x => x.uid === editUid); if (i >= 0) S.cart[i] = { ...l, uid: editUid }; save(); toast({ img: it.img, t: 'Updated', s: lineDesc(l) }); }
       else { addLine(l); var extra = addCombo(); fly(from); toast({ img: it.img, t: `Added: ${comboName((qty > 1 ? qty + ' × ' : '') + it.n, extra)}`, s: extra.length ? 'Great combo! ' + lineDesc(l) : lineDesc(l), acts: [['View bag', () => go('bag')]] }); }
       closeSheet(); markAdded(it.id); if (cur === 'bag') route(true);
       if (!editUid) setTimeout(() => extra && extra.length ? crew('react', 'Great combo! It’s all in your bag.') : crew('added', it.id, it.n), 420);
     });
   }
+  // sold out today: the Add button says so and does nothing
+  function soldFoot(sel, it) { if (!out(it)) return; const b = $(sel + ' .btn'); if (b) { b.disabled = true; b.textContent = outTxt(); } }
   let SI = null;
   function openSimple(it, l) {
     SI = { it, cfg: l ? clone(l.cfg) : simpleCfg(it), qty: l ? l.qty : 1, editUid: l ? l.uid : null };
@@ -553,11 +581,12 @@
       }).join('')}`;
     if (!prev || swap) sharpen($('.it-ph img', picEl));
     const l = { kind: 'simple', id: it.id, cfg };
-    $('#si-foot').innerHTML = `<div class="qty"><button type="button" data-act="si-qty" data-d="-1" aria-label="One less">${ic('minus')}</button><b>${SI.qty}</b><button type="button" data-act="si-qty" data-d="1" aria-label="One more">${ic('plus')}</button></div><button class="btn" type="button" data-act="si-add">${SI.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * SI.qty + comboSum())}</button>`;
+    $('#si-foot').innerHTML = `<div class="qty"><button type="button" data-act="si-qty" data-d="-1" aria-label="One less">${ic('minus')}</button><b>${SI.qty}</b><button type="button" data-act="si-qty" data-d="1" aria-label="One more">${ic('plus')}</button></div><button class="btn" type="button" data-act="si-add">${SI.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * SI.qty + comboSum())}</button>`; soldFoot('#si-foot', it);
   }
   function simpleCommit() {
     const { it, cfg, qty, editUid } = SI, l = { kind: 'simple', id: it.id, cfg: clone(cfg), qty }, from = $('.it-ph img', sheet);
     needStore(() => {
+      if (out(it)) { toast({ img: it.img, t: it.n, s: outTxt() }); return; }
       if (editUid) { const i = S.cart.findIndex(x => x.uid === editUid); if (i >= 0) S.cart[i] = { ...l, uid: editUid, free: S.cart[i].free }; save(); }
       else { addLine(l); var extra = addCombo(); fly(from); toast({ img: flavKey(it.id, cfg) || it.img, t: `Added: ${comboName((qty > 1 ? qty + ' × ' : '') + it.n, extra)}`, s: extra.length ? 'Great combo! ' + lineDesc(l) : lineDesc(l), acts: [['View bag', () => go('bag')]] }); }
       closeSheet(); markAdded(it.id); if (cur === 'bag') route(true);
@@ -569,8 +598,9 @@
   const SODAS = ['Coca-Cola', 'Diet Coke', 'Coca-Cola Zero Sugar', 'Sprite', 'Pibb Extra', 'Minute Maid Lemonade'];
   const topOpts = sel => `<option value="">Cheese</option>${D.tops.filter(t => t.byo).map(t => `<option value="${t.n}"${t.n === sel ? ' selected' : ''}>${t.n}</option>`).join('')}`;
   const DEF = { family: ['superduper', ['Pepperoni'], 'Coca-Cola'], duo: [['Pepperoni', 'Sausage'], ['Pepperoni', 'Mushrooms']] };
-  const dealCfg = id => ({ p: clone(DEF[id] || []) });
-  const adSrc = (d, big) => `assets/img/ads/${d.ad}${big ? '' : '-s'}.webp`;
+  const dealCfg = id => { const d = DEAL[id] || {}, def = DEF[id], ps = d.parts || []; return { p: ps.map((p, i) => def && def[i] != null ? clone(def[i]) : p.kind === 'spec' ? (D.items.find(x => x.kind === 'pizza') || {}).id : p.kind === 'soda' ? SODAS[0] : p.kind === 'flav' ? FLAVS()[0] : ['Pepperoni']) }; };
+  const FLAVS = () => { const g = ITEM.wings && ITEM.wings.groups.find(x => x.k === 'flav'); return g ? g.ch.map(x => x.n) : ['Mild Buffalo']; };
+  const adSrc = (d, big) => !d.ad ? img(d.img) : d.ad.startsWith('u:') ? D.pic(d.ad, big ? '-l' : '') : `assets/img/ads/${d.ad}${big ? '' : '-s'}.webp`;
   const dealAct = d => d.dine ? 'Details' : d.code ? 'Use code' : 'Add deal';
   function openDeal(id, editUid, promo) {
     const d = DEAL[id], l = editUid ? S.cart.find(x => x.uid === editUid) : null;
@@ -579,6 +609,7 @@
     const field = (p, i) => {
       if (p.kind === 'spec') return `<div class="grp"><label class="field"><span>${esc(p.n)}</span><select data-dp="${i}">${D.items.filter(x => x.kind === 'pizza').map(x => `<option value="${x.id}"${x.id === DS.cfg.p[i] ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label></div>`;
       if (p.kind === 'soda') return `<div class="grp"><label class="field"><span>${esc(p.n)}</span><select data-dp="${i}">${SODAS.map(f => `<option${f === DS.cfg.p[i] ? ' selected' : ''}>${f}</option>`).join('')}</select></label></div>`;
+      if (p.kind === 'flav') return `<div class="grp"><label class="field"><span>${esc(p.n)}</span><select data-dp="${i}">${FLAVS().map(f => `<option${f === DS.cfg.p[i] ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select></label></div>`;
       return `<div class="grp"><p class="k">${esc(p.n)} · ${p.kind === 'top2' ? 'two toppings' : 'one topping'}</p><div class="two">${[0, ...(p.kind === 'top2' ? [1] : [])].map(j => `<label class="field"><span class="sr">Topping ${j + 1}</span><select data-dp="${i}" data-j="${j}">${topOpts((DS.cfg.p[i] || [])[j])}</select></label>`).join('')}</div></div>`;
     };
     const foot = d.dine ? `<a class="btn line" href="locations.html">Find a store</a><button class="btn" type="button" data-act="close">Got it</button>`
@@ -606,7 +637,7 @@
         }
         S.code = d.code; save(); closeSheet(); fly(from); setTimeout(() => crew('deal', id), 420);
         const t = totals();
-        toast({ img: d.img, t: `${d.code} is on your bag`, s: t.ok ? d.title : `${d.code} ${t.msg}`, acts: d.code === 'FREEDEL50' && S.mode !== 'delivery' ? [['Switch to delivery', () => openStore({ mode: 'delivery' })]] : [['View bag', () => go('bag')]] });
+        toast({ img: d.img, t: `${d.code} is on your bag`, s: t.ok ? d.title : `${d.code} ${t.msg}`, acts: (D.codes[d.code] || {}).kind === 'delivery' && S.mode !== 'delivery' ? [['Switch to delivery', () => openStore({ mode: 'delivery' })]] : [['View bag', () => go('bag')]] });
         if (cur === 'bag') route(true);
         return;
       }
@@ -624,28 +655,29 @@
     if (!force && !/[?&]catering/.test(location.search) && (cur !== 'menu' || /[?&]nointro/.test(location.search))) return;
     const w = wall(Date.now()), day = `${w.y}-${w.mo}-${w.d}`;
     const ctForce = /[?&]catering/.test(location.search);
-    if (ctForce || (!force && mem('sp:cater-day') !== day && !liveOrders().length)) {
+    if (ctForce || (D.set.popCatering && !force && mem('sp:cater-day') !== day && !liveOrders().length)) {
       if (!sheet.hidden || $('#intro')) { setTimeout(maybePromo, 1500); return; }
       const im = new Image(); im.src = SPREAD; const open = () => { if (!sheet.hidden || (cur !== 'menu' && !ctForce)) return; mem('sp:cater-day', day); openCater(); }; im.decode().then(open, open); return;
     }
     let last = '', n = 0; try { last = localStorage.getItem('sp:promo-day') || ''; n = +localStorage.getItem('sp:promo-n') || 0; } catch (e) { /* */ }
     if (!force && last === day) return;
     if (!sheet.hidden || $('#intro')) { setTimeout(maybePromo, 1500); return; }
-    const pool = D.deals.filter(d => !d.dine || (w.wd !== 'Friday' && w.wd !== 'Saturday' && w.wd !== 'Sunday' && w.h < 14));
+    if (!D.set.popDeal && !force) return;
+    const pool = D.deals.filter(d => d.ad && (!d.dine || ((d.days || [1, 2, 3, 4]).includes(D.wday()) && w.h < 14))); if (!pool.length) return;
     const d = pool[n % pool.length];
     try { localStorage.setItem('sp:promo-day', day); localStorage.setItem('sp:promo-n', n + 1); } catch (e) { /* */ }
     openDeal(d.id, null, true); sheet.classList.add('promo');
   }
 
   // ------------------------------------------------------------------ catering: the card, the pop-up, the notification and the dot on More
-  const SPREAD = 'assets/img/app/spread.webp';
+  const SPREAD = D.cater.photo ? `${D.cater.photo}?w=1100&fit=max&auto=format` : 'assets/img/app/spread.webp';
   const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* private window */ } return null; };
   const today = () => { const w = wall(Date.now()); return `${w.y}-${w.mo}-${w.d}`; };
   const ctTiers = () => `<ul class="ct-t">${D.catering.map(t => `<li><b>${t.n}</b><small>${t.r}</small><strong>${t.p}</strong></li>`).join('')}</ul>`;
   const ctPic = lazy => `<span class="ct-pic"><img src="${SPREAD}" alt="" width="1100" height="683"${lazy ? ' loading="lazy" fetchpriority="low"' : ''} decoding="async"></span>`;
-  const ctCard = lazy => `<div class="ctw"><a class="ctc" href="catering.html" data-ct aria-label="Catering: feed 5 to 50 and more. See the catering menu">${ctPic(lazy)}<span class="ctc-b"><span class="k">Birthdays, game days, office lunches</span><h2 class="disp">Catering</h2><span class="ctc-s">Feed 5 to 50+. 14” pizzas, wings by the 50, pans of pasta and salad.</span>${ctTiers()}<span class="ctc-n">Per 14” pizza. 24-hour notice preferred.</span><span class="btn">See the catering menu</span></span></a></div>`;
+  const ctCard = lazy => `<div class="ctw"><a class="ctc" href="catering.html" data-ct aria-label="Catering: feed 5 to 50 and more. See the catering menu">${ctPic(lazy)}<span class="ctc-b"><span class="k">${esc(D.cater.kicker)}</span><h2 class="disp">Catering</h2><span class="ctc-s">${esc(D.cater.line)}</span>${ctTiers()}<span class="ctc-n">${esc(D.cater.note)}</span><span class="btn">See the catering menu</span></span></a></div>`;
   function openCater() {
-    openSheet(`${head('Catering', 'Party coming up?')}<div class="sh-body">${ctPic()}<p class="it-d">Feed 5 to 50+. 14” pizzas, wings by the 50, pans of pasta and salad, subs and desserts.</p>${ctTiers()}<p class="ctc-n">Per 14” pizza. 24-hour notice preferred, pick up only.</p></div>
+    openSheet(`${head('Catering', D.cater.popTitle)}<div class="sh-body">${ctPic()}<p class="it-d">${esc(D.cater.line)}</p>${ctTiers()}<p class="ctc-n">${esc(D.cater.note)}</p></div>
       <div class="sh-foot"><button class="btn line" type="button" data-act="close">Not now</button><a class="btn" href="catering.html#cmenu" data-ct>See the menu</a></div>`, { label: 'Catering', cls: 'promo cater' });
   }
   // the notification: once a day, after half a minute on the menu or as soon as the bag is party size; never over a sheet, a toast or checkout
@@ -655,20 +687,20 @@
   function showNote() {
     hideNote(); noteSeen = setTimeout(() => mem('sp:cater-note', today()), 3000);   // read, not just glimpsed behind a dish that opened
     const e = noteEl = document.createElement('aside'); e.className = 'cnote'; e.setAttribute('role', 'status'); e.setAttribute('aria-label', 'Catering');
-    e.innerHTML = `<img src="assets/img/app/spread-s.webp" alt="" width="62" height="41"><span class="grow"><small>Catering</small><b>${partySize() ? 'Feeding a crowd?' : 'Party coming up?'}</b><span>14” pizzas from $9.99, wings by the 50.</span></span><a href="catering.html#cmenu" data-ct>See menu</a><button type="button" aria-label="Close">${ic('x')}</button>`;
+    e.innerHTML = `<img src="assets/img/app/spread-s.webp" alt="" width="62" height="41"><span class="grow"><small>Catering</small><b>${partySize() ? 'Feeding a crowd?' : esc(D.cater.popTitle)}</b><span>14” pizzas from ${esc(D.catering.map(t => t.p).sort((a, b) => parseFloat(a.slice(1)) - parseFloat(b.slice(1)))[0] || '')}, wings by the 50.</span></span><a href="catering.html#cmenu" data-ct>See menu</a><button type="button" aria-label="Close">${ic('x')}</button>`;
     document.body.append(e); e.querySelector('button').addEventListener('click', () => { mem('sp:cater-note', today()); hideNote(); });
     const arm = () => { clearTimeout(noteT); noteT = setTimeout(hideNote, 12000); };
     e.addEventListener('pointerenter', () => clearTimeout(noteT)); e.addEventListener('pointerleave', arm); e.addEventListener('focusin', () => clearTimeout(noteT)); e.addEventListener('focusout', arm);
     requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add('on'))); arm();
   }
   const noteOff = /[?&]nointro/.test(location.search) && !/[?&]note/.test(location.search);
-  if (!noteOff) setInterval(() => {
+  if (!noteOff && D.set.noteCatering) setInterval(() => {
     if (noteEl || document.hidden || !['menu', 'deals', 'bag'].includes(cur) || !sheet.hidden || $('#intro') || toastEl.classList.contains('on') || mem('sp:cater-note') === today() || liveOrders().length) return;
     if (++noteN >= 30 || (noteN > 2 && partySize())) showNote();
   }, 1000);
   // the dot on More: there until catering has been seen that day
   function renderDot() {
-    const on = mem('sp:cater-dot') !== today();
+    const on = D.set.dotCatering && mem('sp:cater-dot') !== today();
     $$('.nav-dot').forEach(d => { d.hidden = !on; const a = d.parentElement; if (on) a.setAttribute('aria-label', 'More, 1 notification: catering'); else a.removeAttribute('aria-label'); });
   }
   document.addEventListener('click', e => { if (e.target.closest('[data-ct]')) { mem('sp:cater-dot', today()); mem('sp:cater-note', today()); mem('sp:cater-day', today()); renderDot(); hideNote(); } });
@@ -789,7 +821,7 @@
       const pre = new Set(it.kind === 'pizza' ? it.tops : []);
       h = `<h2>Toppings</h2><div class="seg" role="radiogroup" aria-label="Where the next topping goes" style="--n:3;--at:${['left', 'whole', 'right'].indexOf(B.place)};margin-bottom:8px">${['left', 'whole', 'right'].map(w => `<button type="button" role="radio" aria-checked="${B.place === w}" data-act="b-half" data-w="${w}">${w === 'whole' ? 'Whole' : w[0].toUpperCase() + w.slice(1) + ' half'}</button>`).join('')}</div>
         <p class="b-help"><span class="lg">Tap a side of the pizza, or choose above. </span>Tap a topping again for <b style="color:var(--ink)">extra</b>, a third time to take it off<span class="lg">. ${money(D.byo.top[c.size])} each on a ${D.sizes[c.size].in}</span>.</p>
-        <div class="tiles">${D.tops.filter(t => t.byo || pre.has(t.k)).map(t => { const v = c.tops[t.k]; return `<button type="button" class="tile${v ? ' on' : ''}${pre.has(t.k) ? ' preset' : ''}" data-act="b-top" data-k="${t.k}" aria-pressed="${!!v}" aria-label="${esc(t.n)}${v ? `, on the ${v.w === 'whole' ? 'whole pizza' : v.w + ' half'}${v.x > 1 ? ', extra' : ''}` : ''}">${v ? `<span class="where">${v.w.toUpperCase()}${v.x > 1 ? ' ×2' : ''}</span>` : ''}<img src="${topImg(t.k)}" alt="" loading="lazy" fetchpriority="low" decoding="async">${esc(t.n)}<small>${pre.has(t.k) ? 'On this pizza' : '+' + money(D.byo.top[c.size])}</small></button>`; }).join('')}</div>`;
+        <div class="tiles">${D.tops.filter(t => t.byo || pre.has(t.k)).map(t => { const v = c.tops[t.k], so = out(t) && !v; return `<button type="button" class="tile${v ? ' on' : ''}${pre.has(t.k) ? ' preset' : ''}${so ? ' sold' : ''}"${so ? ' disabled' : ''} data-act="b-top" data-k="${t.k}" aria-pressed="${!!v}" aria-label="${esc(t.n)}${v ? `, on the ${v.w === 'whole' ? 'whole pizza' : v.w + ' half'}${v.x > 1 ? ', extra' : ''}` : ''}">${v ? `<span class="where">${v.w.toUpperCase()}${v.x > 1 ? ' ×2' : ''}</span>` : ''}<img src="${topImg(t.k)}" alt="" loading="lazy" fetchpriority="low" decoding="async">${esc(t.n)}<small>${pre.has(t.k) ? 'On this pizza' : '+' + money(D.byo.top[c.size])}</small></button>`; }).join('')}</div>`;
     }
     P.innerHTML = h;
     const price = unit(l) * B.qty + comboSum(), last = B.step === 4;
@@ -837,12 +869,12 @@
 
   function card(it, i) {
     if (it.id === 'byo') return `<article class="item wide fx" data-id="byo"><button class="item-hit" type="button" data-act="build" aria-label="Build your own pizza"></button><div class="grow"><p class="k">Half-and-half welcome</p><h3>Build Your Own Pizza</h3><p class="meta">Your size, crust, sauce, cheese and 18 toppings.</p><div class="pr"><span class="price">from ${money(D.byo.base[0])}</span><button class="btn cream sm" type="button" data-act="build" aria-label="Start building your pizza">Start ${ic('right')}</button></div></div><div class="ph"><img src="${img('byo')}" alt="A pizza with pepperoni and sausage on one half, mushrooms, peppers and olives on the other" decoding="async" width="480" height="480"></div></article>`;
-    return `<article class="item fx${it.small ? ' small' : ''}" style="--d:${(i % 3) * 60}ms" data-id="${it.id}">
+    return `<article class="item fx${it.small ? ' small' : ''}${out(it) ? ' sold' : ''}" style="--d:${(i % 3) * 60}ms" data-id="${it.id}">
       <button class="item-hit" type="button" data-act="item" data-id="${it.id}" aria-label="${esc(it.n)}: see sizes and options"></button>
-      ${it.tag ? `<span class="badge">${esc(it.tag)}</span>` : ''}
-      <div class="ph">${it.img ? `<img src="${img(it.img)}" alt="${esc(it.n)}" loading="lazy" fetchpriority="low" decoding="async" width="360" height="360">` : `<span class="mark" aria-hidden="true">${it.mark}</span>`}</div>
+      ${out(it) ? '<span class="badge so">Sold out today</span>' : it.tag ? `<span class="badge">${esc(it.tag)}</span>` : ''}
+      <div class="ph${it.flat ? ' flat' : ''}">${it.img ? `<img src="${img(it.img)}" alt="${esc(it.n)}" loading="lazy" fetchpriority="low" decoding="async" width="360" height="360">` : `<span class="mark" aria-hidden="true">${it.mark}</span>`}</div>
       <h3>${esc(it.n)}</h3><p class="meta">${esc(metaTxt(it))}</p>
-      <div class="pr"><span class="price">${fromPrice(it)}</span><button class="plus" type="button" data-act="quick" data-id="${it.id}" aria-label="Add ${esc(it.kind === 'simple' ? it.n : 'a large ' + it.n)} to your bag">${ic('plus')}</button></div></article>`;
+      <div class="pr"><span class="price">${fromPrice(it)}</span><button class="plus" type="button"${out(it) ? ' disabled' : ''} data-act="quick" data-id="${it.id}" aria-label="Add ${esc(it.kind === 'simple' ? it.n : 'a large ' + it.n)} to your bag">${ic('plus')}</button></div></article>`;
   }
   function adCard(d, i) {
     return `<article class="adcard fx" style="--d:${(i % 4) * 60}ms" data-id="${d.id}"><button class="ad-hit" type="button" data-act="deal-open" data-id="${d.id}" aria-label="${esc(d.title)}: see the offer"></button><img src="${adSrc(d)}" alt="${esc(d.title)}. ${esc(d.line)}" width="360" height="450" loading="lazy" fetchpriority="low" decoding="async"><div class="ad-foot"><span class="ad-tag">${esc(d.tag)}</span><button class="chip add" type="button" data-act="deal" data-id="${d.id}">${dealAct(d)}</button></div></article>`;
@@ -878,7 +910,7 @@
       const body = subs.map(s => `${subs.length > 1 ? `<p class="sub-h">${esc(s)}</p>` : ''}<div class="grid">${its.filter(i => i.sec === s).map(card).join('')}</div>`).join('');
       return `<section class="msec" id="c-${c.k}" data-cat="${c.k}" aria-label="${esc(c.n)}"><div class="sec-h"><h2>${esc(c.n)}</h2></div><p class="sec-d">${esc(c.d)}</p>${its.some(i => i.cat === 'pizza') ? '<p class="sec-n">14” Large shown · tap + to add</p>' : ''}${body}</section>`;
     }).join('');
-    rest.innerHTML = `${greet ? `<div class="welcome fx"><h1 class="disp">${S.profile ? 'Welcome back, ' + esc(S.profile.name.split(' ')[0]) : 'Welcome back'}</h1>${ptsBar()}</div>${usualHTML()}${S.favs.length ? `<div class="sec-h" style="padding-top:18px"><h2 style="font-size:24px">Your favorites</h2><small>One tap</small></div><div class="favs">${S.favs.map(favCard).join('')}</div>` : ''}` : ''}
+    rest.innerHTML = `${noticeHTML()}${greet ? `<div class="welcome fx"><h1 class="disp">${S.profile ? 'Welcome back, ' + esc(S.profile.name.split(' ')[0]) : 'Welcome back'}</h1>${ptsBar()}</div>${usualHTML()}${S.favs.length ? `<div class="sec-h" style="padding-top:18px"><h2 style="font-size:24px">Your favorites</h2><small>One tap</small></div><div class="favs">${S.favs.map(favCard).join('')}</div>` : ''}` : ''}
       <div class="sec-h"><h2>Online deals</h2><a class="link" href="#deals">See all</a></div>
       <div class="strip ads">${D.deals.map(adCard).join('')}</div>
       ${build}
@@ -1007,6 +1039,7 @@
   let REV = null;
   function review(wallet) {
     if (!S.store) return needStore(() => go('checkout'));
+    if (blocked()) return;
     const who = validate(wallet); if (!who) return;
     const t = totals(), st = STORE[S.store], del = S.mode === 'delivery', r = readyAt(), sch = (S.when && S.when > Date.now()) || !asapOK();
     const f = $('#co'), card = f && f.elements.card ? digits(f.elements.card.value).slice(-4) : '';
@@ -1029,6 +1062,7 @@
   }
   function place(wallet, who) {
     if (!S.store) return needStore(() => go('checkout'));
+    if (blocked()) return;
     who = who || validate(wallet); if (!who) return;
     if (S.mode === 'delivery' && who.addr) S.addr = who.addr;
     const ov = document.createElement('div'); ov.className = 'paying'; ov.innerHTML = `<div><i></i><b style="font: 700 17px/1.2 var(--sans);display:block">${wallet ? 'Paying with ' + esc(wallet) : 'Placing your order'}…</b><small style="display:block;font: 500 12.5px/1.4 var(--sans);color:var(--mute);margin-top:6px">Preview: nothing is charged</small></div>`;
@@ -1188,7 +1222,7 @@
   }
   function vMore() {
     mem('sp:cater-dot', today()); renderDot();
-    const L = (h, i, t, ext) => `<a href="${h}">${ic(i)}<span class="grow">${t}</span>${ic('right', 'go')}</a>`;
+    const L = (h, i, t, ext) => (D.hiddenPages || []).includes(h.replace('.html', '')) ? '' : `<a href="${h}">${ic(i)}<span class="grow">${t}</span>${ic('right', 'go')}</a>`;
     view.innerHTML = `<div class="vw"><div class="page-h"><h1 class="disp">More</h1></div>
       <div class="pad">${ctCard()}</div><div class="mgrid one"><button class="bcard c3 rw" type="button" data-act="account" style="text-align:left"><img src="assets/img/app/rewards-wide.webp" alt="" width="1200" height="516"><b>Rewards</b><small>${S.profile ? S.profile.points + ' points' : 'A point for every dollar'}</small></button></div>
       <div class="card mlist">${L('gift-cards.html', 'gift', 'Gift cards')}${L('locations.html', 'pin', 'Locations & hours')}${L('our-story.html', 'book', 'Our story')}${L('inside.html', 'film', 'Inside the kitchen')}${L('menu.html', 'slice', 'The full menu, story style')}${L('offers.html', 'spin', 'Spin for a deal')}${L('franchise.html', 'flag', 'Own a franchise')}${L('join-team.html', 'brief', 'Join our team')}${L('contact-us.html', 'chat', 'Contact us')}</div>
@@ -1246,6 +1280,7 @@
       const it = ITEM[el.dataset.id]; if (it.id === 'byo') return openBuilder();
       const from = el.closest('.item, .addon, .res, .fav'), im = from && $('img', from);
       needStore(() => {
+        if (out(it)) { toast({ img: it.img, t: it.n, s: outTxt() }); return; }
         const l = it.kind === 'simple' ? { kind: 'simple', id: it.id, cfg: simpleCfg(it), qty: 1 } : { kind: it.kind, id: it.id, cfg: pizzaCfg(it), qty: 1 };
         const before = clone(S.cart); addLine(l); fly(im); markAdded(it.id);
         const added = S.cart.find(x => sig(x) === sig(l));
@@ -1296,7 +1331,7 @@
     edit: el => { const l = S.cart.find(x => x.uid === el.dataset.uid); if (!l) return; if (l.kind === 'deal') openDeal(l.id, l.uid); else if (l.kind === 'fixed') toast({ t: l.n, s: 'Added from another page; remove it and add it again here to change it.' }); else openItem(l.id, l.uid); },
     code: () => { const v = ($('#code') || {}).value.trim().toUpperCase(); if (!v) { S.code = ''; save(); route(true); return; } if (D.codes[v]) { S.code = v; save(); route(true); toast({ t: `${v} applied`, s: D.codes[v].n }); } else toast({ t: 'That code isn’t valid', s: 'Try BOGOPIZZA, BOGOWINGS or BOGOPASTA.' }); },
     redeem: () => { addLine({ kind: 'simple', id: R.rewardItem, cfg: simpleCfg(ITEM[R.rewardItem]), qty: 1, free: true }); route(true); },
-    checkout: () => { if (!S.store) return needStore(() => go('checkout')); go('checkout'); },
+    checkout: () => { if (!S.store) return needStore(() => go('checkout')); if (!blocked()) go('checkout'); },
     'up-add': () => {
       const names = CB ? CB.ids.filter(id => CB.sel.includes(id)).map(id => ITEM[id].n) : [], ids = addCombo(); closeSheet();
       if (!ids.length) return;
@@ -1425,6 +1460,10 @@
   renderRail();
   addEventListener('resize', (() => { let w = isWide(); return () => { if (isWide() !== w) { w = isWide(); refresh(); } else opPill(); }; })());
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { [$('#op-a'), $('#op-b')].forEach(e => { e.__fit = ''; }); opPill(); });
+  // the owner's headline, line and picture on the first screen
+  if (D.set.heroTitle) { const t = D.set.heroTitle.split('\n').map(x => x.trim()).filter(Boolean); $('h1', heroNode).innerHTML = t.map((x, i) => i === t.length - 1 && t.length > 1 ? `<em>${esc(x)}</em>` : esc(x)).join('<br>'); }
+  if (D.set.heroLine) $('.hero-sub', heroNode).textContent = D.set.heroLine;
+  if (D.set.heroPhoto) { const u = `${D.set.heroPhoto}?w=1100&fit=max&auto=format`; $$('source', heroNode).forEach(x => { x.srcset = u; }); $('.hero-pz', heroNode).src = u; }
   renderDot(); refresh(); route(); runIntro(); setTimeout(maybePromo, 4200);
   // if the phone already allows location, quietly suggest the nearest store on the first screen
   if (!S.store && navigator.permissions && navigator.geolocation) navigator.permissions.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted') locate(); }).catch(() => {});
