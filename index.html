@@ -28,12 +28,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/img/app/hero.webp" media="(max-width: 1023px)" fetchpriority="high">
-<link rel="stylesheet" href="css/app.css?v=32">
-<link rel="stylesheet" href="css/crew.css?v=32">
+<link rel="stylesheet" href="css/app.css?v=33">
+<link rel="stylesheet" href="css/crew.css?v=33">
 <script>try { var s = JSON.parse(localStorage.getItem('sp-app') || '{}'); if (s.store) document.documentElement.classList.add('has-store'); } catch (e) {}
 // the logo animation plays once per visit on the home screen; deep links, repeat views and reduced motion go straight to ordering
 try { var q = location.search, h = location.hash, intro = /[?&]intro/.test(q) || (!/nointro/.test(q) && !matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('sp:app-intro') && (!h || h === '#' || h === '#menu') && !/[?&]store=/.test(q));
-  if (!intro) document.documentElement.classList.add('no-intro'); else ['js/film.js?v=32', 'assets/sprites/sprites.json'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.href = u; l.as = /json$/.test(u) ? 'fetch' : 'script'; if (/json$/.test(u)) l.crossOrigin = 'anonymous'; document.head.appendChild(l); });
+  if (!intro) document.documentElement.classList.add('no-intro'); else ['js/film.js?v=33', 'assets/sprites/sprites.json'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.href = u; l.as = /json$/.test(u) ? 'fetch' : 'script'; if (/json$/.test(u)) l.crossOrigin = 'anonymous'; document.head.appendChild(l); });
 } catch (e) { document.documentElement.classList.add('no-intro'); }</script>
 </head>
 <body class="app">
@@ -97,6 +97,7 @@ try { var q = location.search, h = location.hash, intro = /[?&]intro/.test(q) ||
   <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0112 7.3a4.2 4.2 0 017.5 2.5C19.5 15.4 12 20 12 20z"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/></symbol>
@@ -122,8 +123,8 @@ try { var q = location.search, h = location.hash, intro = /[?&]intro/.test(q) ||
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
 </svg>
 
-<script src="js/app-data.js?v=32" defer></script>
-<script src="js/app.js?v=32" defer></script>
-<script src="js/crew.js?v=32" defer></script>
+<script src="js/app-data.js?v=33" defer></script>
+<script src="js/app.js?v=33" defer></script>
+<script src="js/crew.js?v=33" defer></script>
 </body>
 </html>

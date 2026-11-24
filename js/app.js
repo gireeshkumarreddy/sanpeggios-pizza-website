@@ -76,7 +76,9 @@
   const sizeLabel = i => `${D.sizes[i].in} ${D.sizes[i].n}`;
   // a dish whose photo follows a choice (each wing flavour has its own photo once it is in D.flavImg)
   const flavKey = (id, cfg) => { const m = D.flavImg && D.flavImg[id], it = ITEM[id]; if (!m || !it || !it.groups || !cfg || !cfg.sel) return null; const g = it.groups.find(x => x.k === 'flav'); const f = g && g.ch[cfg.sel.flav || 0]; return (f && m[f.n]) || null; };
-  const lineImg = l => l.kind === 'fixed' ? null : l.kind === 'deal' ? (DEAL[l.id] || {}).img : (l.kind === 'simple' && flavKey(l.id, l.cfg)) || ITEM[l.id].img;
+  const SAUCE_KEY = { 'Homemade red': 'red', Alfredo: 'alfredo', BBQ: 'bbq', Pesto: 'pesto', 'Mild Buffalo': 'buffalo', 'Tikka masala': 'tikka' };
+  const builtKey = l => l.id === 'byo' && l.cfg && SAUCE_KEY[l.cfg.sauce] && (l.cfg.sauce !== 'Homemade red' || l.cfg.cheese !== 'Regular') ? `base/${SAUCE_KEY[l.cfg.sauce]}-${(l.cfg.cheese || 'Regular').toLowerCase()}` : '';
+  const lineImg = l => l.kind === 'fixed' ? null : l.kind === 'deal' ? (DEAL[l.id] || {}).img : (l.kind === 'simple' && flavKey(l.id, l.cfg)) || builtKey(l) || ITEM[l.id].img;
   const lsrc = l => l.kind === 'fixed' ? l.img : img(lineImg(l) || 'cheese');
   const lineMark = l => l.kind === 'simple' && !ITEM[l.id].img ? ITEM[l.id].mark : '';
   function lineTitle(l) {
@@ -137,8 +139,8 @@
     if (!CB || !CB.ids.includes(id)) return;
     const was = CB.sel.includes(id), now = on == null ? !was : on;
     CB.sel = now ? [...new Set([...CB.sel, id])] : CB.sel.filter(x => x !== id);
-    const row = $('#cb-row', sheet); if (row) row.innerHTML = comboRow();
-    if (IS) renderItem(); else if (SI) renderSimple(); else if (DS) dealFoot();
+    if (cur === 'build' && B && sheet.hidden) renderBuild();
+    else { const row = $('#cb-row', sheet); if (row) row.innerHTML = comboRow(); if (IS) renderItem(); else if (SI) renderSimple(); else if (DS) dealFoot(); }
     if (now && !was) crew('react', pick(['Great combo!', 'Now that’s a combo!', 'Perfect together!']), { ms: 1800 });
   }
   // the chef on an open sheet suggests the first add-on; tapping the bubble ticks it
@@ -211,11 +213,36 @@
 
   // ------------------------------------------------------------------ header, ticket, bag buttons, pane
   let shownTotal = 0;
+  // an order already placed: its store, address and time are fixed. On its tracker the header shows that order, locked;
+  // anywhere else the header is for the next order, and says so.
+  const liveOrders = () => S.orders.filter(o => STORE[o.store] && orderClock(o).p < 1);
+  const orderOnView = () => cur === 'order' ? S.orders.find(o => '#order/' + o.id === location.hash) || null : null;
+  const orderWhere = o => o.mode === 'delivery' ? `Delivery to ${o.addr}` : `Pickup at Sanpeggio’s ${STORE[o.store].n}`;
+  // the longest wording that fits the header at this width
+  function fit(el, texts) {
+    const key = el.clientWidth + '|' + texts.join('|'); if (el.__fit === key) return el.textContent;
+    for (const t of texts) { el.textContent = t; if (el.scrollWidth <= el.clientWidth + .5 || !el.clientWidth) break; }
+    el.__fit = key; return el.textContent;
+  }
+  function opPill() {
+    const st = STORE[S.store], o = orderOnView(), b = $('#op'), next = !o && liveOrders().length;
+    b.classList.toggle('locked', !!o);
+    b.setAttribute('aria-label', o ? `Order SP ${o.id}: ${orderWhere(o)}. The store can’t be changed after ordering.` : next ? 'Change pickup or delivery, store and time for your next order' : 'Change pickup or delivery, store and time');
+    const del = S.mode === 'delivery', names = x => [x.n, x.n.replace(/ South$/, '')];
+    if (o) {
+      const p = orderClock(o).p, day = fmtDay(o.ready) === 'Today' ? '' : fmtDay(o.ready) + ' ', t = day + fmtT(o.ready), od = o.mode === 'delivery', os = STORE[o.store];
+      const a = fit($('#op-a'), od ? [`Order SP ${o.id} · Delivery`, 'Delivery'] : [`Order SP ${o.id} · ${os.n}`, `Pickup · ${os.n}`, ...names(os)]);
+      const v = p >= 1 ? (od ? 'Delivered' : 'Ready since') : od ? 'Arrives about' : 'Ready about';
+      fit($('#op-b'), /SP/.test(a) ? [`${v} ${t}`, `${v.split(' ')[0]} ${t}`, t] : [`Order SP ${o.id} · ${t}`, `SP ${o.id} · ${t}`, `SP ${o.id}`]);
+    } else if (st) {
+      const a = fit($('#op-a'), del ? [`${next ? 'Next delivery' : 'Delivery'} · ${S.addr || 'add your address'}`] : [...(next ? [`Next pickup · ${st.n}`] : []), `Pickup · ${st.n}`, ...names(st)]);
+      const w = whenTxt(true), t = S.when && S.when > Date.now() ? w : asapOK() ? fmtT(readyAt()) : opensTxt();
+      fit($('#op-b'), next && !/^Next/.test(a) ? [`Next order · ${t}`, 'Next order'] : [w, w.replace(/ about/, ''), ...(asapOK() ? [] : ['Order ahead']), t]);
+    } else { fit($('#op-a'), ['Choose pickup or delivery', 'Pickup or delivery', 'Choose store']); fit($('#op-b'), ['7 kitchens around Birmingham', '7 kitchens']); }
+    $('#op-ic').innerHTML = ic(o ? 'lock' : S.mode === 'delivery' ? 'moto' : 'box');
+  }
   function refresh() {
-    const st = STORE[S.store];
-    $('#op-a').textContent = st ? (S.mode === 'delivery' ? `Delivery · ${S.addr || 'add your address'}` : `Pickup · ${st.n}`) : 'Choose pickup or delivery';
-    $('#op-b').textContent = st ? whenTxt(true) : '7 kitchens around Birmingham';
-    $('#op-ic').innerHTML = ic(S.mode === 'delivery' ? 'moto' : 'box');
+    opPill();
     document.documentElement.classList.toggle('has-store', !!S.store);
     // ticket (first screen)
     const seg = $('#ticket .seg'); if (seg) { seg.style.setProperty('--at', S.mode === 'delivery' ? 1 : 0); $$('button', seg).forEach(b => b.setAttribute('aria-checked', b.dataset.mode === S.mode)); }
@@ -385,7 +412,7 @@
       ${SS.msg ? `<p class="note" style="margin-bottom:12px">${ic('store')}<span>${esc(SS.msg)}</span></p>` : ''}
       <div class="seg" role="radiogroup" aria-label="Pickup or delivery" style="--at:${SS.mode === 'delivery' ? 1 : 0}"><button type="button" role="radio" aria-checked="${SS.mode === 'pickup'}" data-act="ss-mode" data-mode="pickup">${ic('box')}Pickup</button><button type="button" role="radio" aria-checked="${SS.mode === 'delivery'}" data-act="ss-mode" data-mode="delivery">${ic('moto')}Delivery</button></div>
       ${SS.mode === 'delivery' ? `<label class="field" style="margin-top:12px"><span>Deliver to</span><input id="ss-addr" autocomplete="street-address" placeholder="Street address, apt" value="${esc(SS.addr)}"></label>` : ''}
-      <div class="search-row"><input id="ss-q" type="search" placeholder="City, ZIP or store name" aria-label="Find a store by city, ZIP or name" value="${esc(SS.q)}"><button class="locate" type="button" data-act="locate" aria-label="Use my location">${ic('loc')}</button></div>
+      <div class="search-row"><input id="ss-q" type="search" placeholder="City, ZIP or store" aria-label="Find a store by city, ZIP or name" value="${esc(SS.q)}"><button class="locate" type="button" data-act="locate" aria-label="Use my location">${ic('loc')}</button></div>
       <div class="smap" id="smap-slot" aria-hidden="false"><svg viewBox="0 0 360 180" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 40 C 80 70, 150 60, 200 110 S 300 150, 370 130" stroke="#fff" stroke-width="9" fill="none"/><path d="M40 -10 C 70 60, 120 120, 110 200" stroke="#fff" stroke-width="7" fill="none"/><path d="M230 -10 C 220 60, 260 120, 250 200" stroke="#fff" stroke-width="7" fill="none"/><path d="M-10 150 C 90 130, 180 170, 370 60" stroke="#fff" stroke-width="5" fill="none" opacity=".8"/></svg>${pins}${me}</div>
       <p class="k" style="margin:16px 0 8px">${SS.mode === 'delivery' ? 'Delivering from' : 'Pick up from'}</p>
       <div class="stores" role="radiogroup" aria-label="Stores">${list.map(s => { const d = dist(s); return `<button type="button" class="store" role="radio" aria-checked="${s.id === SS.store}" data-act="ss-store" data-id="${s.id}"><span class="radio"></span><span class="grow"><b>${esc(s.n)}</b><small>${esc(s.a)}, ${esc(s.c.split(',')[0])}</small><small class="${sOK.ok ? 'ok' : 'shut'}">${sOK.ok ? `${SS.mode === 'delivery' ? 'Delivery' : 'Ready'} in ~${storePrep(s)} min` : `Closed now · opens ${first ? (fmtDay(first) === 'Today' ? '' : fmtDay(first) === 'Tomorrow' ? 'tomorrow ' : fmtDay(first) + ' ') + fmtT(first) : 'soon'}`}</small></span>${d != null ? `<span class="mi">${d.toFixed(1)} mi</span>` : ''}</button>`; }).join('') || '<p class="note">No store matches that. Try a city such as Hoover, Pelham or Birmingham.</p>'}</div>
@@ -413,7 +440,7 @@
     S.mode = SS.mode; S.store = SS.store; S.addr = SS.addr.trim(); S.when = SS.when;
     if (!S.when && !asapOK()) S.when = slotsFor(0)[0] || slotsFor(1)[0];
     const then = SS.then; persist(); closeSheet(); refresh();
-    toast({ t: `${S.mode === 'delivery' ? 'Delivery from' : 'Pickup at'} ${STORE[S.store].n}`, s: whenTxt(), ms: 2600 });
+    const lv = liveOrders()[0]; toast({ t: `${lv ? 'Next order: ' : ''}${S.mode === 'delivery' ? 'delivery from' : 'pickup at'} ${STORE[S.store].n}`.replace(/^./, c => c.toUpperCase()), s: lv ? `Order SP ${lv.id} stays at ${STORE[lv.store].n}.` : whenTxt(), ms: lv ? 3600 : 2600 });
     if (cur === 'menu' && first) { route(); scrollTo({ top: 0 }); }
     else if (cur === 'menu' || cur === 'bag' || cur === 'checkout') route(true);
     if (then) setTimeout(then, 350);
@@ -580,70 +607,134 @@
   let B = null;
   function openBuilder(o = {}) {
     const it = ITEM[o.id || 'byo'];
-    B = { id: it.id, cfg: o.cfg ? clone(o.cfg) : pizzaCfg(it), editUid: o.editUid || null, qty: o.qty || 1, step: o.step ?? (it.kind === 'pizza' ? 4 : 0), place: 'whole', drawn: new Set() };
+    B = { id: it.id, cfg: o.cfg ? clone(o.cfg) : pizzaCfg(it), editUid: o.editUid || null, qty: o.qty || 1, step: o.step ?? (it.kind === 'pizza' ? 4 : 0), place: 'whole', cb: o.editUid ? null : { ids: combosFor([it.id]), sel: o.sel || [] } };
     closeSheet(); go('build');
   }
   const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
-  function piecesFor(k, v) {
-    let seed = hash(k) || 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    const n = Math.round((v.w === 'whole' ? 8 : 5) * (v.x > 1 ? 1.6 : 1)), out = [];
-    for (let i = 0; i < n; i++) {
-      let x, y, t = 0;
-      do { const r = 36 * Math.sqrt(rnd()), a = rnd() * Math.PI * 2; x = 50 + r * Math.cos(a); y = 50 + r * Math.sin(a); t++; } while (t < 30 && ((v.w === 'left' && x > 46) || (v.w === 'right' && x < 54)));
-      out.push([x, y, Math.round(rnd() * 360)]);
+  // Where a topping's pieces go. Each topping is spread evenly over the whole cheese (or its half), out to the crust, leaving
+  // as much room as it can to the toppings already there. Once placed, pieces stay where they are.
+  const CHEESE_R = 40.5;   // cheese radius, % of the picture's width
+  const TOP_W = { pepperoni: 15, ham: 11, bacon: 12.5, chicken: 11.5, meatballs: 12, sausage: 11.5, beef: 11.5, mushrooms: 13, onions: 14, 'green-peppers': 14, 'banana-peppers': 12, jalapenos: 11, 'black-olives': 8.5, 'green-olives': 8.5, 'sun-dried-tomatoes': 11, tomatoes: 14, spinach: 12, pineapple: 11.5, 'hot-peppers': 13 };
+  const topW = k => TOP_W[k] || 12;
+  function layout(k, v, taken) {
+    let seed = hash(k + v.w) % 2147483646 + 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < 5; i++) rnd();
+    const w = topW(k), kinds = Object.keys(B.cfg.tops).length, half = v.w !== 'whole', side = v.w === 'left' ? -1 : 1;
+    const N = Math.round((w < 10 ? 18 : 15) * (kinds > 8 ? .67 : kinds > 4 ? .8 : 1) * (v.x > 1 ? 1.5 : 1) * (half ? .5 : 1));
+    const R1 = CHEESE_R - w * .42, gap = w * .4, pts = [];
+    const keep = p => {   // inside the cheese, and on its own side of the cut
+      if (half && side * (p[0] - 50) < gap) p[0] = 50 + side * gap;
+      const dx = p[0] - 50, dy = p[1] - 50, r = Math.hypot(dx, dy);
+      if (r > R1) { p[0] = 50 + dx * R1 / r; p[1] = 50 + dy * R1 / r; if (half && side * (p[0] - 50) < gap) { p[0] = 50 + side * gap; p[1] = 50 + Math.sign(dy || 1) * Math.sqrt(R1 * R1 - gap * gap); } }
+    };
+    // start on a spiral, then let the pieces push apart until they fill the cheese; other toppings push too, more gently
+    const a0 = rnd() * Math.PI * 2, G = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) { const p = half ? [50 + side * (gap + rnd() * (R1 - gap)), 50 + (rnd() - .5) * 1.8 * R1] : [50 + R1 * Math.sqrt((i + .5) / N) * Math.cos(a0 + i * G), 50 + R1 * Math.sqrt((i + .5) / N) * Math.sin(a0 + i * G)]; keep(p); pts.push(p); }
+    const own = R1 * Math.sqrt((half ? 2.15 : 4.5) / N);
+    for (let t = 0; t < 90; t++) {
+      const f = .5 * (1 - t / 110);
+      pts.forEach((p, i) => {
+        let mx = 0, my = 0;
+        const push = (q, reach, k2) => { const dx = p[0] - q[0], dy = p[1] - q[1], d = Math.hypot(dx, dy) || .01; if (d < reach) { mx += dx / d * (reach - d) * k2; my += dy / d * (reach - d) * k2; } };
+        pts.forEach((q, j) => { if (j !== i) push(q, own, .5); });
+        taken.forEach(q => push(q, (w + q[3]) * .46, .3));
+        p[0] += mx * f; p[1] += my * f; keep(p);
+      });
     }
-    return out;
+    return pts.map(([x, y]) => [x + (rnd() - .5) * 1.4, y + (rnd() - .5) * 1.4, Math.round(rnd() * 360), w]);
+  }
+  function piecesFor(k, v) {
+    const key = k + '|' + v.w + '|' + v.x; B.spots = B.spots || {};
+    if (!B.spots[k] || B.spots[k].key !== key) {
+      const taken = []; Object.entries(B.spots).forEach(([o, s]) => { if (o !== k && B.cfg.tops[o]) taken.push(...s.pts); });
+      B.spots[k] = { key, pts: layout(k, v, taken) };
+    }
+    return B.spots[k].pts;
   }
   function drawTops(animateKeys) {
     const pz = $('#bpz'); if (!pz) return;
     $$('.tp', pz).forEach(e => e.remove());
+    Object.keys(B.spots || {}).forEach(k => { if (!B.cfg.tops[k]) delete B.spots[k]; });
+    const all = [];
+    Object.entries(B.cfg.tops).forEach(([k, v]) => piecesFor(k, v).forEach(([x, y, r, w], i) => all.push({ k, x, y, r, w, i, z: -w + (hash(k + i) % 100) / 22 })));
+    all.sort((p, q) => p.z - q.z);   // wide flat toppings underneath, small ones on top, mixed together
     const frag = document.createDocumentFragment();
-    Object.entries(B.cfg.tops).forEach(([k, v]) => piecesFor(k, v).forEach(([x, y, r], i) => {
-      const e = new Image(); e.src = topImg(k); e.alt = ''; e.className = 'tp' + (animateKeys && animateKeys.has(k) && !reduce ? ' drop' : '');
-      e.style.cssText = `left:${x}%;top:${y}%;rotate:${r}deg;--r0:${r + 90}deg;--dl:${i * 45}ms`; frag.append(e);
-    }));
+    all.forEach(({ k, x, y, r, w, i }) => {
+      const e = new Image(); e.src = pieceImg(k, i); e.alt = ''; e.className = 'tp' + (animateKeys && animateKeys.has(k) && !reduce ? ' drop' : ''); e.dataset.k = k;
+      e.style.cssText = `left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;width:${w}%;rotate:${r}deg;--r0:${r + 90}deg;--dl:${i * 35}ms`; frag.append(e);
+    });
     pz.insertBefore(frag, $('.split', pz));
   }
+  // toppings photographed as several different pieces; the rest have one
+  const PIECES = { sausage: 6, beef: 6, bacon: 6, chicken: 6, ham: 6, meatballs: 6, onions: 6, pineapple: 6 };
+  const pieceImg = (k, i) => PIECES[k] ? topImg(`${k}-${1 + i % PIECES[k]}`) : topImg(k);
+  // the pizza under the toppings: one photo per sauce and cheese level
+  const baseKey = c => `${SAUCE_KEY[c.sauce] || 'red'}-${(c.cheese || 'Regular').toLowerCase()}`;
+  const baseImg = c => `assets/img/app/base/${baseKey(B && B.step === 2 ? { ...c, cheese: 'None' } : c)}.webp`;   // on the sauce step, the sauce before the cheese goes on
+  const baseAlt = c => `Your pizza: ${c.sauce.toLowerCase()} sauce, ${c.cheese === 'None' ? 'no' : c.cheese.toLowerCase()} cheese`;
+  function drawBase(now) {
+    const box = $('#bpz .bases'); if (!box) return;
+    const src = baseImg(B.cfg), top = box.lastElementChild; if (top && top.dataset.src === src) return;
+    const e = new Image(); e.className = 'base'; e.alt = baseAlt(B.cfg); e.dataset.src = src; e.decoding = 'async';
+    const put = () => {
+      if (!B || baseImg(B.cfg) !== src || !document.contains(box)) return;   // another sauce was picked while this one loaded
+      const old = [...box.children]; box.append(e);
+      if (now || reduce) { old.forEach(x => x.remove()); return; }
+      e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' }).onfinish = () => old.forEach(x => x.remove());
+    };
+    e.onload = put; e.onerror = () => { e.onerror = null; e.src = 'assets/img/app/pie.webp'; };
+    e.src = src;
+  }
+  // the other sauces (or cheese levels) are fetched while the customer reads the step, so a tap shows the new pizza at once
+  const warmed = new Set();
+  function warmBases() {
+    const c = B.cfg, list = B.step === 1 || B.step === 2 ? D.sauces.map(s => ({ ...c, sauce: s })) : B.step === 3 ? D.cheeses.map(q => ({ ...c, cheese: q })) : [];
+    list.filter(x => x.sauce !== 'Tikka masala' || c.sauce === 'Tikka masala').map(x => B.step === 1 ? `assets/img/app/base/${baseKey({ ...x, cheese: 'None' })}.webp` : baseImg(x)).forEach(u => { if (!warmed.has(u)) { warmed.add(u); const i = new Image(); i.fetchPriority = 'low'; i.src = u; } });
+  }
   function vBuild() {
-    if (!B) B = { id: 'byo', cfg: pizzaCfg(ITEM.byo), editUid: null, qty: 1, step: 0, place: 'whole' };
+    if (!B) B = { id: 'byo', cfg: pizzaCfg(ITEM.byo), editUid: null, qty: 1, step: 0, place: 'whole', cb: { ids: combosFor(['byo']), sel: [] } };
     const it = ITEM[B.id];
     view.innerHTML = `<div class="vw bld" id="bld"><div class="page-h bld-h"><a class="hbtn" href="#menu" aria-label="Back to the menu">${ic('left')}</a><h1 class="disp" style="font-size:30px">${it.id === 'byo' ? 'Build your own' : esc(it.n)}</h1></div><div class="bld-top">
         <div class="steps" role="tablist" aria-label="Build steps" id="b-steps"></div>
-        <div class="bpz" id="bpz" data-place="${B.place}" style="--pz:${PZ[B.cfg.size]}px"><span class="hl"></span><img class="base" src="assets/img/app/pie.webp" alt="Your pizza"><span class="split"></span><button type="button" class="half l" data-act="b-half" data-w="left" aria-label="Put toppings on the left half"></button><button type="button" class="half r" data-act="b-half" data-w="right" aria-label="Put toppings on the right half"></button></div>
+        <div class="bpz" id="bpz" data-place="${B.place}" style="--pz:${PZ[B.cfg.size]}px"><span class="hl"></span><span class="bases"></span><span class="split"></span><button type="button" class="half l" data-act="b-half" data-w="left" aria-label="Put toppings on the left half"></button><button type="button" class="half r" data-act="b-half" data-w="right" aria-label="Put toppings on the right half"></button></div>
       </div>
       <div class="bld-panel" id="b-panel"></div>
       <div class="bld-foot" id="b-foot"></div></div>`;
-    renderBuild(); drawTops(new Set(Object.keys(B.cfg.tops)));
+    drawBase(true); renderBuild(); drawTops(new Set(Object.keys(B.cfg.tops)));
   }
   function renderBuild() {
-    const it = ITEM[B.id], c = B.cfg, l = { kind: it.kind, id: it.id, cfg: c };
+    const it = ITEM[B.id], c = B.cfg, l = { kind: it.kind, id: it.id, cfg: c }; CB = B.cb;
     requestAnimationFrame(() => { const st = $('#b-steps'), on = st && $('.on', st); if (on) st.scrollTo({ left: Math.max(0, on.offsetLeft - 16), behavior: reduce ? 'auto' : 'smooth' }); });
     $('#b-steps').innerHTML = STEPS.map((s, i) => `<button type="button" role="tab" aria-selected="${i === B.step}" class="${i === B.step ? 'on' : i < B.step ? 'done' : ''}" data-act="b-step" data-i="${i}">${i < B.step ? ic('check') : ''}${s}</button>`).join('');
-    const pz = $('#bpz'); pz.style.setProperty('--pz', PZ[c.size] + 'px'); pz.dataset.place = B.step === 4 ? B.place : 'whole'; $('#bld').dataset.step = B.step;
+    const pz = $('#bpz'); pz.style.setProperty('--pz', PZ[c.size] + 'px'); pz.dataset.place = B.step === 4 ? B.place : 'whole'; $('#bld').dataset.step = B.step; drawBase(); warmBases();
     const P = $('#b-panel'); let h = '';
     if (B.step === 0) h = `<h2>Size</h2><p>Watch the pizza grow. Prices for a cheese pizza${it.kind === 'pizza' ? ' as the chef makes it' : ''}.</p><div class="sizes" role="radiogroup" aria-label="Size">${D.sizes.map((s, i) => `<button type="button" class="sz" role="radio" aria-checked="${c.size === i}" data-act="b-size" data-i="${i}"><i style="width:${12 + i * 7}px;height:${12 + i * 7}px"></i><b>${s.in}</b><small>${s.n}</small><em>${money(unit({ ...l, cfg: { ...c, size: i, crust: 'ny', cheese: 'Regular', tops: it.kind === 'pizza' ? Object.fromEntries(it.tops.map(k => [k, { w: 'whole', x: 1 }])) : {} } }))}</em></button>`).join('')}</div>`;
     if (B.step === 1) h = `<h2>Crust</h2><p>Hand-tossed New York-style dough, made in every store.</p>${D.crusts.map(cr => { const okc = !cr.only || cr.only.includes(c.size); return `<button type="button" class="opt" role="radio" aria-checked="${c.crust === cr.k}" data-act="b-crust" data-k="${cr.k}" ${okc ? '' : 'disabled style="opacity:.45"'}><span class="box">${ic('check')}</span>${cr.n}${cr.note ? ` <small style="color:var(--mute);font-weight:700">(${cr.note})</small>` : ''}<em>${cr.add ? '+' + money(cr.add) : 'Included'}</em></button>`; }).join('')}`;
-    if (B.step === 2) h = `<h2>Sauce</h2><p>Our homemade red, or something different.</p><div class="chips" role="radiogroup" aria-label="Sauce">${D.sauces.filter(s => s !== 'Tikka masala' || it.sauce === 'Tikka masala').map(s => `<button type="button" class="chip" role="radio" aria-checked="${c.sauce === s}" data-act="b-sauce" data-v="${s}">${s}</button>`).join('')}</div>`;
+    if (B.step === 2) h = `<h2>Sauce</h2><p>Our homemade red, or something different. The cheese goes on next.</p><div class="chips" role="radiogroup" aria-label="Sauce">${D.sauces.filter(s => s !== 'Tikka masala' || it.sauce === 'Tikka masala').map(s => `<button type="button" class="chip" role="radio" aria-checked="${c.sauce === s}" data-act="b-sauce" data-v="${s}">${s}</button>`).join('')}</div>`;
     if (B.step === 3) h = `<h2>Cheese</h2><p>A melty medley, as much as you like.</p><div class="chips" role="radiogroup" aria-label="Cheese">${D.cheeses.map(s => `<button type="button" class="chip" role="radio" aria-checked="${c.cheese === s}" data-act="b-cheese" data-v="${s}">${s}${s === 'Extra' ? `<small>+${money(D.byo.xcheese[c.size])}</small>` : ''}</button>`).join('')}</div>`;
     if (B.step === 4) {
       const pre = new Set(it.kind === 'pizza' ? it.tops : []);
       h = `<h2>Toppings</h2><div class="seg" role="radiogroup" aria-label="Where the next topping goes" style="--n:3;--at:${['left', 'whole', 'right'].indexOf(B.place)};margin-bottom:8px">${['left', 'whole', 'right'].map(w => `<button type="button" role="radio" aria-checked="${B.place === w}" data-act="b-half" data-w="${w}">${w === 'whole' ? 'Whole' : w[0].toUpperCase() + w.slice(1) + ' half'}</button>`).join('')}</div>
         <p>Tap a side of the pizza, or choose above. Tap a topping again for <b style="color:var(--ink)">extra</b>, a third time to take it off. ${money(D.byo.top[c.size])} each on a ${D.sizes[c.size].in}.</p>
-        <div class="tiles">${D.tops.filter(t => t.byo || pre.has(t.k)).map(t => { const v = c.tops[t.k]; return `<button type="button" class="tile${v ? ' on' : ''}${pre.has(t.k) ? ' preset' : ''}" data-act="b-top" data-k="${t.k}" aria-pressed="${!!v}" aria-label="${esc(t.n)}${v ? `, on the ${v.w === 'whole' ? 'whole pizza' : v.w + ' half'}${v.x > 1 ? ', extra' : ''}` : ''}">${v ? `<span class="where">${v.w.toUpperCase()}${v.x > 1 ? ' ×2' : ''}</span>` : ''}<img src="${topImg(t.k)}" alt="" loading="lazy" fetchpriority="low" decoding="async">${esc(t.n)}<small>${pre.has(t.k) ? 'On this pizza' : '+' + money(D.byo.top[c.size])}</small></button>`; }).join('')}</div>`;
+        <div class="tiles">${D.tops.filter(t => t.byo || pre.has(t.k)).map(t => { const v = c.tops[t.k]; return `<button type="button" class="tile${v ? ' on' : ''}${pre.has(t.k) ? ' preset' : ''}" data-act="b-top" data-k="${t.k}" aria-pressed="${!!v}" aria-label="${esc(t.n)}${v ? `, on the ${v.w === 'whole' ? 'whole pizza' : v.w + ' half'}${v.x > 1 ? ', extra' : ''}` : ''}">${v ? `<span class="where">${v.w.toUpperCase()}${v.x > 1 ? ' ×2' : ''}</span>` : ''}<img src="${topImg(t.k)}" alt="" loading="lazy" fetchpriority="low" decoding="async">${esc(t.n)}<small>${pre.has(t.k) ? 'On this pizza' : '+' + money(D.byo.top[c.size])}</small></button>`; }).join('')}</div><div id="cb-row">${comboRow()}</div>`;
     }
-    P.innerHTML = h;
-    const price = unit(l) * B.qty, last = B.step === 4;
+    const cmb = $('.cmb', P), cmbX = cmb ? cmb.scrollLeft : 0;
+    P.innerHTML = h; if (cmbX && $('.cmb', P)) $('.cmb', P).scrollLeft = cmbX;
+    const price = unit(l) * B.qty + comboSum(), last = B.step === 4;
     const extra = lineDesc(l).split(' · ').slice(2).join(' · ') || 'Cheese pizza';
-    $('#b-foot').innerHTML = `<div class="bf-sum"><span class="price money">${money(price)}</span><small title="${esc(extra)}">${D.sizes[c.size].in} · ${esc(extra)}</small></div>
+    $('#b-foot').innerHTML = `<div class="bf-sum"><span class="price money">${money(price)}</span><small title="${esc(extra)}">${D.sizes[c.size].in} · ${comboSum() ? `+ ${CB.sel.length} add-on${CB.sel.length > 1 ? 's' : ''}` : esc(extra)}</small></div>
       <div class="btns">${last ? '' : `<button class="btn line" type="button" data-act="b-add" aria-label="Add to bag now, ${money(price)}">Add</button>`}<button class="btn" type="button" data-act="${last ? 'b-add' : 'b-next'}">${last ? `${B.editUid ? 'Update bag' : 'Add to bag'}` : `Next: ${STEPS[B.step + 1]} ${ic('right')}`}</button></div>`;
   }
   function buildCommit() {
     const it = ITEM[B.id], l = { kind: it.kind, id: it.id, cfg: clone(B.cfg), qty: B.qty };
     needStore(() => {
       if (B.editUid) { const i = S.cart.findIndex(x => x.uid === B.editUid); if (i >= 0) S.cart[i] = { ...l, uid: B.editUid }; save(); toast({ img: it.img, t: 'Updated in your bag', s: lineDesc(l) }); B = null; go('bag'); return; }
-      fly($('#bpz .base')); addLine(l); setTimeout(() => crew('added', 'byo', 'Your pizza'), 500);
-      toast({ img: it.img, t: `Added: ${it.id === 'byo' ? 'your pizza' : it.n}`, s: lineDesc(l), acts: [['View bag', () => go('bag')], ['Build another', () => openBuilder()]] });
-      B = null; setTimeout(() => go('menu'), 650);
+      CB = B.cb; fly($('#bpz .base')); const ex = addCombo(); addLine(l);
+      toast({ img: lineImg(l), t: `Added: ${comboName(it.id === 'byo' ? 'your pizza' : it.n, ex)}`, s: lineDesc(l), acts: innerWidth < 640 ? [['View bag', () => go('bag')]] : [['View bag', () => go('bag')], ['Build another', () => openBuilder()]], ms: 6500 });
+      const next = ex.length ? null : combosFor([l.id])[0]; B = null; CB = null;
+      setTimeout(() => go('menu'), 650);
+      // once the menu is back, the chef offers the add-on that goes with it (one tap puts it in the bag)
+      setTimeout(() => { if (cur === 'menu' && sheet.hidden) ex.length ? crew('react', 'Great combo! It’s all in your bag.') : next ? crew('react', `In the bag! Add ${sideName(next)}? Great combo!`, { onTap: () => addSide(next), ms: 5200 }) : crew('added', 'byo', 'Your pizza'); }, 1350);
     });
   }
 
@@ -660,7 +751,7 @@
     crew('hush');
     if (Date.now() - toastAt > 900) hideToast();
     const y = scrollY;
-    const run = () => { R_[cur](arg); $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === cur)); fxObserve(); heroState(); };
+    const run = () => { R_[cur](arg); opPill(); if (prev && prev !== cur && (prev === 'order' || cur === 'order')) refresh(); $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === cur)); fxObserve(); heroState(); };
     if (document.startViewTransition && !reduce && prev && prev !== cur) document.startViewTransition(run); else run();
     if (keepScroll) scrollTo({ top: y }); else if (!(cur === 'menu' && arg)) scrollTo({ top: 0 });
     if (prev && prev !== cur) view.focus({ preventScroll: true });
@@ -759,7 +850,7 @@
 
   function bagBody(pane) {
     const t = totals();
-    if (!S.cart.length) return pane ? `<div class="empty" style="padding:20px 0"><img src="${img('cheese')}" alt="" style="width:120px"><p>Your bag is empty. Tap + on anything to add it.</p></div>${S.store ? promise() : ''}`
+    if (!S.cart.length) return pane ? `<div class="empty" style="padding:20px 0"><img src="${img('cheese')}" alt="" style="width:120px"><p>Your bag is empty. Tap + on anything to add it.</p></div>${S.store && cur !== 'order' ? promise() : ''}`
       : `<div class="empty"><img src="${img('cheese')}" alt=""><h2>Your bag is empty</h2><p>Tap + on any pizza and it lands here, with the total always on screen.</p><a class="btn" href="#menu">Browse the menu ${ic('right')}</a></div>`;
     const sugg = [...new Set([...combosFor(S.cart.map(l => l.id), 4), ...D.addons.filter(id => !S.cart.some(l => l.id === id))])].slice(0, 4);
     const base = t.sub - t.disc, freeOn = S.code === 'FREEDEL50';
@@ -779,8 +870,8 @@
   }
   function promise() {
     const st = STORE[S.store]; if (!st) return `<button class="promise" type="button" data-act="store" style="background:var(--ink)"><span class="clk">${ic('store')}</span><span class="grow"><b>Choose pickup or delivery</b><small>So prices and ready times match your store</small></span><span class="ch">CHOOSE</span></button>`;
-    const r = readyAt(), sch = (S.when && S.when > Date.now()) || !asapOK();
-    return `<button class="promise" type="button" data-act="store"><span class="clk">${fmtT(r).replace(/ ?[AP]M/, '')}<small>${fmtT(r).slice(-2)}</small></span><span class="grow"><b>${S.mode === 'delivery' ? 'Arrives' : 'Ready for pickup'} ${sch ? fmtDay(r).toLowerCase() === 'today' ? 'at ' + fmtT(r) : fmtDay(r) + ' ' + fmtT(r) : 'about ' + fmtT(r)}</b><small>${S.mode === 'delivery' ? `To ${esc(S.addr)} · from ${esc(st.n)}` : `${esc(st.n)} · ${esc(st.a)}`} · we’ll text you</small></span><span class="ch">CHANGE</span></button>`;
+    const r = readyAt(), sch = (S.when && S.when > Date.now()) || !asapOK(), nx = liveOrders().length;
+    return `<button class="promise" type="button" data-act="store"><span class="clk">${fmtT(r).replace(/ ?[AP]M/, '')}<small>${fmtT(r).slice(-2)}</small></span><span class="grow"><b>${S.mode === 'delivery' ? (nx ? 'Next order arrives' : 'Arrives') : nx ? 'Next order ready' : 'Ready for pickup'} ${sch ? fmtDay(r).toLowerCase() === 'today' ? 'at ' + fmtT(r) : fmtDay(r) + ' ' + fmtT(r) : 'about ' + fmtT(r)}</b><small>${S.mode === 'delivery' ? `To ${esc(S.addr)} · from ${esc(st.n)}` : `${esc(st.n)} · ${esc(st.a)}`} · we’ll text you</small></span><span class="ch">CHANGE</span></button>`;
   }
   function vBag() {
     const t = totals();
@@ -977,6 +1068,7 @@
       li.querySelector('.tk-dot').innerHTML = done || i < k ? ic('check') : String(i + 1);
       li.querySelector('small').textContent = i === k && !done ? 'Happening now' : fmtT(Math.round(start + a * (o.ready - start)));
     });
+    opPill();
     if (done && !celebrated[o.id]) { celebrated[o.id] = 1; confetti(); }
   }
   function cheer(e, btn) {
@@ -1048,7 +1140,11 @@
     close: () => closeSheet(),
     go: el => go(el.dataset.to),
     start: () => { if (S.store) { document.documentElement.classList.add('has-store'); route(); return; } const n = nearest(); if (n && S.mode === 'pickup') { S.store = n; save(); route(); return; } openStore(); },
-    store: el => openStore({ focusWhen: el.dataset.focus === 'when' }),
+    store: el => {
+      const o = orderOnView(), live = liveOrders()[0];
+      if (o && el.id === 'op') { const st = STORE[o.store], held = (o.hold || 0) > Date.now(); toast({ t: o.mode === 'delivery' ? 'Your delivery is set' : `Pickup is set at ${st.n}`, s: held ? 'To change it, cancel the order above.' : 'To change it, call the store.', acts: held ? [] : [['Call', () => { location.href = 'tel:+1' + digits(st.ph); }]], ms: 4200 }); return; }
+      openStore({ focusWhen: el.dataset.focus === 'when', msg: live ? `Order SP ${live.id} stays as it is: ${orderWhere(live)}. What you choose here is for your next order.` : '' });
+    },
     mode: el => { S.mode = el.dataset.mode; save(); if (S.mode === 'delivery' && !S.addr) openStore({ mode: 'delivery' }); },
     'ss-mode': el => { SS.mode = el.dataset.mode; renderStore(); if (SS.mode === 'delivery') setTimeout(() => { const a = $('#ss-addr'); a && a.focus(); }, 50); },
     'ss-store': el => { SS.store = el.dataset.id; renderStore(); },
@@ -1095,8 +1191,8 @@
     'is-crust': el => { IS.cfg.crust = el.dataset.k; renderItem(); },
     'is-qty': el => { IS.qty = Math.max(1, Math.min(20, IS.qty + +el.dataset.d)); renderItem(); },
     'is-add': () => itemCommit(),
-    combo: el => toggleCombo(el.dataset.id),
-    'is-edit': () => openBuilder({ id: IS.it.id, cfg: IS.cfg, editUid: IS.editUid, qty: IS.qty, step: 4 }),
+    combo: el => { if (cur === 'build' && B && sheet.hidden) CB = B.cb; toggleCombo(el.dataset.id); },
+    'is-edit': () => openBuilder({ id: IS.it.id, cfg: IS.cfg, editUid: IS.editUid, qty: IS.qty, step: 4, sel: CB ? [...CB.sel] : [] }),
     'si-one': el => { SI.cfg.sel[el.dataset.g] = +el.dataset.i; renderSimple(); },
     'si-multi': el => { const a = SI.cfg.sel[el.dataset.g] = SI.cfg.sel[el.dataset.g] || []; const i = +el.dataset.i, at = a.indexOf(i); at >= 0 ? a.splice(at, 1) : a.push(i); a.sort((x, y) => x - y); renderSimple(); },
     'si-qty': el => { SI.qty = Math.max(1, Math.min(20, SI.qty + +el.dataset.d)); renderSimple(); },
@@ -1244,7 +1340,8 @@
   const qs = new URLSearchParams(location.search);
   if (qs.get('store') && STORE[qs.get('store')]) { S.store = qs.get('store'); S.mode = qs.get('mode') === 'delivery' ? 'delivery' : 'pickup'; persist(); history.replaceState(null, '', location.pathname + (location.hash || '')); }
   renderRail();
-  addEventListener('resize', (() => { let w = isWide(); return () => { if (isWide() !== w) { w = isWide(); refresh(); } }; })());
+  addEventListener('resize', (() => { let w = isWide(); return () => { if (isWide() !== w) { w = isWide(); refresh(); } else opPill(); }; })());
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { [$('#op-a'), $('#op-b')].forEach(e => { e.__fit = ''; }); opPill(); });
   refresh(); route(); runIntro(); setTimeout(maybePromo, 4200);
   // if the phone already allows location, quietly suggest the nearest store on the first screen
   if (!S.store && navigator.permissions && navigator.geolocation) navigator.permissions.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted') locate(); }).catch(() => {});
