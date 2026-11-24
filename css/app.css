@@ -436,7 +436,7 @@ body.sheet-open .sheet { transform: none; }
 .sh-pic .it-ph img { width: auto; height: 180px; height: min(340px, 94cqh, 84cqw); aspect-ratio: 1; }
 .sh-pic .it-ph .mark { width: auto; height: min(150px, 84cqh); aspect-ratio: 1; }
 .sh-pic .zoom-btn { top: 4px; bottom: auto; right: var(--gut); height: 36px; }
-.sh-pic.ad .ad-big { width: auto; height: auto; max-width: calc(100% - 2 * var(--gut)); max-height: 100%; max-height: 100cqh; object-fit: contain; border-radius: 18px; margin: 0; }
+.sh-pic.ad .ad-big { width: auto; height: auto; height: min(100cqh, calc((100cqw - 2 * var(--gut)) / .8)); aspect-ratio: auto 4 / 5; max-width: calc(100% - 2 * var(--gut)); max-height: 100%; max-height: 100cqh; object-fit: contain; border-radius: 18px; margin: 0; }
 @container (max-height: 235px) { .rg:not(.on) span, .rg:not(.on):not(.in) { display: none; } .sh-pic .rings { width: calc((100cqh - 26px) / var(--rk, 1)); margin-top: 14px; } }
 .picks { display: grid; gap: 8px; }
 .picks.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } .picks.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }

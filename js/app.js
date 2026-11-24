@@ -458,6 +458,7 @@
   }
 
   // ------------------------------------------------------------------ item sheets
+  function sharpen(el) { const big = el && el.dataset.want; if (!big || el.getAttribute('src') === big) return; const im = new Image(); im.onload = () => { if (el.dataset.want === big && document.contains(el)) el.src = big; }; im.src = big; }
   const RING = [.36, .63, .86, 1];
   let IS = null;
   function openItem(id, editUid) {
@@ -477,7 +478,8 @@
     const rings = [3, 2, 1, 0].map(i => `<button type="button" class="rg${i === sz ? ' on' : i < sz ? ' in' : ''}" style="width:${RING[i] * 100}%;height:${RING[i] * 100}%" data-act="is-size" data-i="${i}" aria-label="${sizeLabel(i)}"><span>${D.sizes[i].in}${i === sz ? ' ' + D.sizes[i].n.toUpperCase() : ''}</span></button>`).join('');
     const pic = $('#is-pic'), pz = $('.rings img', pic);
     if (first || !pz) {
-      pic.innerHTML = `<div class="rings" style="--rk:${Math.max(RING[sz], .63)}">${rings}<img src="${imgL(it.img)}" alt="${esc(it.n)}" style="width:${RING[sz] * 92}%;height:${RING[sz] * 92}%"></div><button class="zoom-btn" type="button" data-act="zoom" data-k="${it.img}" data-n="${esc(it.n)}">${ic('search')}Zoom</button>`;
+      pic.innerHTML = `<div class="rings" style="--rk:${Math.max(RING[sz], .63)}">${rings}<img src="${img(it.img)}" data-want="${imgL(it.img)}" alt="${esc(it.n)}" style="width:${RING[sz] * 92}%;height:${RING[sz] * 92}%"></div><button class="zoom-btn" type="button" data-act="zoom" data-k="${it.img}" data-n="${esc(it.n)}">${ic('search')}Zoom</button>`;
+      sharpen($('.rings img', pic));
       box.innerHTML = `<p class="it-d">${esc(it.d)}</p>
         <div class="grp"><p class="k">Size</p><div class="picks four" role="radiogroup" aria-label="Size" id="is-sizes"></div></div>
         <div class="grp"><p class="k">Crust</p><div class="picks three" role="radiogroup" aria-label="Crust" id="is-crust"></div></div>
@@ -512,8 +514,8 @@
     const { it, cfg } = SI, si = cfg.sel.size || 0, box = $('#si'); if (!box) return;
     const pic = flavKey(it.id, cfg) || it.img, want = imgL(pic);
     // a new flavour: keep the photo on screen until the new one has loaded, then swap (never an empty plate)
-    const picEl = $('#si-pic'), prev = $('.it-ph img', picEl), was = prev && prev.complete && prev.naturalWidth ? prev.getAttribute('src') : null, swap = was && was !== want;
-    if (!prev || swap) picEl.innerHTML = `<div class="it-ph">${it.img ? `<img src="${swap ? was : want}" alt="${esc(it.n)}">` : `<span class="mark" aria-hidden="true">${it.mark}</span>`}</div>${it.img ? `<button class="zoom-btn" type="button" data-act="zoom" data-k="${pic}" data-n="${esc(it.n)}">${ic('search')}Zoom</button>` : ''}`;
+    const picEl = $('#si-pic'), prev = $('.it-ph img', picEl), same = prev && prev.dataset.want === want, was = prev && prev.complete && prev.naturalWidth ? prev.getAttribute('src') : null, swap = was && !same;
+    if (!prev || swap) picEl.innerHTML = `<div class="it-ph">${it.img ? `<img src="${swap ? was : img(pic)}" data-want="${want}" alt="${esc(it.n)}">` : `<span class="mark" aria-hidden="true">${it.mark}</span>`}</div>${it.img ? `<button class="zoom-btn" type="button" data-act="zoom" data-k="${pic}" data-n="${esc(it.n)}">${ic('search')}Zoom</button>` : ''}`;
     box.innerHTML = `<p class="it-d">${esc(it.d)}</p>
       ${it.groups.map(g => {
         if (g.one && g.ch.length < 2 && !g.ch[0].p) return '';
@@ -521,7 +523,7 @@
         if (g.one) return `<div class="grp"><p class="k">${esc(g.n)}</p><div class="chips" role="radiogroup" aria-label="${esc(g.n)}">${g.ch.map((c, i) => `<button type="button" class="chip" role="radio" aria-checked="${(cfg.sel[g.k] || 0) === i}" data-act="si-one" data-g="${g.k}" data-i="${i}">${esc(c.n)}${c.p ? `<small>${money(choiceP(c, si))}</small>` : ''}</button>`).join('')}</div></div>`;
         return `<div class="grp"><p class="k">${esc(g.n)} <em>optional</em></p>${g.ch.map((c, i) => `<button type="button" class="opt" role="checkbox" aria-checked="${(cfg.sel[g.k] || []).includes(i)}" data-act="si-multi" data-g="${g.k}" data-i="${i}"><span class="box">${ic('check')}</span>${esc(c.n)}<em>+${money(choiceP(c, si))}</em></button>`).join('')}</div>`;
       }).join('')}`;
-    if (swap) { const im = new Image(); im.onload = () => { const el = $('.it-ph img', picEl); if (el && SI && SI.it === it && (flavKey(it.id, SI.cfg) || it.img) === pic) el.src = want; }; im.src = want; }
+    if (!prev || swap) sharpen($('.it-ph img', picEl));
     const l = { kind: 'simple', id: it.id, cfg };
     $('#si-foot').innerHTML = `<div class="qty"><button type="button" data-act="si-qty" data-d="-1" aria-label="One less">${ic('minus')}</button><b>${SI.qty}</b><button type="button" data-act="si-qty" data-d="1" aria-label="One more">${ic('plus')}</button></div><button class="btn" type="button" data-act="si-add">${SI.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * SI.qty + comboSum())}</button>`;
   }
@@ -554,11 +556,12 @@
     const foot = d.dine ? `<a class="btn line" href="locations.html">Find a store</a><button class="btn" type="button" data-act="close">Got it</button>`
       : d.code ? `${promo ? '<button class="btn line" type="button" data-act="close">Not now</button>' : ''}<button class="btn" type="button" data-act="deal-add">Use code ${esc(d.code)}</button>`
       : `${promo ? '<button class="btn line" type="button" data-act="close">Not now</button>' : ''}<button class="btn" type="button" data-act="deal-add" id="ds-add">${editUid ? 'Update deal' : 'Add deal'} · ${money(d.price)}</button>`;
-    openSheet(`${head(esc(d.title), promo ? 'Today’s offer' : d.dine ? 'Dine-in offer' : d.code ? 'Online offer · code ' + d.code : 'Online deal · ' + money(d.price) + (d.was ? ' (was ' + money(d.was) + ')' : ''))}${promo ? '' : `<div class="sh-pic ad"><img class="ad-big" src="${adSrc(d, true)}" alt="${esc(d.title)}. ${esc(d.line)}"></div>`}<div class="sh-body">${promo ? `<img class="ad-big" src="${adSrc(d, true)}" alt="${esc(d.title)}. ${esc(d.line)}">` : ''}<p class="it-d">${esc(d.line)}</p>
+    openSheet(`${head(esc(d.title), promo ? 'Today’s offer' : d.dine ? 'Dine-in offer' : d.code ? 'Online offer · code ' + d.code : 'Online deal · ' + money(d.price) + (d.was ? ' (was ' + money(d.was) + ')' : ''))}${promo ? '' : `<div class="sh-pic ad"><img class="ad-big" src="${adSrc(d)}" data-want="${adSrc(d, true)}" alt="${esc(d.title)}. ${esc(d.line)}"></div>`}<div class="sh-body">${promo ? `<img class="ad-big" src="${adSrc(d, true)}" alt="${esc(d.title)}. ${esc(d.line)}">` : ''}<p class="it-d">${esc(d.line)}</p>
       ${d.parts && !promo ? d.parts.map(field).join('') : ''}
       ${d.code && d.adds ? `<p class="note" style="margin-top:12px">${ic('tag')}<span>Adds ${d.adds[1] > 1 ? d.adds[1] + ' × ' : ''}${esc(ITEM[d.adds[0]].n)} and the code to your bag. Change them in the bag any time.</span></p>` : ''}
       ${d.dine ? `<p class="note" style="margin-top:12px">${ic('store')}<span>Dine-in only, so it isn’t ordered online. Show this at the counter.</span></p>` : ''}
       </div>${promo ? '' : `<div class="sh-dock" id="cb-row">${comboRow()}</div>`}<div class="sh-foot">${foot}</div>`, { full: !promo, label: d.title, onClose: () => { DS = null; CB = null; } });
+    sharpen($('.sh-pic .ad-big', sheet));
     if (CB) setTimeout(() => { if (document.body.classList.contains('sheet-open') && DS && DS.d.id === id) comboSay(); }, 520);
     $$('[data-dp]', sheet).forEach(s => s.addEventListener('change', () => { const i = +s.dataset.dp; if (s.dataset.j == null) DS.cfg.p[i] = s.value; else { const a = DS.cfg.p[i] = [...(DS.cfg.p[i] || [])]; a[+s.dataset.j] = s.value; } }));
   }
