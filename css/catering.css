@@ -1,7 +1,8 @@
 /* Catering page: the scroll ride (rider, box, flood, packs), the tabbed catering menu, the plan form with the little rider. */
 
 /* ---------- the ride ---------- */
-.ride { position: relative; height: 420svh; background: var(--paper); }
+.ride { position: relative; height: 100svh; background: var(--paper); }
+.ride-hint { display: none; }
 .ride-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--paper); }
 .ride-rows { position: absolute; inset: -20% -10%; transform: rotate(-7deg); display: flex; flex-direction: column; justify-content: center; pointer-events: none; }
 .ride-rows div { white-space: nowrap; width: max-content; font: 900 clamp(5rem, 15vw, 16rem)/.84 var(--display); text-transform: uppercase; will-change: transform; }

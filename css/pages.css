@@ -384,3 +384,8 @@ body.page .phero .rv { transition-duration: .9s; }
   .code span { min-width: 0; width: 100%; }
   .code b { font-size: 1.15rem; }
 }
+
+/* forms: a hidden box only robots fill, the sending state and what went wrong */
+.sform .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.sform .sending { opacity: .6; pointer-events: none; }
+.ferr { margin-top: 12px; color: var(--red); font-weight: 700; }

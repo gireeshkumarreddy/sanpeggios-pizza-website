@@ -1,4 +1,4 @@
-// Catering page: scrolling drives the rider across, he brakes, the box opens, red floods out and the party packs pop out;
+// Catering page: the rider plays by itself once the page opens (no scrolling needed): he rides across, he brakes, the box opens, red floods out and the party packs pop out;
 // then the catering menu tabs and the plan form (pack sizing from the head count, the little rider rides off on send).
 (() => {
   'use strict';
@@ -16,7 +16,8 @@
     const copy = $('.ride-copy', stage), signs = $$('.sign', stage), packs = $$('.pack', stage), feed = $('.ride-feed', stage), hint = $('.ride-hint', stage), flood = $('.ride-flood', stage), road = $('.road', stage);
     const rowsInk = $$('.ride-rows.ink div', stage), rowsCream = $$('.ride-rows.cream div', stage), streaks = $$('.streaks i', stage);
     let W = 0, H = 0, rw = 0, rh = 0, rTop = 0, x0 = 0, x1 = 0, tyre = 1, small = false, targets = [];
-    let xs = null, speed = 0, tilt = 0, raf = 0, live = true, lastPuff = 0, p = reduce ? 1 : 0;
+    let xs = null, speed = 0, tilt = 0, raf = 0, live = true, lastPuff = 0, p = reduce ? 1 : 0, t0 = 0;
+    const HOLD = 1600, PLAY = 7200;   // the headline stays a moment, then the ride plays through in about seven seconds
     function measure() {
       W = stage.clientWidth; H = stage.clientHeight; small = W < 900;
       rw = rider.offsetWidth; rh = rider.offsetHeight; rTop = H - (road.offsetHeight - 24) - rh;
@@ -39,7 +40,7 @@
     }
     function frame(now) {
       raf = 0; if (!live) return;
-      if (!reduce) { const r = ride.getBoundingClientRect(); p = cl(-r.top / Math.max(1, r.height - H)); }
+      if (!reduce) { if (!t0) t0 = now; p = cl((now - t0 - HOLD) / PLAY); }
       // rider position: eased along the road between p .06 and .5, smoothed so fast scrolling still looks like riding
       const tx = mix(x0, x1, inOut(cl((p - .06) / .44)));
       if (xs === null || reduce) xs = tx;
@@ -69,7 +70,7 @@
       const f = cl((p - .66) / .08); feed.style.opacity = f.toFixed(2); feed.style.transform = `translate3d(0, ${((1 - out3(f)) * 30).toFixed(1)}px, 0)`; feed.style.visibility = f <= 0 ? 'hidden' : '';
       hint.style.opacity = cl(1 - p * 14).toFixed(2);
       const d = 1 - p; rowsInk.forEach((r, i) => { r.style.transform = `translate3d(${((i % 2 ? -1 : 1) * p * 22 - 10).toFixed(2)}%, 0, 0)`; }); rowsCream.forEach((r, i) => { r.style.transform = `translate3d(${((i % 2 ? 1 : -1) * d * 18 - 12).toFixed(2)}%, 0, 0)`; });
-      if (!reduce) raf = requestAnimationFrame(frame);
+      if (!reduce && (p < 1 || Math.abs(speed) > .05)) raf = requestAnimationFrame(frame); else raf = 0;
     }
     measure();
     addEventListener('resize', () => { measure(); if (reduce) frame(performance.now()); });

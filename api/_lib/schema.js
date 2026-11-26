@@ -13,11 +13,11 @@ const DAYS = [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], 
 
 const types = {
   settings: { title: 'Settings', single: true, sections: [
-    ['Ordering', ['ordering', 'pausedText', 'taxPercent', 'deliveryFee', 'freeDeliveryOver', 'deliveryExtraMinutes']],
+    ['Ordering', ['ordering', 'pausedText', 'taxPercent', 'deliveryFee', 'freeDeliveryOver', 'deliveryExtraMinutes', 'deliveryMiles']],
     ['Announcement', ['noticeOn', 'notice', 'noticeLink']],
     ['Pop-ups', ['popDeal', 'popCatering', 'noteCatering', 'dotCatering', 'checkoutCombo', 'chefs']],
     ['Home screen', ['heroTitle', 'heroLine', 'heroPhoto']],
-    ['Rewards', ['rewardPoints', 'rewardDish']],
+    ['Rewards', ['rewardPoints', 'rewardOff', 'rewardDish']],
     ['Contact and social', ['instagram', 'hrEmail', 'franchiseEmail', 'cateringLink']],
     ['Footer', ['footerLine', 'copyright']],
   ], fields: {
@@ -27,12 +27,13 @@ const types = {
     deliveryFee: money('Delivery fee'),
     freeDeliveryOver: money('Free delivery code works over'),
     deliveryExtraMinutes: num('Extra minutes for delivery', { max: 120, int: true }),
+    deliveryMiles: num('Delivery distance, miles', { min: 1, max: 30, dp: 1, help: 'Addresses further than this from every kitchen are offered pickup.' }),
     noticeOn: bool('Show a message at the top of the app'),
     notice: t('Message', { max: 120 }), noticeLink: t('Link when tapped', { max: 200, help: 'Optional. For example catering or #deals' }),
     popDeal: bool('Deal pop-up when the app opens'), popCatering: bool('Catering pop-up when the app opens'), noteCatering: bool('Catering notification'),
     dotCatering: bool('Red dot on More'), checkoutCombo: bool('Combo offer before checkout'), chefs: bool('Chefs that pop up'),
     heroTitle: t('Big headline', { max: 60, help: 'Put each line on its own row with Enter.', rows: 2 }), heroLine: t('Line under it', { max: 120 }), heroPhoto: photo('Picture', { builtIn: 'assets/img/app/hero.webp' }),
-    rewardPoints: num('Points for a free reward', { min: 1, max: 5000, int: true }), rewardDish: pickOne('The reward', 'dish'),
+    rewardPoints: num('Points for a reward', { min: 1, max: 5000, int: true }), rewardOff: money('Money off for the reward', { max: 99, help: 'For example 5 for $5 off. Leave it at 0 to give the dish below instead.' }), rewardDish: pickOne('Or a free dish', 'dish', { help: 'Only used when the money off is 0.' }),
     instagram: t('Instagram link', { max: 200 }), hrEmail: t('Jobs email', { max: 120 }), franchiseEmail: t('Franchise email', { max: 120 }), cateringLink: t('Order catering online link', { max: 300 }),
     footerLine: t('Footer line', { max: 120 }), copyright: t('Copyright line', { max: 200 }),
   } },

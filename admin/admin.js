@@ -8,7 +8,8 @@
   const money = n => '$' + (Math.round(Number(n) * 100) / 100).toFixed(2), clone = o => JSON.parse(JSON.stringify(o ?? null)), eq = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const view = $('#view'), sheet = $('#sheet'), scrim = $('#scrim'), toastEl = $('#toast');
-  const SECTIONS = [['today', 'Today'], ['menu', 'Menu'], ['deals', 'Deals'], ['stores', 'Stores'], ['builder', 'Pizza builder'], ['catering', 'Catering'], ['pages', 'Pages'], ['settings', 'Settings']];
+  const SECTIONS = [['today', 'Today'], ['menu', 'Menu'], ['deals', 'Deals'], ['stores', 'Stores'], ['builder', 'Pizza builder'], ['catering', 'Catering'], ['pages', 'Pages'], ['inbox', 'Inbox'], ['settings', 'Settings']];
+  let INBOX = [];
   let D = null, cur = 'today', E = null, cat = null, soldStore = 'all', q = '', move = false;
 
   // ---------------------------------------------------------------- server
@@ -109,6 +110,14 @@
       const k = C().catering;
       view.innerHTML = `<section class="card"><h2>Pizza prices</h2><ul class="rows">${k.tiers.map(t => `<li class="row"><span class="tx grow"><b>${esc(t.name)}</b><small>${esc(t.people)} people</small></span><span class="price ro">${money(t.price)}</span></li>`).join('')}</ul></section><section class="card"><h2>Catering menu</h2><ul class="rows">${k.blocks.map(b => `<li class="row">${th(b.photo && b.photo.url ? thumb(b.photo.url) : BUILT.block(b))}<span class="tx grow"><b>${esc(b.name)}</b><small>${(b.rows || []).map(r => `${esc(r.name)} ${esc(r.price)}`).join(' · ')}</small></span></li>`).join('')}</ul></section><button class="btn red" type="button" data-do="edit" data-t="catering">Edit catering</button>`;
     },
+    inbox() {
+      view.innerHTML = '<p class="lead">Messages from the website’s forms: contact, catering plans, franchise interest and job applications.</p><p class="hint">Loading…</p>';
+      api('inbox').then(r => {
+        if (cur !== 'inbox') return; INBOX = r.messages || [];
+        const when = t => new Date(t).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        view.innerHTML = `<p class="lead">Messages from the website’s forms: contact, catering plans, franchise interest and job applications.</p>${INBOX.length ? INBOX.map(m => `<section class="card msg${m.read ? '' : ' new'}"><div class="msg-h"><b>${esc(m.formName || m.form)}</b><small>${esc(when(m.at))}${m.read ? '' : ' · <span class="bad">New</span>'}</small></div><dl>${(m.fields || []).map(f => `<dt>${esc(f.label)}</dt><dd>${esc(f.answer).replace(/\n/g, '<br>')}</dd>`).join('')}</dl>${m.file && m.file.url ? `<p><a class="lnk" href="${esc(m.file.url)}?dl=${encodeURIComponent(m.file.name || 'file')}" target="_blank" rel="noopener">${ic('pages')}${esc(m.file.name || 'Attached file')}</a></p>` : ''}<div class="msg-a"><button class="btn sm" type="button" data-do="msg-read" data-id="${esc(m.id)}" data-v="${m.read ? 0 : 1}">${m.read ? 'Mark as new' : 'Mark as read'}</button><button class="btn sm warn" type="button" data-do="msg-del" data-id="${esc(m.id)}">Delete</button></div></section>`).join('') : '<section class="card"><p class="hint">No messages yet. When someone sends a form on the website, it shows up here.</p></section>'}`;
+      }, e => { if (cur === 'inbox') view.innerHTML = `<section class="card"><p class="err">${esc(e.message || 'Could not load the messages.')}</p></section>`; });
+    },
     pages() {
       view.innerHTML = `<p class="lead">The words and pictures of every page.</p><section class="card"><ul class="rows">${Object.entries(D.pages).map(([k, p]) => { const o = C().pages[k] || {}, n = Object.keys(o.texts || {}).length + Object.keys(o.images || {}).length; return `<li class="row${o.hidden ? ' off' : ''}"><button class="open" type="button" data-do="page" data-k="${k}"><span class="tx"><b>${esc(p.name)}</b><small>${o.hidden ? '<span class="bad">Hidden</span> · ' : ''}${p.fields.length} pieces${n ? ` · ${n} changed` : ''}</small></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`; }).join('')}</ul></section>`;
     },
@@ -117,7 +126,7 @@
       const show = (f, v) => f.type === 'bool' ? (v ? 'On' : 'Off') : f.type === 'image' ? (v && v.url ? 'Your picture' : 'The original') : f.money ? (v == null ? '' : money(v)) : f.type === 'select' ? ((options(f).find(o => o[0] === v) || [])[1] || '') : String(v ?? '');
       view.innerHTML = T.sections.map(([n, keys]) => `<section class="card"><div class="bar"><h2 class="grow">${esc(n)}</h2><button class="btn sm" type="button" data-do="edit" data-t="settings" data-sec="${esc(n)}">Change</button></div>${keys.map(k => `<div class="line"><span><small>${esc(T.fields[k].label)}</small><b style="overflow-wrap:anywhere">${esc(show(T.fields[k], s[k])) || '<span style="color:var(--mute);font-weight:400">Empty</span>'}</b></span></div>`).join('')}</section>`).join('') + `<button class="btn warn" type="button" data-do="signout">${ic('out')}Sign out</button>`;
     },
-    more() { view.innerHTML = `<div class="moregrid">${[['builder', 'Pizza builder'], ['catering', 'Catering'], ['pages', 'Pages'], ['settings', 'Settings']].map(([k, n]) => `<a href="#${k}">${ic(k)}${n}</a>`).join('')}</div><div style="padding-top:18px"><a class="lnk" href="/" target="_blank" rel="noopener">${ic('eye')}View the site</a><button class="lnk" type="button" data-do="signout">${ic('out')}Sign out</button></div>`; },
+    more() { view.innerHTML = `<div class="moregrid">${[['inbox', 'Inbox'], ['builder', 'Pizza builder'], ['catering', 'Catering'], ['pages', 'Pages'], ['settings', 'Settings']].map(([k, n]) => `<a href="#${k}">${ic(k)}${n}</a>`).join('')}</div><div style="padding-top:18px"><a class="lnk" href="/" target="_blank" rel="noopener">${ic('eye')}View the site</a><button class="lnk" type="button" data-do="signout">${ic('out')}Sign out</button></div>`; },
   };
   function soldRow(t, d) { const on = isOut(d, soldStore), n = outCount(d); return `<li class="row">${th(pic(t, d))}<span class="tx grow"><b>${esc(d.name)}</b><small>${t === 'topping' ? 'Topping' : esc((get('category', d.section) || {}).name)}${n ? ` · <span class="bad">${n === C().stores.filter(s => !s.hidden).length ? 'All stores' : C().stores.filter(s => (d.soldOut || []).some(x => x.store === s.key && x.day >= today())).map(s => esc(s.name)).join(', ')}</span>` : ''}</small></span>${sw(on, `data-do="sold" data-t="${t}" data-k="${d.key}"`, d.name + ' sold out', 'redon')}</li>`; }
 
@@ -253,6 +262,8 @@
     } catch (e) { oops(e); } finally { if (document.contains(btn)) { btn.disabled = false; btn.textContent = label; } }
   }
   const DO = {
+    'msg-read': async b => { try { await post('inbox', { id: b.dataset.id, read: b.dataset.v === '1' }); V.inbox(); } catch (e) { oops(e); } },
+    'msg-del': async b => { if (!confirm('Delete this message? It cannot be brought back.')) return; try { await post('inbox', { id: b.dataset.id, remove: true }); toast('Deleted'); V.inbox(); } catch (e) { oops(e); } },
     signout: async () => { await post('logout').catch(() => {}); D = null; showLogin(); },
     cat: b => { cat = b.dataset.k; q = ''; move = false; render(true); },
     reorder: () => { move = !move; render(true); },

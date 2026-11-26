@@ -2,7 +2,7 @@
 The same code makes the static copies (tools/build_pages.py) and answers live requests (api/page.py)."""
 import os, re, html, json
 
-V = '41'                                   # bump to make browsers fetch fresh css/js
+V = '42'                                   # bump to make browsers fetch fresh css/js
 ORDER = 'index.html'
 CATER_ORDER = ''
 NAV_ALL = [('index.html#menu', 'Menu'), ('index.html#deals', 'Deals'), ('catering', 'Catering'), ('our-story', 'Our story'), ('franchise', 'Franchise')]
@@ -170,7 +170,8 @@ def form(fid, title, sub, fields, dest, button='Submit'):
         <h2>{title}</h2>{f"<p class=fsub>{sub}</p>" if sub else ""}
         <div class="fgrid">{''.join(fields)}</div>
         <button class="pill pill-red" type="submit">{button} <b></b></button>
-        <div class="fdone" hidden><strong>Thanks<span class="fname"></span>!</strong><p>This is a design preview, so nothing was sent. On the finished site this form goes to {e(dest)}.</p><button type="button" class="pill pill-ink freset">Fill it again</button></div>
+        <p class="ferr" role="alert" hidden></p><input class="hp" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="fdone" hidden><strong>Thanks<span class="fname"></span>!</strong><p>We got your message and will get back to you soon.</p><button type="button" class="pill pill-cream freset">Send another</button></div>
       </form>'''
 
 
@@ -184,7 +185,7 @@ def our_story():
             ('team-3', 'Angela Ortino', 'Training / Quality Control Director'), ('team-4', 'Tushar Kalawatia', 'Branding Director')]
     chapters = [
         ('Honest Craft', 'From the first day, we kept one promise: every pie would be made by hand. Dough is hand-tossed every morning. Sauce is simmered from recipes tested at the stove. Toppings are chosen for flavour and integrity. We never trade speed for care. That is how a simple pie becomes a memory.', 'assets/img/pages/story-branding.webp', 'A Sanpeggio’s team member holding up a slice with a long cheese pull', 'red'),
-        ('The Neighborhood', 'SanPeggio’s is not a faceless chain. We are your neighbors. We are the people who deliver your dinner, who remember your order, and who are proud to serve the community that raised us. Across seven locations, we focus on serving our neighborhoods well.', 'assets/img/pages/facade-banner.webp', 'A Sanpeggio’s Pizza restaurant building', 'green'),
+        ('The Neighborhood', 'Sanpeggio’s is not a faceless chain. We are your neighbors. We are the people who deliver your dinner, who remember your order, and who are proud to serve the community that raised us. Across seven locations, we focus on serving our neighborhoods well.', 'assets/img/pages/facade-banner.webp', 'A Sanpeggio’s Pizza restaurant building', 'green'),
         ('The promise', 'We make what matters: food that feels familiar yet special, made fresh daily, served with warmth, and always dependable. Happiness is handmade. That is the promise we bake into every pizza.', 'assets/img/toss-shirt.webp', 'A pizza maker in a Happiness is Handmade shirt tossing dough', 'cream'),
         ('Founders note', 'Pat, Mike, and Tim built this place from hunger and heart. Today, their belief guides us: make honest food, treat people well, and never stop caring about how a meal is made.', 'assets/img/pages/story-bg.webp', 'A newspaper clipping showing the founders Pat Sanford, Tim Pegg and Mike Sanford', 'ink'),
     ]
@@ -193,7 +194,7 @@ def our_story():
           <figure class="chap-img"><img src="{src}" alt="{e(alt)}" loading="lazy"></figure>
         </article>''' for i, (t, p, src, alt, tone) in enumerate(chapters))
     cards = ''.join(f'''<li class="tcard rv" data-tilt><figure><img src="assets/img/pages/{img}.webp?v={V}" alt="{e(n)}" loading="lazy"></figure><div><h3 data-jump>{n}</h3><p>{t}</p></div></li>''' for img, n, t in team)
-    intro = 'The story of SanPeggio’s begins with a craving for something real. In 2000, brothers Pat and Mike Sanford and their friend Tim Pegg could not find the homestyle pizzas they missed. So they made it themselves. What started as one small pizzeria in Chelsea, Alabama, grew from a kitchen table idea into a neighborhood tradition.'
+    intro = 'The story of Sanpeggio’s begins with a craving for something real. In 2000, brothers Pat and Mike Sanford and their friend Tim Pegg could not find the homestyle pizzas they missed. So they made it themselves. What started as one small pizzeria in Chelsea, Alabama, grew from a kitchen table idea into a neighborhood tradition.'
     body = phero('Our story', 'Our story · Chelsea, Alabama',
                  'Born in Chelsea. <em>Baked for neighbors.</em>',
                  'What started as one small pizzeria in Chelsea, Alabama, grew from a kitchen table idea into a neighborhood tradition.',
@@ -635,9 +636,9 @@ def franchise():
   <section class="fh" id="top" aria-label="Franchise with Sanpeggio’s">
     <div class="wrap fh-grid">
       <div class="fh-copy">
-        <p class="kicker">Join SanPeggio’s family</p>
+        <p class="kicker">Join Sanpeggio’s family</p>
         <h1>Seven stores. <em>Your city next?</em></h1>
-        <p class="lede">SanPeggio’s began as one neighborhood kitchen and grew because people love real food, made by real hands. If you share that belief, there is a place for you at our table.</p>
+        <p class="lede">Sanpeggio’s began as one neighborhood kitchen and grew because people love real food, made by real hands. If you share that belief, there is a place for you at our table.</p>
         <div class="fh-nums"><p><strong data-count="25">25</strong><span>years of craft</span></p><p><strong data-count="7">7</strong><span>stores</span></p><p><strong data-count="1">1</strong><span>family</span></p></div>
         <p class="pills"><a class="pill pill-red" href="#register">Drop your pin <b></b></a><a class="pill pill-ink" href="#why">Why franchise with us</a></p>
       </div>
@@ -667,7 +668,7 @@ def franchise():
       {reg}
     </div>
   </section>'''
-    return page('franchise', 'Franchise Opportunities | Sanpeggio’s Pizza', 'Join SanPeggio’s family: 25 years of proven craft, a neighborhood-first model and full operational support.', body, extra=('franchise',), body_cls='page-solid')
+    return page('franchise', 'Franchise Opportunities | Sanpeggio’s Pizza', 'Join Sanpeggio’s family: 25 years of proven craft, a neighborhood-first model and full operational support.', body, extra=('franchise',), body_cls='page-solid')
 
 
 # ------------------------------------------------------------------ LOCATIONS
@@ -683,7 +684,7 @@ def locations():
           <p><a class="loc-tel" href="tel:+1{re.sub(r"[^0-9]", "", ph)}">{ph}</a></p>
           <p class="loc-act"><a class="pill pill-red" href="index.html?store={k}">Order now</a><a class="pill pill-ink" href="{ca}" rel="noopener">Catering</a><a class="pill pill-ink" href="{m}" rel="noopener">Get directions</a></p>
         </li>''' for k, n, a, c, ph, o, ca, m, *_ in LOCS)
-    body = phero('Locations', 'Seven neighborhood kitchens', 'Find your <em>SanPeggio’s.</em>',
+    body = phero('Locations', 'Seven neighborhood kitchens', 'Find your <em>Sanpeggio’s.</em>',
                  'Seven stores across the Birmingham area. Point at a store to find it on the map, then order, cater or get directions.',
                  f'<a class="pill pill-cream" href="#stores">See all stores <b></b></a><a class="pill pill-line" href="{ORDER}" rel="noopener">Order now</a>',
                  [('assets/img/pages/facade-banner.webp', 'A Sanpeggio’s Pizza restaurant building'), ('assets/img/pages/franchise-banner.webp', 'A Sanpeggio’s Pizza storefront')],
@@ -701,8 +702,8 @@ def locations():
 # ------------------------------------------------------------------ GIFT CARDS
 def gift_cards():
     body = phero('Gift cards', 'Gift cards', 'Give a little <em>handmade happiness.</em>',
-                 'A SanPeggio’s gift card is good for pizza, wings, pasta and more. Pick one up, or check your balance, at any of our locations.',
-                 '<a class="pill pill-cream" href="locations.html">Buy now <b></b></a><a class="pill pill-line" href="locations.html">Check balance</a>',
+                 'A Sanpeggio’s gift card is good for pizza, wings, pasta and more. Pick one up, or check your balance, at any of our locations.',
+                 '<a class="pill pill-cream" href="https://order.toasttab.com/egiftcards/sanpeggios-pizza-birmingham" target="_blank" rel="noopener">Buy now <b></b></a><a class="pill pill-line" href="https://www.toasttab.com/sanpeggios-pizza-birmingham/findcard" target="_blank" rel="noopener">Check balance</a>',
                  [('assets/img/pages/gift-banner.webp', 'A Sanpeggio’s gift card above a pizza'), ('assets/img/favs/hawaiian.webp?v=9', 'A Hawaiian Punch pizza')],
                  ('gift', 'See the gift card', 'GIFT CARDS • HAPPINESS IS HANDMADE • '), short=True)
     body += '''
@@ -710,10 +711,10 @@ def gift_cards():
     <div class="wrap gift-grid">
       <div class="gcard-wrap rv"><button type="button" class="gcard" id="gcard" aria-label="Flip the gift card">
         <span class="gface gfront"><img src="assets/img/logo.png" alt="" ><b>Gift card</b><i>Happiness is handmade</i></span>
-        <span class="gface gback"><b>Good at all seven SanPeggio’s locations</b><i>Pizza · Wings · Pasta · Catering</i><span class="gstripe"></span></span>
+        <span class="gface gback"><b>Good at all seven Sanpeggio’s locations</b><i>Pizza · Wings · Pasta · Catering</i><span class="gstripe"></span></span>
         <span class="gshine" aria-hidden="true"></span></button>
         <p class="gtip">Move over the card, tap it to flip</p></div>
-      <div class="gift-copy rv"><p class="kicker">Gift cards</p><h2>The easiest <em>yes.</em></h2><p>Birthdays, thank-yous, game days and “just because”. Buy a card or check its balance at any of our stores.</p><p class="pills"><a class="pill pill-red" href="locations.html">Buy now <b></b></a><a class="pill pill-ink" href="locations.html">Check balance</a></p></div>
+      <div class="gift-copy rv"><p class="kicker">Gift cards</p><h2>The easiest <em>yes.</em></h2><p>Birthdays, thank-yous, game days and “just because”. Buy a card or check its balance at any of our stores.</p><p class="pills"><a class="pill pill-red" href="https://order.toasttab.com/egiftcards/sanpeggios-pizza-birmingham" target="_blank" rel="noopener">Buy now <b></b></a><a class="pill pill-ink" href="https://www.toasttab.com/sanpeggios-pizza-birmingham/findcard" target="_blank" rel="noopener">Check balance</a></p></div>
     </div>
   </section>'''
     return page('gift-cards', 'Gift Cards | Sanpeggio’s Pizza', 'Sanpeggio’s gift cards: buy one or check your balance at any of our seven locations.', body)
@@ -776,7 +777,7 @@ def loyalty():
       <div class="loyal-copy rv"><p class="kicker">How it works</p><h2>80 points = <em>$5 off.</em></h2>
         <p>For every 80 points you collect, enjoy a $5 discount on your next purchase. Best of all, these rewards can be redeemed at any of our stores. Join us and let us show our gratitude for your loyalty!</p>
         <p class="pills"><a class="pill pill-red" href="{signup}" rel="noopener">Create a rewards account <b></b></a><a class="pill pill-ink" href="{check}" rel="noopener">Check rewards</a></p>
-        <p class="mnote">SanPeggio’s Rewards App coming soon.</p></div>
+        <p class="mnote">Sanpeggio’s Rewards App coming soon.</p></div>
       <div class="coin-game rv" id="coin-game"><div class="cg-top"><span>Catch the coins</span><strong><b id="cg-pts">0</b> / 80 points</strong></div><div class="cg-bar"><i id="cg-bar"></i></div><div class="cg-field" id="cg-field"></div>
         <div class="cg-win" id="cg-win" hidden><img src="assets/img/pages/loyalty-image.webp" alt=""><strong>80 points!</strong><p>That’s $5 off your next order.</p><button type="button" class="pill pill-cream" id="cg-again">Play again</button></div>
         <p class="cg-tip">Tap or click the falling coins</p></div>

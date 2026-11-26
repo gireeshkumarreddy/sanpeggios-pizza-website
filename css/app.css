@@ -446,14 +446,14 @@ body.sheet-open .sheet { transform: none; }
 .sheet.full .grp { margin-top: 12px; }
 .sheet.full .grp > .k { margin-bottom: 6px; }
 .sheet.full .tops-row { margin-top: 12px; padding: 9px 12px; }
-.sh-pic .rings { width: 190px; width: min(340px, 88cqw, calc(100cqh - 34px)); margin: 10px auto 0; }
+.sh-pic .rings { pointer-events: none; width: 190px; width: min(340px, 88cqw, calc(100cqh - 34px)); margin: 10px auto 0; } .sh-pic .rings .rg { pointer-events: auto; }
 .sh-pic .it-ph { width: 100%; height: 100%; }
 .sh-pic .it-ph::before { width: auto; height: min(290px, 86%); aspect-ratio: 1; }
 .sh-pic .it-ph img { width: auto; height: 180px; height: min(340px, 94cqh, 84cqw); aspect-ratio: 1; }
 .sh-pic .it-ph .mark { width: auto; height: min(150px, 84cqh); aspect-ratio: 1; }
 .sh-pic .zoom-btn { top: 4px; bottom: auto; right: var(--gut); height: 36px; }
 .sh-pic.ad .ad-big { width: auto; height: auto; height: min(100cqh, calc((100cqw - 2 * var(--gut)) / .8)); aspect-ratio: auto 4 / 5; max-width: calc(100% - 2 * var(--gut)); max-height: 100%; max-height: 100cqh; object-fit: contain; border-radius: 18px; margin: 0; }
-@container (max-height: 235px) { .rg:not(.on) span, .rg:not(.on):not(.in) { display: none; } .sh-pic .rings { width: calc((100cqh - 26px) / var(--rk, 1)); margin-top: 14px; } }
+@container (max-height: 235px) { .rg:not(.on) span, .rg:not(.on):not(.in) { display: none; } .sh-pic .rings { width: calc((100cqh - 26px) / var(--rk, 1)); margin-top: calc((100cqh - (100cqh - 26px) / var(--rk, 1)) / 2 + 6px); } }
 .picks { display: grid; gap: 8px; }
 .picks.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } .picks.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pk { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; padding: 7px 4px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); text-align: center; transition: box-shadow .2s, background .2s, color .2s; }
@@ -1064,3 +1064,24 @@ body[data-view="build"] .toast { bottom: calc(180px + var(--safe)); }
 .item .plus:disabled { background: var(--line2); color: var(--mute); box-shadow: none; } .tile.sold { opacity: .6; }
 .ph.flat img { object-fit: cover; border-radius: 16px; }
 @media (min-width: 1024px) { .notice { margin: 14px 22px 4px; } }
+/* an add-on with a choice to make (wings flavour, dressing, dip): the choice sits under the add-ons */
+.cb-pick { margin-top: 10px; padding: 9px 10px 10px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--line, #eadfcd); }
+.cb-pick .k { margin: 0 0 7px; font-size: 12px; }
+.cb-pick .chips { display: flex; flex-wrap: wrap; gap: 6px; overflow: visible; }
+.cb-pick .chip { min-height: 34px; padding: 6px 11px; font-size: 13px; }
+.cb-pick.ask, .grp.ask { animation: needPick .9s ease-in-out 2; }
+.cb-pick.ask { box-shadow: 0 0 0 2px var(--red, #E30613); }
+@keyframes needPick { 0%, 100% { transform: none; } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+.k .req { color: var(--red, #E30613); font-style: normal; font-weight: 700; }
+/* the bag panel on short desktop windows: nothing in it shrinks; it scrolls, and Checkout stays at the bottom */
+@media (min-width: 1024px) {
+  .pane > * { flex: none; }
+  .pane > .btn[data-act="checkout"] { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 10px 22px rgba(227, 6, 19, .26), 0 28px 0 26px #fff; }
+}
+/* deal codes are read in full: the label wraps instead of being cut */
+.ad-tag { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+/* delivery address: what went wrong, under the box; at checkout the checked address with a way to change it */
+.addr-err { margin: 8px 2px 0; color: var(--red, #E30613); font: 600 13px/1.4 var(--sans); }
+.addr-err .link { font: inherit; text-decoration: underline; color: var(--ink, #4D201C); }
+.addr-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 12px 14px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--line); font: 600 15px/1.3 var(--sans); color: var(--ink); text-align: left; }
+.addr-row .link { flex: none; font-size: 13px; }

@@ -174,7 +174,26 @@
     new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { ob.disconnect(); tiers.forEach((t, i) => setTimeout(() => fill(t), i * 300)); } }, { threshold: .3 }).observe(tiers[0]);
   });
 
-  // ------------------------------------------------------------------ forms: check, then show a friendly preview message (nothing is sent)
+  // ------------------------------------------------------------------ forms: check, then send to the team's inbox (read in the admin)
+  const FORM_OF = { 'plan-form': 'catering', 'fr-form': 'franchise', 'contact-form': 'contact', 'job-form': 'jobs' };
+  const readFile = file => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(file); });
+  async function sendForm(f) {
+    const btn = $('[type=submit]', f), err = $('.ferr', f), fields = {}; let file = null;
+    err.hidden = true; btn.disabled = true; btn.classList.add('sending');
+    try {
+      for (const l of $$('.fgrid > label', f)) {
+        const name = ($('.flabel', l) || l).firstChild.textContent.trim(), el = $('input, select, textarea', l); if (!el) continue;
+        if (el.type === 'file') { const x = el.files[0]; if (x) { if (x.size > 3 * 1024 * 1024) throw new Error('The file can be up to 3 MB.'); file = { name: x.name, type: x.type, data: await readFile(x) }; } continue; }
+        const v = el.type === 'radio' ? ($$(`input[name="${el.name}"]`, f).find(r => r.checked) || {}).value || '' : el.value; if (String(v).trim()) fields[name] = String(v);
+      }
+      const r = await fetch('/api/inbox', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ form: FORM_OF[f.id] || 'contact', page: location.pathname, fields, file, hp: f.elements.hp ? f.elements.hp.value : '' }) });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '');
+    } catch (e) {
+      err.textContent = (e && e.message ? e.message + ' ' : 'It did not send. ') + 'Please try again, or call us at (205) 623-2777.'; err.hidden = false; btn.disabled = false; btn.classList.remove('sending'); throw e;
+    }
+    btn.disabled = false; btn.classList.remove('sending');
+  }
+  // ------------------------------------------------------------------ forms
   safe(() => {
     $$('.sform').forEach(f => {
       const done = $('.fdone', f);
@@ -184,7 +203,8 @@
         $$('label', f).forEach(l => l.classList.remove('bad'));
         $$('[required]', f).forEach(el => { if (el.type === 'radio') { if (!$$(`input[name="${el.name}"]`, f).some(r => r.checked)) { el.closest('.fgrid > label').classList.add('bad'); ok = false; } } else if (!el.checkValidity() || !String(el.value).trim()) { el.closest('label').classList.add('bad'); ok = false; } });
         if (!ok) { const b = $('.bad', f); b && b.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); return; }
-        const n = (f.elements.name && f.elements.name.value.trim().split(' ')[0]) || ''; $('.fname', f).textContent = n ? ', ' + n : ''; done.hidden = false;
+        const n = (f.elements.name && f.elements.name.value.trim().split(' ')[0]) || ''; $('.fname', f).textContent = n ? ', ' + n : '';
+        sendForm(f).then(() => { done.hidden = false; done.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); }, () => {});
       });
       $('.freset', f).addEventListener('click', () => { f.reset(); done.hidden = true; $$('input[type=file]', f).forEach(i => i.nextElementSibling.textContent = 'Upload file'); });
     });

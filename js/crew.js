@@ -121,6 +121,7 @@
   function check() {
     if (!placed) return stopWatch();
     if (document.hidden) return Crew.hush(true);
+    if (placed.alt) { if (document.body.classList.contains('sheet-open')) Crew.hush(true); return; }
     const a = anchor();
     if (a.z !== placed.z) return Crew.hush(true);
     if (Math.abs(a.b - placed.b) > 1) { layer.style.bottom = a.b + 'px'; placed = a; }
@@ -128,6 +129,28 @@
   const scrolled = () => { if (placed) Crew.hush(false); };
   addEventListener('wheel', scrolled, { passive: true }); addEventListener('touchmove', scrolled, { passive: true });
   addEventListener('keydown', e => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End'].includes(e.key)) scrolled(); });
+  // where along its edge the chef covers the fewest buttons, links and fields (with its speech bubble); if every spot covers some,
+  // it only peeks over the edge
+  const HITS = 'button, a[href], input, select, textarea, [role="radio"], [role="tab"], .tile, .chip, .addon, .pk, .opt, label.field';
+  function freeSpot(c, a0) {
+    const kk = k(), w = CHEFS[c].box[2] * kk, h = CHEFS[c].box[3] * kk;
+    const all = [...document.querySelectorAll(HITS)].filter(e => !e.closest('#crew, #sheet, .toast')).map(e => e.getBoundingClientRect()).filter(r => r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight);
+    const area = R => all.reduce((s0, q) => { const ox = Math.min(R.r, q.right) - Math.max(R.l, q.left), oy = Math.min(R.b, q.bottom) - Math.max(R.t, q.top); return ox > 0 && oy > 0 ? s0 + ox * oy : s0; }, 0);
+    // on a wide screen the chef may also stand at the bottom of the window, wherever that is free (under the side menu, under the bag)
+    const edges = [[a0, 0], ...(innerWidth >= 1024 && a0.b > 0 ? [[{ b: 0, z: 60, l: 0, r: innerWidth, alt: true }, 160]] : [])]; let best = null;
+    for (const [a, pen] of edges) {
+      const bot = innerHeight - a.b, span = a.r - a.l - w - 8, def = a.l + (a.r - a.l) * CHEFS[c].slot; if (span <= 0) continue;
+      for (let i = 0; i <= 20; i++) {
+        const x = a.l + 4 + span * i / 20;
+        for (const [mode, vis] of [['pop', .76], ['peek', .4]]) {
+          const top = bot - h * vis, body = area({ l: x + w * .12, r: x + w * .88, t: top, b: bot - 2 }), say = area({ l: x + w / 2 - 115, r: x + w / 2 + 115, t: top - 64, b: top + 6 });
+          const score = body + say + pen + (mode === 'peek' ? 900 : 0) + Math.abs(x - def) * .3;
+          if (!best || score < best.score) best = { x, mode, score, a };
+        }
+      }
+    }
+    return best || { x: undefined, mode: 'pop', a: a0 };
+  }
   function next() { const order = ['L', 'M', 'R']; lastWho = order[(order.indexOf(lastWho) + 1) % 3]; return lastWho; }
   const Crew = {
     react(text, o = {}) {
@@ -136,7 +159,8 @@
       ['L', 'M', 'R'].forEach(x => { if (x !== c) hide(x); });
       // little room above a tall sheet: the chef stands at its left edge and talks sideways
       chefs[c].classList.toggle('side', !!a.peek);
-      place(c, a, a.peek ? a.l + 10 : o.x); show(c, 'pop', text, o.ms || 2800, o.onTap); busy = Date.now(); startWatch(a);
+      const spot = !a.peek && o.x == null && a.z < 95 ? freeSpot(c, a) : { x: a.peek ? a.l + 10 : o.x, mode: 'pop', a };
+      place(c, spot.a, spot.x); show(c, spot.mode, text, o.ms || 2800, o.onTap); busy = Date.now(); startWatch(spot.a);
     },
     choose(id, name) { Crew.react(LINES[id] || `${name}? ${pick(GOOD)}`); },
     added(id, name) { Crew.react(`${pick(ADDED)}${name ? ` ${name} is in your bag.` : ''}`); },
