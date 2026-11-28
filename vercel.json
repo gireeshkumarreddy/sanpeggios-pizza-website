@@ -25,11 +25,11 @@
   "rewrites": [
     {
       "source": "/order",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/order/:path*",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/:page(inside|our-story|build|menu|catering|offers|franchise|locations|gift-cards|contact-us|join-team|loyalty)",
