@@ -7,8 +7,8 @@
 <meta name="description" content="Order Sanpeggio’s hand-tossed pizza, wings and pasta for pickup or delivery from seven Birmingham-area kitchens. Online-only deals.">
 <meta name="theme-color" content="#E30613">
 <!-- @meta -->
-<link rel="icon" type="image/png" href="assets/img/favicon.png">
-<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/assets/img/favicon.png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sanpeggio’s Pizza">
 <meta property="og:title" content="Order Sanpeggio’s Pizza | Pickup & Delivery">
@@ -23,28 +23,26 @@
 <meta name="twitter:description" content="Hand-tossed pizza, wings and pasta from seven Birmingham-area kitchens. Order ahead, skip the wait.">
 <meta name="twitter:image" content="https://sanpeggios-pizza.vercel.app/assets/img/og.jpg">
 <!-- /@meta -->
-<link rel="manifest" href="assets/img/manifest.json">
+<link rel="manifest" href="/assets/img/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="assets/img/app/hero.webp" media="(max-width: 1023px)" fetchpriority="high">
-<link rel="stylesheet" href="css/app.css?v=42">
-<link rel="stylesheet" href="css/crew.css?v=42">
+<link rel="stylesheet" href="/css/app.css?v=43">
+<link rel="stylesheet" href="/css/crew.css?v=43">
+<link rel="preload" as="script" href="/js/app-data.js?v=43">
+<link rel="preload" as="script" href="/js/app.js?v=43">
 <script>try { var s = JSON.parse(localStorage.getItem('sp-app') || '{}'); if (s.store) document.documentElement.classList.add('has-store'); } catch (e) {}
-// the logo animation plays once per visit on the home screen; deep links, repeat views and reduced motion go straight to ordering
-try { var q = location.search, h = location.hash, intro = /[?&]intro/.test(q) || (!/nointro/.test(q) && !matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('sp:app-intro') && (!h || h === '#' || h === '#menu') && !/[?&]store=/.test(q));
-  if (!intro) document.documentElement.classList.add('no-intro'); else ['js/film.js?v=42', 'assets/sprites/sprites.json'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.href = u; l.as = /json$/.test(u) ? 'fetch' : 'script'; if (/json$/.test(u)) l.crossOrigin = 'anonymous'; document.head.appendChild(l); });
-} catch (e) { document.documentElement.classList.add('no-intro'); }</script>
+document.documentElement.classList.add('no-intro');</script>
 </head>
 <body class="app">
-<div id="intro" aria-hidden="true"><img class="intro-mark" src="assets/img/app/logo.webp" alt="" width="181" height="150"><canvas id="intro-canvas"></canvas><button id="intro-skip" type="button" tabindex="-1">Skip</button></div>
 <a class="skip" href="#view">Skip to the menu</a>
 
 <header class="ah" id="ah">
-  <a class="ah-logo" href="#menu" aria-label="Sanpeggio’s Pizza, menu"><img src="assets/img/app/logo.webp" alt="Sanpeggio’s Pizza" width="181" height="150"></a>
-  <button class="op" id="op" type="button" data-act="store" aria-label="Change pickup or delivery, store and time"><span class="op-ic" id="op-ic"><svg class="i"><use href="#i-box"/></svg></span><span class="op-tx"><b id="op-a">Choose pickup or delivery</b><span id="op-b">7 kitchens around Birmingham</span></span><svg class="i op-dn"><use href="#i-down"/></svg></button>
-  <nav class="ah-nav" aria-label="Main"><a href="#menu" data-nav="menu">Menu</a><a href="#deals" data-nav="deals">Deals</a><a href="#orders" data-nav="orders">Orders</a><a href="#more" data-nav="more">More<em class="nav-dot" hidden>1</em></a></nav>
+  <a class="ah-logo" href="/order" aria-label="Sanpeggio’s Pizza, menu"><img src="/assets/img/app/logo.webp" alt="Sanpeggio’s Pizza" width="181" height="150"></a>
+  <button class="op" id="op" type="button" data-act="store" aria-label="Change pickup or delivery, store and time"><span class="op-ic" id="op-ic"><svg class="i"><use href="#i-box"/></svg></span><span class="op-tx"><b id="op-a">Choose pickup or delivery</b><span id="op-b">7 kitchens around Birmingham</span></span><span class="op-ch" aria-hidden="true">Change</span></button>
+  <nav class="ah-nav" aria-label="Main"><a href="/order" data-nav="menu">Menu</a><a href="/order/deals" data-nav="deals">Deals</a><a href="/order/orders" data-nav="orders">Orders</a><a href="/order/more" data-nav="more">More<em class="nav-dot" hidden>1</em></a></nav>
   <button class="hbtn" type="button" data-act="search" aria-label="Search the menu"><svg class="i"><use href="#i-search"/></svg></button>
+  <button class="ah-pts" id="ah-pts" type="button" data-act="go" data-to="orders" hidden><img src="/assets/img/app/rewards-coin.webp" alt="" width="26" height="26"><span>0</span></button>
   <button class="ah-acct" id="ah-acct" type="button" data-act="account"><svg class="i"><use href="#i-user"/></svg><span>Sign in</span></button>
   <button class="ah-bag" id="ah-bag" type="button" data-act="go" data-to="bag" aria-label="Bag"><svg class="i"><use href="#i-bag"/></svg><span class="bag-t">Bag</span><em class="bag-n" hidden>0</em></button>
 </header>
@@ -52,31 +50,17 @@ try { var q = location.search, h = location.hash, intro = /[?&]intro/.test(q) ||
 <div class="shell">
   <aside class="rail" id="rail" aria-label="Menu categories"></aside>
   <main id="view" tabindex="-1">
-    <section class="hero" id="hero">
-      <div class="hero-rows" aria-hidden="true"><div>Handmade handmade</div><div class="o">is happiness is</div><div>Handmade handmade</div><div class="o">is happiness is</div></div>
-      <picture><source media="(min-width: 1024px)" srcset="assets/img/app/superduper-l.webp"><img class="hero-pz" src="assets/img/app/hero.webp" alt="" width="520" height="520" fetchpriority="high"></picture>
-      <div class="hero-in">
-        <h1 class="disp">Hot pizza,<br><em>your way.</em></h1>
-        <p class="hero-sub">Hand-tossed in Birmingham since 2000. Order ahead, skip the wait.</p>
-      </div>
-      <form class="card ticket" id="ticket" onsubmit="return false">
-        <div class="seg" role="radiogroup" aria-label="Pickup or delivery"><button type="button" role="radio" aria-checked="true" data-act="mode" data-mode="pickup"><svg class="i"><use href="#i-box"/></svg>Pickup</button><button type="button" role="radio" aria-checked="false" data-act="mode" data-mode="delivery"><svg class="i"><use href="#i-moto"/></svg>Delivery</button></div>
-        <button class="ln" type="button" data-act="store"><span class="ln-ic"><svg class="i"><use href="#i-store"/></svg></span><span class="ln-tx"><b id="tk-a">Choose your store</b><small id="tk-b">7 kitchens around Birmingham</small></span><span class="ch">CHOOSE</span></button>
-        <button class="ln" type="button" data-act="store" data-focus="when"><span class="ln-ic"><svg class="i"><use href="#i-clock"/></svg></span><span class="ln-tx"><b id="tk-c">ASAP</b><small id="tk-d">or pick a time, up to 7 days ahead</small></span><span class="ch">CHANGE</span></button>
-        <button class="btn" type="button" data-act="start" id="start">Start my order<svg class="i"><use href="#i-right"/></svg></button>
-      </form>
-    </section>
     <div id="home-rest"></div>
   </main>
   <aside class="pane" id="pane" aria-label="Your bag"></aside>
 </div>
 
 <nav class="tabs" id="tabs" aria-label="App">
-  <a href="#menu" data-nav="menu"><svg class="i"><use href="#i-slice"/></svg>Menu</a>
-  <a href="#deals" data-nav="deals"><svg class="i"><use href="#i-tag"/></svg>Deals</a>
-  <a href="#bag" data-nav="bag" class="tab-bag" id="tab-bag" aria-label="Bag"><svg class="i"><use href="#i-bag"/></svg><span class="bag-t">Bag</span><em class="bag-n" hidden>0</em></a>
-  <a href="#orders" data-nav="orders"><svg class="i"><use href="#i-rcpt"/></svg>Orders</a>
-  <a href="#more" data-nav="more"><svg class="i"><use href="#i-more"/></svg>More<em class="nav-dot" hidden>1</em></a>
+  <a href="/order" data-nav="menu"><svg class="i"><use href="#i-slice"/></svg>Menu</a>
+  <a href="/order/deals" data-nav="deals"><svg class="i"><use href="#i-tag"/></svg>Deals</a>
+  <a href="/order/bag" data-nav="bag" class="tab-bag" id="tab-bag" aria-label="Bag"><svg class="i"><use href="#i-bag"/></svg><span class="bag-t">Bag</span><em class="bag-n" hidden>0</em></a>
+  <a href="/order/orders" data-nav="orders"><svg class="i"><use href="#i-rcpt"/></svg>Orders</a>
+  <a href="/order/more" data-nav="more"><svg class="i"><use href="#i-more"/></svg>More<em class="nav-dot" hidden>1</em></a>
 </nav>
 
 <div class="scrim" id="scrim" hidden data-act="close"></div>
@@ -123,9 +107,16 @@ try { var q = location.search, h = location.hash, intro = /[?&]intro/.test(q) ||
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
 </svg>
 
-<script src="api/content?js=1" defer></script>
-<script src="js/app-data.js?v=42" defer></script>
-<script src="js/app.js?v=42" defer></script>
-<script src="js/crew.js?v=42" defer></script>
+<script>
+// S2: a returning visit starts from the menu saved on its last visit (no wait for the network); app.js fetches the fresh copy
+// alongside and uses it. A first visit loads the menu first, as before. The scripts keep their order.
+(function () {
+  var c = null; try { c = JSON.parse(localStorage.getItem('sp-cms') || 'null'); } catch (e) { c = null; }
+  if (c && c.d && Date.now() - c.t < 7 * 864e5) { window.SP_CMS = c.d; window.SP_CMS_AT = c.t; }
+  (window.SP_CMS ? [] : ['/api/content?js=1']).concat(['/js/app-data.js?v=43', '/js/app.js?v=43', '/js/crew.js?v=43']).forEach(function (u) {
+    var s = document.createElement('script'); s.src = u; s.async = false; document.body.appendChild(s);
+  });
+})();
+</script>
 </body>
 </html>

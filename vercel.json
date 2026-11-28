@@ -24,6 +24,14 @@
   },
   "rewrites": [
     {
+      "source": "/order",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/order/:path*",
+      "destination": "/index.html"
+    },
+    {
       "source": "/:page(inside|our-story|build|menu|catering|offers|franchise|locations|gift-cards|contact-us|join-team|loyalty)",
       "destination": "/api/page?p=:page"
     },
@@ -48,6 +56,24 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=604800"
+        }
+      ]
+    },
+    {
+      "source": "/css/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/js/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=604800"
         }
       ]
     },

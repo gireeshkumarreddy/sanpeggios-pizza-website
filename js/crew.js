@@ -2,7 +2,7 @@
    pick a topping) and says something about it: "Chicken Tikka Masala? Spicy pick, good choice!" Nothing else: no hello,
    no wandering, no tricks (the user found the rest distracting, 22 Nov 2026). They stand behind the tab bar on phones,
    behind the bottom edge on desktop, behind a toast or the top of an open sheet.
-   Each chef is a puppet built from the logo film's own drawings (assets/sprites/*.webp): body, eyes that blink, brows,
+   Each chef is a puppet built from the logo film's own drawings (/assets/sprites/*.webp): body, eyes that blink, brows,
    a hat that tips and, for the middle chef, the arm with the pizza peel that waves.
    When something has a good add-on, the chef suggests it ("Add breadsticks? Great combo!") and tapping the bubble adds it.
    API: Crew.react(text, { onTap, ms }), Crew.choose(id, name), Crew.added(id, name), Crew.deal(id), Crew.hush(), Crew.make(c, k) for the order tracker scene */
@@ -48,7 +48,7 @@
     el.innerHTML = '<div class="cf-bob"><div class="cf-flip"><div class="cf-fig"></div></div></div><div class="cf-say" role="status" aria-live="polite"></div>';
     const fig = el.querySelector('.cf-fig'); fig.style.width = bw + 'px'; fig.style.height = bh + 'px';
     for (const p of d.parts) {
-      const [x, y, w, h] = P[p], im = new Image(); im.src = `assets/sprites/${p}.webp`; im.alt = ''; im.draggable = false; im.decoding = 'async';
+      const [x, y, w, h] = P[p], im = new Image(); im.src = `/assets/sprites/${p}.webp`; im.alt = ''; im.draggable = false; im.decoding = 'async';
       im.className = 'cf-' + p.slice(2).replace(/\d$/, '');
       Object.assign(im.style, { left: x - bx + 'px', top: y - by + 'px', width: w + 'px', height: h + 'px' });
       if (p.endsWith('hat')) im.style.transformOrigin = `${d.hat[0] - x}px ${d.hat[1] - y}px`;
@@ -149,6 +149,7 @@
         }
       }
     }
+    if (best && best.score - (best.mode === 'peek' ? 900 : 0) - Math.abs(best.x - (best.a.l + (best.a.r - best.a.l) * CHEFS[c].slot)) * .3 - (best.a.alt ? 160 : 0) > 40) return null;   // every spot would cover a button: the chef stays away this time
     return best || { x: undefined, mode: 'pop', a: a0 };
   }
   function next() { const order = ['L', 'M', 'R']; lastWho = order[(order.indexOf(lastWho) + 1) % 3]; return lastWho; }
@@ -159,7 +160,8 @@
       ['L', 'M', 'R'].forEach(x => { if (x !== c) hide(x); });
       // little room above a tall sheet: the chef stands at its left edge and talks sideways
       chefs[c].classList.toggle('side', !!a.peek);
-      const spot = !a.peek && o.x == null && a.z < 95 ? freeSpot(c, a) : { x: a.peek ? a.l + 10 : o.x, mode: 'pop', a };
+      const spot = !a.peek && !a.pic && o.x == null && a.z !== 95 ? freeSpot(c, a) : { x: a.peek ? a.l + 10 : o.x, mode: 'pop', a };
+      if (!spot) return;
       place(c, spot.a, spot.x); show(c, spot.mode, text, o.ms || 2800, o.onTap); busy = Date.now(); startWatch(spot.a);
     },
     choose(id, name) { Crew.react(LINES[id] || `${name}? ${pick(GOOD)}`); },
@@ -181,7 +183,7 @@
 
   function init() {
     if (ready) return;
-    layer = document.createElement('div'); layer.id = 'crew'; layer.setAttribute('aria-label', 'The Sanpeggio’s chefs');
+    layer = document.createElement('div'); layer.id = 'crew'; layer.setAttribute('role', 'region'); layer.setAttribute('aria-label', 'The Sanpeggio’s chefs');
     for (const c of ['L', 'M', 'R']) { chefs[c] = puppet(c); chefs[c].classList.add('is-hide'); layer.append(chefs[c]); }
     document.body.append(layer); ready = true;
     const a = anchor(); ['L', 'M', 'R'].forEach(c => place(c, a));

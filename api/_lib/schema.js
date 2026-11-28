@@ -13,7 +13,7 @@ const DAYS = [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], 
 
 const types = {
   settings: { title: 'Settings', single: true, sections: [
-    ['Ordering', ['ordering', 'pausedText', 'taxPercent', 'deliveryFee', 'freeDeliveryOver', 'deliveryExtraMinutes', 'deliveryMiles']],
+    ['Ordering', ['ordering', 'live', 'pausedText', 'taxPercent', 'deliveryFee', 'freeDeliveryOver', 'deliveryExtraMinutes', 'deliveryMiles']],
     ['Announcement', ['noticeOn', 'notice', 'noticeLink']],
     ['Pop-ups', ['popDeal', 'popCatering', 'noteCatering', 'dotCatering', 'checkoutCombo', 'chefs']],
     ['Home screen', ['heroTitle', 'heroLine', 'heroPhoto']],
@@ -23,6 +23,7 @@ const types = {
   ], fields: {
     ordering: bool('Take online orders', { help: 'Off = people can look at the menu but not check out.' }),
     pausedText: t('Message when orders are off', { max: 140 }),
+    live: bool('Orders are live', { help: 'Turn on only when orders reach the stores and cards are charged. Off = the app says it is a preview and accepts test cards.' }),
     taxPercent: num('Sales tax %', { max: 25, dp: 2 }),
     deliveryFee: money('Delivery fee'),
     freeDeliveryOver: money('Free delivery code works over'),
@@ -91,7 +92,8 @@ const types = {
   store: { title: 'Store', titles: 'Stores', label: 'name', sort: true, add: true, sections: [
     ['Store', ['name', 'address', 'city', 'phone', 'map', 'catering']],
     ['Opening hours', ['hours', 'closedDates']],
-    ['Today', ['paused', 'pausedText', 'minutes', 'delivery']],
+    ['Today', ['paused', 'pausedText', 'minutes', 'busy', 'busyMinutes', 'delivery']],
+    ['Paying', ['cardOnly', 'payAtPickupMax']],
     ['On the map', ['lat', 'lon']],
   ], fields: {
     name: t('Name', { max: 40, required: true }), address: t('Street', { max: 80, required: true }), city: t('City, state, ZIP', { max: 60, required: true }), phone: t('Phone', { max: 24, required: true }),
@@ -99,6 +101,8 @@ const types = {
     hours: list('Opening hours', { day: { type: 'select', label: 'Day', from: DAYS, fixed: true }, open: { type: 'time', label: 'Opens' }, close: { type: 'time', label: 'Closes' }, closed: bool('Closed') }, { fixed: true }),
     closedDates: list('Closed on these dates', { date: { type: 'date', label: 'Date', required: true } }, { max: 60, addLabel: 'Add a date' }),
     paused: bool('Not taking online orders right now'), pausedText: t('Message', { max: 100 }), minutes: num('Minutes until an order is ready', { min: 5, max: 120, int: true }), delivery: bool('Delivers'),
+    busy: bool('Busy right now', { help: 'Shows “Busy right now” and uses the longer time below.' }), busyMinutes: num('Minutes until ready when busy', { min: 5, max: 180, int: true }),
+    cardOnly: bool('Card or wallet only (no pay at pickup)'), payAtPickupMax: money('Pay at pickup only up to', { help: 'Bigger orders pay by card or wallet. Leave at 0 for no limit.' }),
     lat: num('Latitude', { min: -90, max: 90, dp: 5 }), lon: num('Longitude', { min: -180, max: 180, dp: 5 }), hidden: bool('Hide this store'),
   } },
 

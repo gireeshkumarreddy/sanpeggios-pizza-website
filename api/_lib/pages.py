@@ -2,7 +2,7 @@
 The same code makes the static copies (tools/build_pages.py) and answers live requests (api/page.py)."""
 import os, re, html, json
 
-V = '42'                                   # bump to make browsers fetch fresh css/js
+V = '43'                                   # bump to make browsers fetch fresh css/js
 ORDER = 'index.html'
 CATER_ORDER = ''
 NAV_ALL = [('index.html#menu', 'Menu'), ('index.html#deals', 'Deals'), ('catering', 'Catering'), ('our-story', 'Our story'), ('franchise', 'Franchise')]
