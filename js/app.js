@@ -1258,7 +1258,7 @@
     });
     // K3: a field says what is wrong as soon as you leave it, not only when you press Place order
     f.addEventListener('focusout', e => { const n = e.target.name; if (!CHECK[n] || !e.target.value.trim()) return; markField(n, CHECK[n](e.target.value.trim())); });
-    setTimeout(() => { if (cur === 'checkout') offerCombo(); }, reduce ? 60 : 520);
+    afterSplash(() => { if (cur === 'checkout') offerCombo(); }, reduce ? 60 : 520);
     timers.push(setInterval(() => { const pr = $('#co .promise'); if (!pr) return; const tmp = document.createElement('div'); tmp.innerHTML = promise(); const nb = tmp.firstElementChild; if (nb && pr.textContent !== nb.textContent) { nb.classList.add('updated'); nb.setAttribute('aria-live', 'polite'); pr.replaceWith(nb); } }, 15000));
   }
   // the bill and the Place order button follow the tip without redrawing the form
@@ -1403,6 +1403,8 @@
     </div>`;
     holdBar(o); timers.push(setInterval(() => holdBar(o), 500));
   }
+  // after the opening splash (about one second, once per visit), or now when there is none
+  function afterSplash(fn, ms) { if (window.SP_SPLASH) document.addEventListener('sp:splash-done', () => setTimeout(fn, ms), { once: true }); else setTimeout(fn, ms); }
   function holdBar(o) { const hb = $('#t-hold'), hl = (o.hold || 0) - Date.now(); if (hb) { hb.hidden = !(hl > 0); if (hl > 0) $('#t-hold-n').textContent = Math.ceil(hl / 1000); } }
   // "Add to calendar": a small calendar file the phone opens in its calendar app
   function calendar(o) {
@@ -1862,6 +1864,7 @@
   if (heroNode && D.set.heroPhoto) { const u = `${D.set.heroPhoto}?w=1100&fit=max&auto=format`; $$('source', heroNode).forEach(x => { x.srcset = u; }); $('.hero-pz', heroNode).src = u; }
   if (!fromHash() && location.pathname.replace(/\/+$/, '') === '/index.html') history.replaceState(null, '', '/order' + location.search);
   renderDot(); refresh(); route(); document.dispatchEvent(new Event('sp:intro-done'));
+  window.SP_READY = 1; document.dispatchEvent(new Event('sp:app-ready'));   // the opening splash can leave now
   try { if (!sessionStorage.getItem('sp:ss')) { sessionStorage.setItem('sp:ss', '1'); track('session_start', { landing: SRC.landing || location.pathname, returning: S.orders.length > 0, signed_in: !!S.profile }); } } catch (e) { /* */ }
   // S2: keep this menu for the next visit; a visit that started from a saved copy fetches the fresh one now and uses it
   const keepCMS = d => { try { localStorage.setItem('sp-cms', JSON.stringify({ t: Date.now(), d })); } catch (e) { /* storage full: the next visit loads it */ } };
@@ -1871,10 +1874,11 @@
     if (JSON.stringify(d) === JSON.stringify(window.SP_CMS)) return;
     D.apply(d); window.SP_CMS = d; refresh(); if (sheet.hidden && ['menu', 'deals', 'bag'].includes(cur)) route(true);
   }).catch(() => { /* offline: the saved menu stays */ }), 300);
+  // after the opening splash (about one second, once per visit), or now when there is none
   // B3: a first visit chooses its store before anything else (the nearest one first when the phone shares its location)
-  if (!S.store) setTimeout(() => { if (!S.store && sheet.hidden && cur === 'menu') openStore({ first: true }); }, 350);
+  if (!S.store) afterSplash(() => { if (!S.store && sheet.hidden && cur === 'menu') openStore({ first: true }); }, 120);
   // C8: a bag from an earlier day says so once per visit, as a small note that goes away by itself
-  else if (bagDay()) setTimeout(() => { if (!bagDay() || !sheet.hidden || !['menu', 'deals'].includes(cur)) return; try { if (sessionStorage.getItem('sp:bag-old')) return; sessionStorage.setItem('sp:bag-old', '1'); } catch (e) { /* */ } const t = totals(); toast({ t: `Your bag from ${bagDay()} is still here`, s: `${t.count} item${t.count > 1 ? 's' : ''} · checked against today’s menu and prices`, acts: [['View bag', openBag]], ms: 6500 }); }, 900);
+  else if (bagDay()) afterSplash(() => { if (!bagDay() || !sheet.hidden || !['menu', 'deals'].includes(cur)) return; try { if (sessionStorage.getItem('sp:bag-old')) return; sessionStorage.setItem('sp:bag-old', '1'); } catch (e) { /* */ } const t = totals(); toast({ t: `Your bag from ${bagDay()} is still here`, s: `${t.count} item${t.count > 1 ? 's' : ''} · checked against today’s menu and prices`, acts: [['View bag', openBag]], ms: 6500 }); }, 900);
   // if the phone already allows location, quietly suggest the nearest store on the first screen
   if (!S.store && navigator.permissions && navigator.geolocation) navigator.permissions.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted') locate(); }).catch(() => {});
   window.__app = { get state() { return S; }, totals, unit, go, route, ready: true };
