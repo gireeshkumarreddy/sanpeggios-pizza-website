@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { fontVars } from '@/lib/fonts';
 import { SPLASH_JS } from '@/components/order/splash-script';
+import { SPLASH_LOGO } from '@/lib/order/splash-logo';
 import '@/styles/app.css';
 import '@/styles/crew.css';
 
@@ -33,11 +34,10 @@ export default function OrderLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={fontVars} suppressHydrationWarning>
       <head>
-        <link rel="preload" as="image" href="/assets/img/app/logo.webp" fetchPriority="high" />
         <script dangerouslySetInnerHTML={{ __html: EARLY }} />
       </head>
       <body className="app">
-        <div id="splash" aria-hidden="true" hidden suppressHydrationWarning><i className="sp-disc" /><img className="sp-logo" src="/assets/img/app/logo.webp" alt="" width={181} height={150} /></div>
+        <div id="splash" aria-hidden="true" hidden suppressHydrationWarning><i className="sp-disc" /><img className="sp-logo" src={SPLASH_LOGO} alt="" width={181} height={150} /></div>
         <script dangerouslySetInnerHTML={{ __html: SPLASH_JS }} />
         {children}
       </body>
