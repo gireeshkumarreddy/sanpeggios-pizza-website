@@ -59,8 +59,9 @@ function useCountTo(target: number) {
   return v;
 }
 function BagButton({ tab }: { tab?: boolean }) {
-  const t = ui.mounted ? totals() : { count: 0, sub: 0 }, shown = useCountTo(t.count ? t.sub : 0);
-  const label = t.count ? `Bag, ${t.count} item${t.count > 1 ? 's' : ''}, ${money(t.sub)}` : 'Bag, empty';
+  // the same total as the bag's Checkout button and Place order (deal, rewards, delivery fee, tip and tax all in)
+  const t = ui.mounted ? totals() : { count: 0, total: 0 }, shown = useCountTo(t.count ? t.total : 0);
+  const label = t.count ? `Bag, ${t.count} item${t.count > 1 ? 's' : ''}, ${money(t.total)}` : 'Bag, empty';
   const inner = <><I n="bag" /><span className="bag-t">{t.count ? money(shown) : 'Bag'}</span><em className="bag-n" hidden={!t.count}>{t.count}</em></>;
   if (tab) return <a href={P('bag')} data-nav="bag" className={'tab-bag' + (t.count ? ' full' : '') + (ui.route.name === 'bag' ? ' on' : '')} id="tab-bag" aria-label={label} onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openBag(); }}>{inner}</a>;
   return <button className={'ah-bag' + (t.count ? ' full' : '')} id="ah-bag" type="button" data-act="go" data-to="bag" aria-label={label} onClick={() => go('bag')}>{inner}</button>;

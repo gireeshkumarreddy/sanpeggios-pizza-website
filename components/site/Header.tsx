@@ -13,7 +13,7 @@ type Props = { active: string; nav: [string, string][]; more: [string, string][]
 export default function Header({ active, nav, more, mode }: Props) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [bag, setBag] = useState<Totals>({ count: 0, sub: 0 });
+  const [bag, setBag] = useState<Totals>({ count: 0, sub: 0, total: 0 });
 
   // solid once the hero is behind us
   useEffect(() => {
@@ -46,7 +46,7 @@ export default function Header({ active, nav, more, mode }: Props) {
 
   const solid = mode === 'solid' || open || scrolled;
   const cur = (href: string) => (href === '/' + active ? { 'aria-current': 'page' as const } : {});
-  const pill = bag.count ? `Bag · ${money(bag.sub)}` : 'Order now';
+  const pill = bag.count ? `Bag · ${money(bag.total)}` : 'Order now';
   const close = () => setOpen(false);
   return (
     <>

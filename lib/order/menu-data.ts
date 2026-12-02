@@ -15,7 +15,10 @@ export function createMenu(cms?: any): any {
   const flavours = { k: 'flav', n: 'Flavour', one: true, ch: ['Mild Buffalo', 'Hot Buffalo', 'Parmesan Garlic', 'Lemon Pepper', 'Mango Habanero'].map(n => ({ n })) };
   const dress = { k: 'dress', n: 'Dressing', one: true, ch: [{ n: 'Ranch' }, { n: 'Greek' }] };
   const saladAdd = { k: 'add', n: 'Add to it', ch: [{ n: 'Chicken', p: [2.49, 2.99] }, { n: 'Extra feta', p: [1.00, 1.75] }, { n: 'Extra dressing', p: [.75, .75] }] };
-  const pastaAdd = { k: 'add', n: 'Add meat', ch: [{ n: 'Meatball', p: 3.99 }, { n: 'Chicken', p: 4.49 }] };
+  // max: 1 = pick one or none (a pasta takes one meat at most)
+  const pastaAdd = { k: 'add', n: 'Add meat', max: 1, ch: [{ n: 'Meatball', p: 3.99 }, { n: 'Chicken', p: 4.49 }] };
+  const pastaBread = { k: 'bread', n: 'Additional garlic bread', ch: [{ n: 'Extra garlic bread', p: 1.99 }] };
+  const calSauce = { k: 'sauce', n: 'Additional sauce', ch: [{ n: 'Extra homemade sauce', p: .75 }] };
   const soda = { k: 'flav', n: 'Drink', one: true, ch: ['Coca-Cola', 'Diet Coke', 'Coca-Cola Zero Sugar', 'Sprite', 'Pibb Extra', 'Minute Maid Lemonade', 'Dasani Water'].map(n => ({ n })) };
   const subAdd = { k: 'add', n: 'Extras', ch: [{ n: 'Extra cheese', p: 2.00 }] };
 
@@ -47,14 +50,14 @@ export function createMenu(cms?: any): any {
     S('tossed', 'wings', 'Salads', 'Tossed Salad', 'Crisp greens and fresh veggies with house-made dressing.', 'tossed', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Small', p: 6.49 }, { n: 'Large', p: 8.49 }] }, dress, saladAdd]),
     S('dip', 'wings', 'Extras', 'Dip Cup (2 oz)', 'Ranch, marinara, Alfredo, Greek vinaigrette or garlic butter.', 'dip', [{ k: 'flav', n: 'Dip', one: true, ch: ['Ranch', 'Marinara', 'Alfredo', 'Greek vinaigrette', 'Garlic butter'].map(n => ({ n, p: .75 })) }], { small: true }),
     // pasta, calzones, subs
-    S('spaghetti', 'pasta', 'Pastas', 'Spaghetti', 'Classic Italian, served with fresh-from-the-oven buttery garlic bread.', 'pasta', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, pastaAdd]),
-    S('alfredo-pasta', 'pasta', 'Pastas', 'Fettuccine Alfredo', 'Creamy Alfredo, served with buttery garlic bread.', 'fettuccine', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, pastaAdd]),
-    S('lasagna', 'pasta', 'Pastas', 'Lasagna', 'Layered and baked, served with buttery garlic bread.', 'lasagna', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 11.99 }] }, pastaAdd]),
-    S('ziti', 'pasta', 'Pastas', 'Ziti', 'Baked ziti, served with buttery garlic bread.', 'ziti', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, pastaAdd]),
-    S('kids', 'pasta', 'Pastas', 'Kid’s Spaghetti', 'A smaller plate for smaller people.', 'pasta', one(6.99)),
-    S('cal-supreme', 'pasta', 'Calzones', 'Super Supreme Calzone', 'Folded pizza crust stuffed with cheese and toppings, with homemade sauce to dip.', 'calzone', one(11.99)),
-    S('cal-veggie', 'pasta', 'Calzones', 'Veggie Calzone', 'Stuffed with cheese and veggies, with homemade sauce to dip.', 'cal-veggie', one(9.99)),
-    S('cal-byo', 'pasta', 'Calzones', 'Build Your Own Calzone', 'Cheese inside; add toppings at $1.50 each.', 'calzone', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Cheese', p: 7.99 }] }, { k: 'add', n: 'Toppings, $1.50 each', ch: tops.filter(t => t.byo).map(t => ({ n: t.n, p: 1.50 })) }]),
+    S('spaghetti', 'pasta', 'Pastas', 'Spaghetti', 'Classic Italian, served with fresh-from-the-oven buttery garlic bread.', 'pasta', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, pastaAdd, pastaBread]),
+    S('alfredo-pasta', 'pasta', 'Pastas', 'Fettuccine Alfredo', 'Creamy Alfredo, served with buttery garlic bread.', 'fettuccine', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, pastaAdd, pastaBread]),
+    S('lasagna', 'pasta', 'Pastas', 'Lasagna', 'Layered and baked, served with buttery garlic bread.', 'lasagna', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 11.99 }] }, pastaAdd, pastaBread]),
+    S('ziti', 'pasta', 'Pastas', 'Ziti', 'Baked ziti, served with buttery garlic bread.', 'ziti', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, pastaAdd, pastaBread]),
+    S('kids', 'pasta', 'Pastas', 'Kid’s Spaghetti', 'A smaller plate for smaller people.', 'pasta', [...one(6.99), pastaBread]),
+    S('cal-supreme', 'pasta', 'Calzones', 'Super Supreme Calzone', 'Folded pizza crust stuffed with cheese and toppings, with homemade sauce to dip.', 'calzone', [...one(11.99), calSauce]),
+    S('cal-veggie', 'pasta', 'Calzones', 'Veggie Calzone', 'Stuffed with cheese and veggies, with homemade sauce to dip.', 'cal-veggie', [...one(9.99), calSauce]),
+    S('cal-byo', 'pasta', 'Calzones', 'Build Your Own Calzone', 'Cheese inside; add toppings at $1.50 each.', 'calzone', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Cheese', p: 7.99 }] }, { k: 'add', n: 'Toppings, $1.50 each', ch: tops.filter(t => t.byo).map(t => ({ n: t.n, p: 1.50 })) }, calSauce]),
     S('sub-italian', 'pasta', 'Subs', 'Italian Sub', 'Fresh bread topped with meats, cheese and veggies.', 'sub', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, subAdd]),
     S('sub-chicken', 'pasta', 'Subs', 'Chicken Sub', 'Fresh bread, chicken, cheese and veggies.', 'sub-chicken', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, subAdd]),
     S('sub-meatball', 'pasta', 'Subs', 'Meatball Sub', 'Meatballs, sauce and melted cheese.', 'sub-meatball', [{ k: 'size', n: 'Size', one: true, ch: [{ n: 'Regular', p: 10.99 }] }, subAdd]),
@@ -123,7 +126,9 @@ export function createMenu(cms?: any): any {
   const mcat = i => i.mc || (i.id === 'byo' ? 'build' : ({ 'Homestyle Pizza': 'homestyle', 'Specialty Pizzas': 'favorites', 'Gourmet Pizzas': 'favorites' })[i.sec] || i.sec.toLowerCase());
 
   const byo = { base: [8.49, 12.49, 14.49, 16.49], top: [1.50, 1.75, 2.25, 2.75], xcheese: [1.75, 2.00, 2.50, 3.00] };
-  const crusts: any[] = [{ k: 'ny', n: 'New York style', add: 0 }, { k: 'thin', n: 'Thin & crispy', add: 2, only: [2, 3], note: '14” & 16”' }, { k: 'cauli', n: 'Cauliflower', add: 3, only: [1], note: '12”, gluten-free' }];
+  // crust names always say "crust" (Cauliflower crust, not Cauliflower, which reads like a topping), whatever the CMS calls them
+  const crustN = (n: string) => /crust/i.test(n) ? n : n + ' crust';
+  const crusts: any[] = [{ k: 'ny', n: crustN('New York style'), add: 0 }, { k: 'thin', n: crustN('Thin & crispy'), add: 2, only: [2, 3], note: '14” & 16”' }, { k: 'cauli', n: crustN('Cauliflower'), add: 3, only: [1], note: '12”, gluten-free' }];
 
   // pricing, shared by the app and the brand pages (one bag everywhere)
   const ITEM = Object.fromEntries(items.map(i => [i.id, i])), DEAL = Object.fromEntries(deals.map(d => [d.id, d]));
@@ -133,11 +138,15 @@ export function createMenu(cms?: any): any {
     const t = {}; (it.kind === 'pizza' ? it.tops : it.preset || []).forEach(k => { t[k] = { w: 'whole', x: 1 }; });
     return { size, crust: 'ny', sauce: it.sauce || 'Homemade red', cheese: 'Regular', tops: t };
   }
+  // a topping on the whole pizza costs the size's topping price; on one half, half of it (rounded up to the cent)
+  const topP = (sz, w = 'whole') => w === 'whole' ? byo.top[sz] : Math.ceil(byo.top[sz] * 50 - 1e-9) / 100;
+  // a deal's extra toppings (cfg.x: the pizza's place in the deal -> topping keys), each at the large pizza's price
+  const dealExtras = l => Object.values<any>((l.cfg && l.cfg.x) || {}).reduce((a, v) => a + (Array.isArray(v) ? v.length : 0), 0);
   const simpleCfg = it => ({ sel: Object.fromEntries(it.groups.map(g => [g.k, g.one ? 0 : []])) });
   function unit(l) {
     if (l.free) return 0;
     if (l.kind === 'fixed') return l.unit;
-    if (l.kind === 'deal') return DEAL[l.id] ? DEAL[l.id].price : 0;
+    if (l.kind === 'deal') return DEAL[l.id] ? r2(DEAL[l.id].price + dealExtras(l) * byo.top[2]) : 0;
     const it = ITEM[l.id]; if (!it) return 0;
     if (l.kind === 'simple') {
       const sel = l.cfg.sel || {}, si = sel.size || 0; let p = 0;
@@ -149,12 +158,12 @@ export function createMenu(cms?: any): any {
     const cr = crusts.find(x => x.k === c.crust); if (cr) p += cr.add;
     if (c.cheese === 'Extra') p += byo.xcheese[sz];
     const pre = new Set(house ? it.tops : []);
-    for (const [k, v] of Object.entries<any>(c.tops || {})) p += (pre.has(k) ? v.x - 1 : v.x) * byo.top[sz];
+    for (const [k, v] of Object.entries<any>(c.tops || {})) p += (pre.has(k) ? v.x - 1 : v.x) * topP(sz, v.w);
     return r2(p);
   }
 
   const SP: any = {
-    items, tops, sizes, house, deals, codes, stores, cats, mcat, catering, byo, crusts, ITEM, DEAL, r2, choiceP, pizzaCfg, simpleCfg, unit,
+    items, tops, sizes, house, deals, codes, stores, cats, mcat, catering, byo, crusts, ITEM, DEAL, r2, choiceP, pizzaCfg, simpleCfg, unit, topP, dealExtras, crustN,
     sauces: ['Homemade red', 'Alfredo', 'BBQ', 'Pesto', 'Mild Buffalo', 'Tikka masala'],
     cheeses: ['Regular', 'Light', 'Extra', 'None'],
     addons: ['cheesebread', 'wings', 'two-litre', 'cookie', 'breadsticks', 'greek'],
@@ -220,7 +229,7 @@ export function createMenu(cms?: any): any {
       else {
         const sz = (d.sizes || []).filter(x => x.name); i.groups = [];
         if (sz.length) i.groups.push({ k: 'size', n: 'Size', one: true, ch: sz.map(x => ({ n: x.name, p: num(x.price, 0) })) });
-        (d.choices || []).forEach((g, gi) => { const ch = (g.options || []).filter(o => o.name).map(o => ({ n: o.name, ...(o.prices && o.prices.length ? { p: o.prices.length === 1 ? +o.prices[0] : o.prices.map(Number) } : {}) })); if (ch.length) i.groups.push({ k: g.key || 'c' + gi, n: g.title, ...(g.pick === 'one' ? { one: true } : {}), ch }); });
+        (d.choices || []).forEach((g, gi) => { const ch = (g.options || []).filter(o => o.name).map(o => ({ n: o.name, ...(o.prices && o.prices.length ? { p: o.prices.length === 1 ? +o.prices[0] : o.prices.map(Number) } : {}) })); if (ch.length) i.groups.push({ k: g.key || 'c' + gi, n: g.title, ...(g.pick === 'one' ? { one: true } : g.pick === 'upto1' ? { max: 1 } : {}), ch }); });
         if (!i.groups.length || !i.groups[0].one || !i.groups[0].ch.some(x => choiceP(x, 0) > 0)) return null;
       }
       return i;
@@ -229,7 +238,7 @@ export function createMenu(cms?: any): any {
     const tp = [...c.toppings].sort(by).map(t => ({ k: t.key, n: t.name, byo: t.inBuilder !== false, off: !!t.hidden, out: t.soldOut || [], ...(t.photo && t.photo.url ? { img: 'u:' + t.photo.url } : {}) }));
     const b = c.builder; if (b.sizes.length !== 4) throw new Error('sizes');
     const sz = b.sizes.map(x => ({ in: x.inches, n: x.name }));
-    const cr = b.crusts.filter((x, n) => !n || !x.hidden).map(x => ({ k: x.key, n: x.name, add: num(x.add, 0), ...(x.only && x.only.length ? { only: x.only.map(Number) } : {}), ...(x.note ? { note: x.note } : {}) }));
+    const cr = b.crusts.filter((x, n) => !n || !x.hidden).map(x => ({ k: x.key, n: crustN(x.name), add: num(x.add, 0), ...(x.only && x.only.length ? { only: x.only.map(Number) } : {}), ...(x.note ? { note: x.note } : {}) }));
     const day = SP.today(), wd = SP.wday();
     const large = l => !l.free && (l.kind === 'pizza' || l.kind === 'byo') && l.cfg.size === 2, cd = {};
     const ds = [...c.deals].sort(by).map(d => {

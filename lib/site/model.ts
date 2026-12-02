@@ -80,7 +80,7 @@ export function model(c: Content, today = '', wd = -1) {
   const b = c.builder;
   const sizes: Size[] = b.sizes.map((x: any) => ({ inches: x.inches, name: x.name, price: +x.price, top: +x.topping, cheese: +x.extraCheese }));
   const cr = b.crusts.filter((x: any, i: number) => !i || !x.hidden);
-  const crusts: Crust[] = cr.map((x: any) => ({ key: x.key, name: x.name, note: [x.note || '', x.add ? `+$${fmtG(+(x.add || 0))}` : ''].filter(Boolean).join(', ') }));
+  const crusts: Crust[] = cr.map((x: any) => ({ key: x.key, name: /crust/i.test(x.name) ? x.name : x.name + ' crust', note: [x.note || '', x.add ? `+$${fmtG(+(x.add || 0))}` : ''].filter(Boolean).join(', ') }));
   // what each crust adds to the price, and the sizes it comes in (the builder's rules)
   const crustRules: { k: string; add: number; only?: number[] }[] = cr.map((x: any) => ({ k: x.key, add: isFinite(+x.add) ? +x.add : 0, ...(x.only && x.only.length ? { only: x.only.map(Number) } : {}) }));
   const tops: string[] = order(c.toppings).filter((t: any) => !t.hidden && t.inBuilder !== false).map((t: any) => t.name);

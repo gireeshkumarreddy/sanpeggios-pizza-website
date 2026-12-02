@@ -1,22 +1,25 @@
-// The brand pages share the ordering app's bag: the same localStorage key ("sp-app") and the same lines, priced the same way
-// (lib/site/app-data.js, loaded only once the bag has something in it). The header pill and the phone tab bar show the
-// total; "add to bag" on the Menu page and the builder puts a line in, flies the picture to the bag and says so.
+// The brand pages share the ordering app's bag: the same localStorage key ("sp-app") and the same lines, priced by the
+// app's own engine (lib/order/engine.ts, loaded only once the bag has something in it), so the header pill and the phone
+// tab bar show the same total as the app's bag button, bag and checkout; "add to bag" on the Menu page and the builder
+// puts a line in, flies the picture to the bag and says so.
 import { crew } from './crew';
 import { reduced } from './scope';
 import { APP } from './links';
 
 const KEY = 'sp-app';
 export type Line = { kind: string; id: string; n?: string; unit?: number; img?: string; cfg?: any; qty?: number; free?: boolean; uid?: string };
-export type Totals = { count: number; sub: number };
+export type Totals = { count: number; sub: number; total: number };
 
-let sp: Promise<any> | null = null;
-// the ordering app's data, with the owner's menu and prices from /api/content
-export const getSP = () => sp || (sp = (async () => {
-  const { makeSP } = await import('./app-data');
+let eng: Promise<any> | null = null;
+// the ordering app's engine, with the owner's menu and prices from /api/content
+const getEngine = () => eng || (eng = (async () => {
+  const E = await import('@/lib/order/engine');
   let c = null;
   try { const r = await fetch('/api/content'); if (r.ok) c = await r.json(); } catch { /* the built-in menu */ }
-  return makeSP(c);
+  E.initEngine(c); return E;
 })());
+// the ordering app's menu (D)
+export const getSP = async () => (await getEngine()).D;
 
 export const load = (): { cart?: Line[]; store?: string } => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
 const save = (s: object) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } };
@@ -24,9 +27,9 @@ export const money = (n: number) => '$' + (Math.round(n * 100) / 100).toFixed(2)
 
 export async function totals(): Promise<Totals> {
   const c = load().cart || [];
-  if (!c.length) return { count: 0, sub: 0 };
-  const D = await getSP();
-  return { count: c.reduce((a, l) => a + (l.qty || 1), 0), sub: c.reduce((a, l) => a + D.unit(l) * (l.qty || 1), 0) };
+  if (!c.length) return { count: 0, sub: 0, total: 0 };
+  const E = await getEngine(); E.loadState(); const t = E.totals();
+  return { count: t.count, sub: t.sub, total: t.total };
 }
 export const bagHref = (t: Totals) => (t.count ? APP.bag : APP.menu);
 
