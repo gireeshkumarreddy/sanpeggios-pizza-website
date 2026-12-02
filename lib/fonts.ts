@@ -1,6 +1,6 @@
-// The two brand faces, served from this site (no request to Google at page load, no font swap jump).
-import { Bebas_Neue, Inter } from 'next/font/google';
+// The two brand faces, kept in this repo and served from this site (no request to Google at build or page load, no font swap jump).
+import localFont from 'next/font/local';
 
-export const bebas = Bebas_Neue({ weight: '400', subsets: ['latin'], display: 'swap', variable: '--font-bebas' });
-export const inter = Inter({ weight: ['400', '500', '600', '700'], subsets: ['latin'], display: 'swap', variable: '--font-inter' });
+export const bebas = localFont({ src: './fonts/BebasNeue-latin.woff2', weight: '400', style: 'normal', display: 'swap', variable: '--font-bebas', fallback: ['Impact', 'Arial Narrow', 'sans-serif'] });
+export const inter = localFont({ src: './fonts/Inter-latin.woff2', weight: '400 700', style: 'normal', display: 'swap', variable: '--font-inter', fallback: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'] });
 export const fontVars = `${bebas.variable} ${inter.variable}`;
