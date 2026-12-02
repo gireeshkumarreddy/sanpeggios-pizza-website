@@ -6,6 +6,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   images: { unoptimized: true },   // the pictures are already WebP at the sizes the pages use
+  // the styles go inside the page itself, so the first paint does not wait for a separate file on a slow connection
+  experimental: { inlineCss: true },
   async redirects() {
     return [
       // old addresses keep working

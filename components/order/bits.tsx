@@ -83,7 +83,7 @@ export function HeartBtn({ it }: { it: any }) {
 }
 export function ItemCard({ it, i, hidden }: { it: any; i: number; hidden?: boolean }) {
   if (it.id === 'byo') return (
-    <article className="item wide fx" data-id="byo"><button className="item-hit" type="button" data-act="build" aria-label="Build your own pizza" onClick={() => openBuilder()} /><div className="grow"><p className="k">Half-and-half welcome</p><h3>Build Your Own Pizza</h3><p className="meta">Your size, crust, sauce, cheese and 18 toppings.</p><div className="pr"><span className="price">from {money(D.byo.base[0])}</span><button className="btn cream sm" type="button" data-act="build" aria-label="Start building your pizza" onClick={() => openBuilder()}>Start <I n="right" /></button></div></div><div className="ph"><img src={img('byo')} alt="A pizza with pepperoni and sausage on one half, mushrooms, peppers and olives on the other" decoding="async" width={360} height={360} /></div></article>
+    <article className="item wide fx" data-id="byo"><button className="item-hit" type="button" data-act="build" aria-label="Build your own pizza" onClick={() => openBuilder()} /><div className="grow"><p className="k">Half-and-half welcome</p><h3>Build Your Own Pizza</h3><p className="meta">Your size, crust, sauce, cheese and 18 toppings.</p><div className="pr"><span className="price">from {money(D.byo.base[0])}</span><button className="btn cream sm" type="button" data-act="build" aria-label="Start building your pizza" onClick={() => openBuilder()}>Start <I n="right" /></button></div></div><div className="ph"><img src={img('byo')} alt="A pizza with pepperoni and sausage on one half, mushrooms, peppers and olives on the other" loading="lazy" decoding="async" width={360} height={360} /></div></article>
   );
   const so = out(it), inBag = ui.mounted && S.cart.some((l: any) => l.id === it.id);
   return (
@@ -105,7 +105,7 @@ export function AdCard({ d, i }: { d: any; i: number }) {
   return (
     <article className="adcard fx" style={{ '--d': `${(i % 4) * 60}ms` } as CSSProperties} data-id={d.id}>
       <button className="ad-hit" type="button" data-act="deal-open" data-id={d.id} aria-label={`${d.title}: see the offer`} onClick={() => openDeal(d.id)} />
-      <img src={adSrc(d)} alt={`${d.title}. ${d.line}`} width={360} height={450} {...(i < 2 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const, fetchPriority: 'low' as const })} decoding="async" />
+      <img src={adSrc(d)} alt={`${d.title}. ${d.line}`} width={360} height={450} {...(i < 2 ? {} : { loading: 'lazy' as const, fetchPriority: 'low' as const })} decoding="async" />
       <div className="ad-foot"><span className="ad-tag">{d.tag}</span><button className="chip add" type="button" data-act="deal" data-id={d.id} onClick={e => { const c = e.currentTarget.closest('.adcard'); punch(c); addDeal(d.id, c?.querySelector('img')); }}>{dealAct(d)}</button></div>
     </article>
   );
