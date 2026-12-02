@@ -15,6 +15,11 @@ const config: NextConfig = {
       { source: '/:page(inside|our-story|build|menu|catering|offers|franchise|locations|gift-cards|contact-us|join-team|loyalty).html', destination: '/:page', permanent: true },
     ];
   },
+  // link previews (chat apps, social sites) get the page's card tags first: app/api/share/route.ts
+  async rewrites() {
+    const bots = '.*(facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Discordbot|SkypeUriPreview|Pinterestbot|redditbot|Iframely|Embedly).*';
+    return { beforeFiles: [{ source: '/:path((?!_next/|assets/|api/|robots\\.txt).*)', has: [{ type: 'header', key: 'user-agent', value: bots }], destination: '/api/share' }] };
+  },
   async headers() {
     return [
       { source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },   // still a preview: kept out of search engines
