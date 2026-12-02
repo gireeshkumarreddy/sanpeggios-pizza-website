@@ -3,8 +3,9 @@
 // it then reads the saved bag, store and orders, and runs every screen without loading a new page.
 import { useEffect, useRef, useState } from 'react';
 import {
-  initEngine, loadState, initSource, S, D, STORE, DEAL, addLine, persist, track, SRC, linkDeal, ITEM, bagDay, totals, P, fromPath,
+  initEngine, loadState, initSource, S, D, STORE, DEAL, addLine, persist, track, SRC, linkDeal, ITEM, bagDay, totals, P, fromPath, subscribe, lsrc, img,
 } from '@/lib/order/engine';
+import { bagSugg } from './bag/BagBody';
 import { ui, useApp, routeOf, setRoute, setRouteHook, onPopForSheet, go, toast, emitUI, reduce, sheetOpen, toastAge, hideToast, type Route } from '@/lib/order/ui';
 import { afterSplash, crew } from '@/lib/order/fx';
 import { startCrew } from '@/lib/order/crew';
@@ -17,10 +18,19 @@ import NetBar from './NetBar';
 import { VIEW } from './views';
 
 let started = false;
+// the photos at the top of the bag, kept on this phone so a later visit straight to the bag or checkout can start
+// fetching them before the app's code has arrived (the early script in app/(order)/layout.tsx)
+let lastPics = '';
+function keepBagPics() {
+  try {
+    const u = [...S.cart.slice(0, 3).map(lsrc), ...bagSugg().map(id => ITEM[id] && img(ITEM[id].img))].filter(Boolean);
+    const v = JSON.stringify(u); if (v !== lastPics) { lastPics = v; localStorage.setItem('sp:pics', v); }
+  } catch (e) { /* only a head start */ }
+}
 
-export default function OrderApp({ cms, path, topH = 0 }: { cms: any; path: string; topH?: number }) {
+export default function OrderApp({ cms, path }: { cms: any; path: string }) {
   // the menu and the first screen, the same on the server and in the browser's first drawing
-  useState(() => { initEngine(cms); if (!ui.mounted) { ui.route = routeOf(path); ui.topH = topH; } return 0; });
+  useState(() => { initEngine(cms); if (!ui.mounted) ui.route = routeOf(path); return 0; });
   useApp();
   const viewRef = useRef<HTMLElement>(null);
   const [, setTick] = useState(0);
@@ -39,6 +49,7 @@ export default function OrderApp({ cms, path, topH = 0 }: { cms: any; path: stri
     if (qs.get('deal') && !ld && D.deals[0]) setTimeout(() => toast({ t: 'That deal has ended', s: `This week: ${D.deals[0].title}`, acts: [['See deals', () => go('deals')]], ms: 7000 }), 1400);
     if (ld && S.store) { if (ld.kind === 'code' && ld.code) S.code = ld.code; else if (!S.cart.some((l: any) => l.kind === 'deal' && l.id === ld.id)) addLine({ kind: 'deal', id: ld.id, cfg: dealCfg(ld.id), qty: 1 }); }
     if (qs.get('store') || ty || qs.get('deal')) { persist(); const keep = [...qs].filter(([k]) => /^utm_|^gclid$|^fbclid$/.test(k)); history.replaceState(null, '', location.pathname + (keep.length ? '?' + new URLSearchParams(keep) : '')); }
+    keepBagPics(); subscribe(keepBagPics);   // for the life of the page
     ui.mounted = true; ui.route = routeOf(location.pathname); emitUI();
     (window as any).SP_READY = 1; document.dispatchEvent(new Event('sp:app-ready'));   // the opening splash can leave now
     try { if (!sessionStorage.getItem('sp:ss')) { sessionStorage.setItem('sp:ss', '1'); track('session_start', { landing: SRC.landing || location.pathname, returning: S.orders.length > 0, signed_in: !!S.profile }); } } catch (e) { /* */ }
@@ -51,10 +62,15 @@ export default function OrderApp({ cms, path, topH = 0 }: { cms: any; path: stri
       try { if (sessionStorage.getItem('sp:bag-old')) return; sessionStorage.setItem('sp:bag-old', '1'); } catch (e) { /* */ }
       const t = totals(); toast({ t: `Your bag from ${bagDay()} is still here`, s: `${t.count} item${t.count > 1 ? 's' : ''} · checked against today’s menu and prices`, acts: [['View bag', openBag]], ms: 6500 });
     }, 900);
-    // the chefs, once the page is quiet
+    // the chefs, once the page is quiet and the food photos on screen are in (their drawings must not slow those down on a weak connection)
     const go2 = () => { try { startCrew(); } catch (e) { /* only decoration */ } };
     const idle = () => { const ric = (window as any).requestIdleCallback; if (ric) ric(go2, { timeout: 2000 }); else setTimeout(go2, 900); };
-    if (document.readyState === 'complete') idle(); else addEventListener('load', idle, { once: true });
+    const onScreen = (i: HTMLImageElement) => { const r = i.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
+    const photosIn = () => requestAnimationFrame(() => {
+      const wait = [...document.images].filter(i => !i.complete && onScreen(i)).map(i => new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); }));
+      Promise.race([Promise.all(wait), new Promise(r => setTimeout(r, 4000))]).then(idle);
+    });
+    if (document.readyState === 'complete') photosIn(); else addEventListener('load', photosIn, { once: true });
   }, []);
 
   // the browser's Back and Forward, links to the app's own screens, another tab changing the bag

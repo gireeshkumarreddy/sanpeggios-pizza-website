@@ -10,10 +10,8 @@ export type ToastAct = [string, () => void];
 export type Toast = { t: string; s?: string; img?: string | null; acts?: ToastAct[]; ms?: number; top?: boolean; key: number } | null;
 
 export const VIEWS = ['menu', 'deals', 'bag', 'checkout', 'order', 'confirmed', 'orders', 'more', 'build', 'search'];
-// topH: the height of the menu's personal block (notices, points, the usual order, favourites) on this device's last visit,
-// so the server leaves room for it and the menu does not jump when it fills in
-export const ui: { route: Route; prev: string; sheet: Sheet; toast: Toast; toastOn: boolean; mounted: boolean; diet: string; bagSheet: boolean; topH: number } =
-  { route: { name: 'menu' }, prev: '', sheet: null, toast: null, toastOn: false, mounted: false, diet: '', bagSheet: false, topH: 0 };
+export const ui: { route: Route; prev: string; sheet: Sheet; toast: Toast; toastOn: boolean; mounted: boolean; diet: string; bagSheet: boolean } =
+  { route: { name: 'menu' }, prev: '', sheet: null, toast: null, toastOn: false, mounted: false, diet: '', bagSheet: false };
 
 let version = 0; const subs = new Set<() => void>();
 export const subscribeUI = (fn: () => void) => { subs.add(fn); return () => { subs.delete(fn); }; };

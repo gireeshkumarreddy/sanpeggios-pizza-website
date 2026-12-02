@@ -78,13 +78,15 @@ function CodeBox() {
   return <div className="code"><input id="code" key={S.code} placeholder="Deal or promo code" aria-label="Deal or promo code" defaultValue={S.code} autoCapitalize="characters" /><button className="btn dark sm" type="button" data-act="code" onClick={apply}>{S.code ? 'Change' : 'Apply'}</button></div>;
 }
 
+// C7: three add-ons at most, and they can be waved away
+export const bagSugg = (): string[] => comboOff() ? [] : [...new Set<string>([...combosFor(S.cart.map((l: any) => l.id), 3), ...D.addons.filter((id: string) => !S.cart.some((l: any) => l.id === id))])].slice(0, 3);
+
 export default function BagBody({ pane, sheet }: { pane?: boolean; sheet?: boolean }) {
   const t = totals();
   if (!S.cart.length) return pane
     ? <><div className="empty" style={{ padding: '20px 0' }}><img src={img('cheese')} alt="" style={{ width: 120 }} /><p>Your bag is empty. Tap + on anything to add it.</p></div>{S.store && ui.route.name !== 'order' && !sheet ? <PromiseCard /> : null}</>
     : <div className="empty"><img src={img('cheese')} alt="" /><h2>Your bag is empty</h2><p>Tap + on any pizza and it lands here, with the total always on screen.</p><a className="btn" href={P('menu')}>Browse the menu <I n="right" /></a></div>;
-  // C7: three add-ons at most, and they can be waved away
-  const sugg: string[] = comboOff() ? [] : [...new Set<string>([...combosFor(S.cart.map((l: any) => l.id), 3), ...D.addons.filter((id: string) => !S.cart.some((l: any) => l.id === id))])].slice(0, 3);
+  const sugg = bagSugg();
   const canRedeem = S.profile && S.profile.points >= R.reward && !S.cart.some((l: any) => l.free) && !t.rw;
   return <>
     <PromiseCard /><OldNote /><RecheckNote t={t} />

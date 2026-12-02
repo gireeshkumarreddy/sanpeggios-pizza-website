@@ -10,14 +10,9 @@ const SECTION_OF: Record<string, string> = { pizza: 'favorites', pasta: 'pastas'
 
 export default function Menu({ arg }: { arg?: string }) {
   const root = useRef<HTMLDivElement>(null);
-  const top = useRef<HTMLDivElement>(null);
-  // remember how tall the personal block is on this device, so the next visit's server page leaves room for it
-  useEffect(() => {
-    if (!m || !top.current) return;
-    const h = Math.round(top.current.getBoundingClientRect().height);
-    try { document.cookie = `sp_top=${h}; path=/; max-age=${90 * 864e2}; samesite=lax`; } catch (e) { /* cookies off: the menu just fills in */ }
-  });
   const m = ui.mounted;
+  // a returning customer's menu waits (hidden, see app.css) until their own block above it is in place, so nothing jumps
+  useEffect(() => { if (m) document.documentElement.classList.add('app-on'); }, [m]);
   // categories follow the scroll (the chips on phones, the rail on desktop)
   useEffect(() => {
     const chips = [...document.querySelectorAll<HTMLElement>('#cats .cat, #rail .cat[data-cat]')];
@@ -39,7 +34,7 @@ export default function Menu({ arg }: { arg?: string }) {
   const shown = ui.diet ? D.items.filter((i: any) => !i.off && (i.id === 'byo' || cats.some((c: any) => c.k === D.mcat(i))) && dietOn(i)).length : null;
   return (
     <div className="home" id="home-rest" ref={root}>
-      <div className="me-top" ref={top} style={!m && ui.topH ? { minHeight: ui.topH } : undefined}>
+      <div className="me-top">
         {m ? <Notice /> : null}
         {m && S.profile ? <PtsStrip /> : null}
         {m ? <ReorderCard /> : null}
