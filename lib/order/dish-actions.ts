@@ -85,7 +85,7 @@ export function addDeal(id: string, from?: Element | null) {
 export function openStore(o: any = {}) {
   const st: any = { first: !!o.first && !S.store, mode: S.mode, store: S.store || nearest(), addr: S.addr || '', when: S.when && S.when > Date.now() ? S.when : null, q: '', day: 0, later: !!(S.when && S.when > Date.now()), then: o.then || null, msg: o.msg || '', err: '', errPick: false, focusWhen: !!o.focusWhen };
   if (o.mode) st.mode = o.mode;
-  openSheet('store', { st }, { label: 'Choose pickup or delivery, store and time', focus: o.focusWhen ? '#ss-when' : '.sh-x', onClose: () => { st.closed = true; } });
+  openSheet('store', { st }, { cls: 'tall', label: 'Choose pickup or delivery, store and time', focus: o.focusWhen ? '#ss-when' : '.sh-x', onClose: () => { st.closed = true; } });
   if (st.first) locateIfAllowed();
 }
 // if the phone already allows location, the nearest store is found quietly (a first visit)

@@ -26,14 +26,16 @@ async function mountMap(SS: StoreSt) {
 }
 function makeMap(SS: StoreSt, el: HTMLElement) {
   const L = Lf();
-  const map = L.map(el, { zoomControl: true, scrollWheelZoom: false, attributionControl: true, zoomSnap: .5 });
+  // on a touch screen one finger scrolls the sheet, not the map (pinch, the zoom buttons and tapping a pin still work)
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const map = L.map(el, { zoomControl: true, scrollWheelZoom: false, dragging: !touch, attributionControl: true, zoomSnap: .5 });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'osm-warm', attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
   map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
   map.on('click', () => map.scrollWheelZoom.enable());
   const markers: Record<string, any> = {};
   D.stores.forEach((st: any) => {
     const m = L.marker([st.lat, st.lon], { icon: pinIcon(st, st.id === SS.store), title: st.n, riseOnHover: true, keyboard: true }).addTo(map);
-    m.on('click', () => { if (SS.closed) return; SS.store = st.id; emitUI(); });
+    m.on('click', () => { if (SS.closed) return; SS.store = st.id; emitUI(); requestAnimationFrame(() => { const r = document.querySelector(`#ss .store[data-id="${st.id}"]`); r && r.scrollIntoView({ block: 'nearest', behavior: reduce() ? 'auto' : 'smooth' }); }); });
     markers[st.id] = m;
   });
   SS.lmap = { el, map, markers, me: null, sel: null, q: undefined };
@@ -47,7 +49,7 @@ function syncMap(SS: StoreSt, first?: boolean) {
   const sel = SS.store ? STORE[SS.store] : null, hits = D.stores.filter((st: any) => hit(st, q));
   if (first || LM.q !== q) {
     const pts = (hits.length ? hits : D.stores).map((st: any) => [st.lat, st.lon]); if (S.loc && !q) pts.push([S.loc.lat, S.loc.lon]);
-    if (first && sel && !q) map.setView([sel.lat, sel.lon], 12); else map.fitBounds(pts, { padding: [36, 36], maxZoom: 13, animate: !first });
+    if (first && sel && !q) map.setView([sel.lat, sel.lon], 12); else { const pad = LM.el.clientHeight < 200 ? 12 : 36; map.fitBounds(pts, { padding: [pad, pad], maxZoom: 13, animate: !first }); }   // the short phone map frames the stores tighter
   } else if (sel && LM.sel !== SS.store) map.flyTo([sel.lat, sel.lon], Math.max(map.getZoom(), 12.5), { duration: reduce() ? 0 : .8 });
   LM.sel = SS.store; LM.q = q;
 }
@@ -99,6 +101,8 @@ function Store({ SS }: { SS: StoreSt }) {
     if (/^\d{5}$/.test(z)) { const c = (ZIPS as any)[z]; if (c) { S.loc = { lat: c[0], lon: c[1] }; S.locFrom = 'zip'; S.locZip = z; persist(); SS.q = ''; SS.store = nearest(); emitUI(); qRef.current?.blur(); return; } }
     emitUI();
   };
+  const mapBox = (SS.real ? <div key="real" ref={mapEl} className="smap real" aria-label="Map of the seven Sanpeggio’s stores" />
+        : <div key="drawn" className="smap" id="smap-slot" aria-hidden="false"><svg viewBox="0 0 360 180" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 40 C 80 70, 150 60, 200 110 S 300 150, 370 130" stroke="#fff" strokeWidth="9" fill="none" /><path d="M40 -10 C 70 60, 120 120, 110 200" stroke="#fff" strokeWidth="7" fill="none" /><path d="M230 -10 C 220 60, 260 120, 250 200" stroke="#fff" strokeWidth="7" fill="none" /><path d="M-10 150 C 90 130, 180 170, 370 60" stroke="#fff" strokeWidth="5" fill="none" opacity=".8" /></svg>{pins}{me}</div>);
   return <>
     <Head t={SS.first ? 'Choose your store' : 'Where & when?'} k={SS.first ? 'Welcome to Sanpeggio’s' : ''} />
     <div className="sh-body" id="ss">
@@ -108,8 +112,8 @@ function Store({ SS }: { SS: StoreSt }) {
       <div className="seg" role="radiogroup" aria-label="Pickup or delivery" style={{ '--at': SS.mode === 'delivery' ? 1 : 0 } as CSSProperties}><button type="button" role="radio" aria-checked={SS.mode === 'pickup'} data-act="ss-mode" data-mode="pickup" onClick={() => mode('pickup')}><I n="box" />Pickup</button><button type="button" role="radio" aria-checked={SS.mode === 'delivery'} data-act="ss-mode" data-mode="delivery" onClick={() => mode('delivery')}><I n="moto" />Delivery</button></div>
       {SS.mode === 'delivery' ? <><label className="field" style={{ marginTop: 12 }}><span>Deliver to</span><input id="ss-addr" autoComplete="street-address" placeholder="House number, street, city" value={SS.addr} onChange={e => set(() => { SS.addr = e.target.value; SS.err = ''; SS.checking = ''; })} /></label>{SS.err ? <p className="addr-err" role="alert">{SS.err}{SS.errPick ? <> <button type="button" className="link" data-act="ss-mode" data-mode="pickup" onClick={() => mode('pickup')}>Pick up instead</button></> : null}</p> : null}</> : null}
       <div className="search-row"><input id="ss-q" ref={qRef} type="search" placeholder="City, ZIP or store" aria-label="Find a store by city, ZIP or name" value={SS.q} onChange={e => onQ(e.target.value)} /><button className={'locate' + (SS.busy ? ' busy' : '')} type="button" data-act="locate" aria-label="Use my location" onClick={() => locate()}><I n="loc" /></button></div>
-      {SS.real ? <div key="real" ref={mapEl} className="smap real" aria-label="Map of the seven Sanpeggio’s stores" />
-        : <div key="drawn" className="smap" id="smap-slot" aria-hidden="false"><svg viewBox="0 0 360 180" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 40 C 80 70, 150 60, 200 110 S 300 150, 370 130" stroke="#fff" strokeWidth="9" fill="none" /><path d="M40 -10 C 70 60, 120 120, 110 200" stroke="#fff" strokeWidth="7" fill="none" /><path d="M230 -10 C 220 60, 260 120, 250 200" stroke="#fff" strokeWidth="7" fill="none" /><path d="M-10 150 C 90 130, 180 170, 370 60" stroke="#fff" strokeWidth="5" fill="none" opacity=".8" /></svg>{pins}{me}</div>}
+      {/* the map stays in view while the stores scroll under it (phones), and moves to the store chosen */}
+      <div className="smap-pin">{mapBox}</div>
       <p className="k" style={{ margin: '16px 0 8px' }}>{SS.mode === 'delivery' ? 'Delivering from' : 'Pick up from'}</p>
       <div className="stores" role="radiogroup" aria-label="Stores">{list.length ? list.map((s: any) => { const d = dist(s), [sc, stx] = stat(s); return <button key={s.id} type="button" className="store" role="radio" aria-checked={s.id === SS.store} data-act="ss-store" data-id={s.id} onClick={() => pick(s.id)}><span className="radio" /><span className="grow"><b>{s.n}{S.loc && s.id === nearest() ? <> <em className="near-tag">Nearest</em></> : null}{s.busy && s.busyMin > s.prep ? <> <em className="near-tag busy-tag">Busy</em></> : null}</b><small>{s.a}, {s.c.split(',')[0]}</small><small className={sc}>{stx}</small></span>{d != null ? <span className="mi">{d.toFixed(1)} mi</span> : null}</button>; })
         : <p className="note">No store matches that. Try a city such as Hoover, Pelham or Birmingham.</p>}</div>
