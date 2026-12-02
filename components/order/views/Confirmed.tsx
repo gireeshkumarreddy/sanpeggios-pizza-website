@@ -14,6 +14,7 @@ export function OrderSum({ o, t = o.totals }: { o: any; t?: any }) {
     {t.rw ? <p><span>Rewards</span><span>−{money(t.rw)}</span></p> : null}
     {o.mode === 'delivery' ? <p><span>Delivery fee</span><span>{t.fee ? money(t.fee) : 'Free'}</span></p> : null}
     {t.tip ? <p><span>Tip</span><span>{money(t.tip)}</span></p> : null}
+    {t.svc ? <p><span>Merchant service fee</span><span>{money(t.svc)}</span></p> : null}
     <p><span>Estimated tax</span><span>{money(t.tax)}</span></p>
     <p className="tk-total"><span>{o.pay === 'Pay at pickup' ? 'Total to pay at pickup' : 'Total paid'}</span><span>{money(t.total)}</span></p></div>;
 }

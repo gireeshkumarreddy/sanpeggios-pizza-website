@@ -185,7 +185,7 @@ export function createMenu(cms?: any): any {
     flavImg: { wings: { 'Mild Buffalo': 'wings-mild', 'Hot Buffalo': 'wings-hot', 'Parmesan Garlic': 'wings-garlic', 'Lemon Pepper': 'wings-lemon', 'Mango Habanero': 'wings-mango' }, boneless: { 'Mild Buffalo': 'boneless-mild', 'Hot Buffalo': 'boneless-hot', 'Parmesan Garlic': 'boneless-garlic', 'Lemon Pepper': 'boneless-lemon', 'Mango Habanero': 'boneless-mango' } },
     // how the chefs name each add-on: "Add breadsticks? Great combo!"
     side: { breadsticks: 'breadsticks', cheesebread: 'cheese bread', wings: 'wings', boneless: 'boneless wings', dip: 'a dip cup', 'two-litre': 'a 2-litre soda', greek: 'a Greek salad', tossed: 'a tossed salad', cookie: 'the giant cookie', tiramisu: 'tiramisu', limoncello: 'limoncello cake', tea: 'sweet tea', bottle: 'a cold drink', fountain: 'a fountain drink' },
-    rules: { tax: .10, fee: 3.99, freeOver: 40, deliveryExtra: 20, open: 11, close: 22, reward: 80, rewardOff: 5, rewardItem: '', deliveryMiles: 5 },
+    rules: { tax: .10, service: .03, fee: 3.99, freeOver: 40, deliveryExtra: 20, open: 10.75, close: 20.75, reward: 80, rewardOff: 5, rewardItem: '', deliveryMiles: 5 },
     // switches and wording that the owner can change in the CMS (the values here are the ones the site starts with)
     hiddenPages: [],
     set: { ordering: true, pausedText: '', noticeOn: false, notice: '', noticeLink: '', popDeal: true, popCatering: true, noteCatering: true, dotCatering: true, checkoutCombo: true, chefs: true, heroTitle: '', heroLine: '', heroPhoto: null, live: false },
@@ -259,7 +259,7 @@ export function createMenu(cms?: any): any {
       }
       return x;
     });
-    const st = [...c.stores].sort(by).map(x => ({ id: x.key, n: x.name, a: x.address, c: x.city, ph: x.phone, lat: +x.lat, lon: +x.lon, prep: num(x.minutes, 18), off: !!x.hidden, hours: x.hours || [], closed: (x.closedDates || []).map(y => y.date || y), paused: !!x.paused, pausedText: x.pausedText || '', delivery: x.delivery !== false, cardOnly: !!x.cardOnly, payMax: num(x.payAtPickupMax, 0), busy: !!x.busy, busyMin: num(x.busyMinutes, 0) }));
+    const st = [...c.stores].sort(by).map(x => ({ id: x.key, n: x.name, a: x.address, c: x.city, ph: x.phone, lat: +x.lat, lon: +x.lon, prep: num(x.minutes, 20), off: !!x.hidden, hours: x.hours || [], closed: (x.closedDates || []).map(y => y.date || y), paused: !!x.paused, pausedText: x.pausedText || '', delivery: x.delivery !== false, cardOnly: !!x.cardOnly, payMax: num(x.payAtPickupMax, 0), busy: !!x.busy, busyMin: num(x.busyMinutes, 0) }));
     if (!st.some(x => !x.off)) throw new Error('no stores');
     const s = c.settings, k = c.catering, pr = {}, sd = {}, fi = {};
     c.dishes.forEach(d => { if (d.pairs && d.pairs.length) pr[d.key] = d.pairs.filter(p => IT[p]); if (d.sayAs) sd[d.key] = d.sayAs; const fl = (d.choices || []).find(g => g.key === 'flav'); if (fl && fl.options.some(o => o.image)) fi[d.key] = Object.fromEntries(fl.options.filter(o => o.image).map(o => [o.name, o.image])); });
@@ -272,7 +272,7 @@ export function createMenu(cms?: any): any {
     fill(stores, st.filter(x => !x.off)); same(SP.STORE, Object.fromEntries(st.map(x => [x.id, x]))); STORES = SP.STORE;
     same(SP.pairs, { ...dp, ...pr }); same(SP.side, sd); same(SP.flavImg, fi);
     fill(catering, k.tiers.map(x => ({ n: x.name, r: x.people + ' people', p: '$' + (+x.price).toFixed(2) }))); Object.assign(SP.cater, { kicker: k.kicker || '', line: k.line || '', popTitle: k.popTitle || 'Catering', note: k.note || '', photo: k.photo && k.photo.url || null });
-    Object.assign(SP.rules, { tax: num(s.taxPercent, 10) / 100, fee: num(s.deliveryFee, 3.99), freeOver: num(s.freeDeliveryOver, 40), deliveryExtra: num(s.deliveryExtraMinutes, 20), deliveryMiles: num(s.deliveryMiles, 5), reward: num(s.rewardPoints, 80), rewardOff: num(s.rewardOff, 0), rewardItem: IT[s.rewardDish] ? s.rewardDish : '' }); if (!(SP.rules.rewardOff > 0) && !SP.rules.rewardItem) SP.rules.rewardOff = 5;
+    Object.assign(SP.rules, { tax: num(s.taxPercent, 10) / 100, service: num(s.serviceFeePercent, 3) / 100, fee: num(s.deliveryFee, 3.99), freeOver: num(s.freeDeliveryOver, 40), deliveryExtra: num(s.deliveryExtraMinutes, 20), deliveryMiles: num(s.deliveryMiles, 5), reward: num(s.rewardPoints, 80), rewardOff: num(s.rewardOff, 0), rewardItem: IT[s.rewardDish] ? s.rewardDish : '' }); if (!(SP.rules.rewardOff > 0) && !SP.rules.rewardItem) SP.rules.rewardOff = 5;
     ['ordering', 'popDeal', 'popCatering', 'noteCatering', 'dotCatering', 'checkoutCombo', 'chefs'].forEach(q => { SP.set[q] = s[q] !== false; });
     ['pausedText', 'notice', 'noticeLink', 'heroTitle', 'heroLine'].forEach(q => { SP.set[q] = s[q] || ''; }); SP.set.noticeOn = !!s.noticeOn; SP.set.live = s.live === true; SP.set.heroPhoto = s.heroPhoto && s.heroPhoto.url || null;
     SP.hiddenPages = Object.entries<any>(c.pages || {}).filter(([, p]) => p && p.hidden).map(([q]) => q); SP.version = c.version || '';

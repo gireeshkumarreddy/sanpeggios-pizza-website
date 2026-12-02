@@ -111,9 +111,9 @@ export function totals() {
   const base = r2(sub - disc - rw);
   const fee = S.mode === 'delivery' && S.cart.length && !(use && use.free) ? R.fee : 0;
   const tip = S.cart.length && S.tip ? r2(S.tip.amt != null ? Math.max(0, +S.tip.amt || 0) : base * (+S.tip.p || 0) / 100) : 0;
-  const tax = r2(base * R.tax);
+  const tax = r2(base * R.tax), svc = S.cart.length ? r2(base * (R.service || 0)) : 0;
   return { sub, disc, code: use ? use.k : '', dn: use ? D.codes[use.k].n : '', ok: !!use, save: use ? use.save : 0, auto: !!use && use.k !== S.code, typed, runner: good[1] || null,
-    msg: typed && !typed.ok ? typed.msg : '', fee, feeSaved: use && use.free ? R.fee : 0, tax, rw, tip, total: r2(base + fee + tax + tip), count };
+    msg: typed && !typed.ok ? typed.msg : '', fee, feeSaved: use && use.free ? R.fee : 0, tax, svc, rw, tip, total: r2(base + fee + svc + tax + tip), count };
 }
 // T1: one event layer, read by whichever analytics tool is added (Google Tag Manager, GA4, Meta and others read window.dataLayer)
 // C4: every line of the bill, the same on every screen: subtotal, deal, rewards, delivery fee, tip, tax, total
@@ -223,12 +223,14 @@ export const tzFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle:
 export const wall = t => { const p = Object.fromEntries(tzFmt.formatToParts(new Date(t)).map(x => [x.type, x.value])); return { y: +p.year, mo: +p.month - 1, d: +p.day, h: +p.hour % 24, mi: +p.minute, wd: p.weekday }; };
 export const tzOff = t => { const w = wall(t); return Date.UTC(w.y, w.mo, w.d, w.h, w.mi) - Math.floor(t / 6e4) * 6e4; };
 export const at = (y, mo, d, h, mi) => { const g = Date.UTC(y, mo, d, h, mi); return g - tzOff(g - tzOff(g)); };
-export const openAt = t => { const w = wall(t), h = w.h + w.mi / 60, H = D.hours(S.store, t); return !!H && h >= H.open && h <= H.close - .5; };
-export const asapOK = () => openAt(Date.now()) && openAt(Date.now() + prep() * 6e4);
+// a store's hours are its online ordering hours (as on its Toast ordering site): orders are taken from open until close
+export const openAt = t => { const w = wall(t), h = w.h + w.mi / 60, H = D.hours(S.store, t); return !!H && h >= H.open && h <= H.close; };
+export const asapOK = () => openAt(Date.now());
 export function slotsFor(day) {
   const t0 = Date.now() + day * 864e5, w = wall(t0), H = D.hours(S.store, t0); if (!H) return [];
-  const clock = v => at(w.y, w.mo, w.d, Math.floor(v), Math.round(v % 1 * 60)), start = clock(H.open), end = clock(H.close) - 30 * 6e4;
-  const min = Date.now() + (prep() + 10) * 6e4, out: any[] = [];
+  // ready times on the quarter hour: from the first one an order placed at opening can make, to the last one an order placed at closing can
+  const clock = v => at(w.y, w.mo, w.d, Math.floor(v), Math.round(v % 1 * 60)), p = prep() * 6e4, first = clock(H.open) + p, end = clock(H.close) + p;
+  const start = Math.ceil(first / 9e5) * 9e5, min = Date.now() + (prep() + 10) * 6e4, out: any[] = [];
   for (let t = start; t <= end; t += 15 * 6e4) if (t >= min) out.push(t);
   return out;
 }
@@ -274,8 +276,9 @@ export const fmtPhone = s => { const d = digits(s).replace(/^1(?=\d{10}$)/, '');
 export const luhn = n => { let s = 0, alt = false; for (let i = n.length - 1; i >= 0; i--) { let d = +n[i]; if (alt) { d *= 2; if (d > 9) d -= 9; } s += d; alt = !alt; } return s % 10 === 0; };
 export const CO: any = { pay: 'card' };
 // K1: only the wallet this device has: Apple Pay on iPhone, iPad and Safari on a Mac; Google Pay on Android and Chrome
-export const wallets = (): string[] => { if (!browser) return []; try { const ua = navigator.userAgent; if ('ApplePaySession' in window || /iPhone|iPad|iPod/.test(ua)) return ['Apple Pay']; return (window as any).PaymentRequest && /Chrome|Chromium|Android|Edg\//.test(ua) ? ['Google Pay'] : []; } catch (e) { return []; } };
-export const payAtOK = (t = totals()) => { const st = STORE[S.store]; return !!st && S.mode === 'pickup' && !st.cardOnly && !(st.payMax > 0 && t.total > st.payMax); };
+// Apple Pay on Apple devices; everyone else pays by card (as on the stores' Toast ordering site: no Google Pay, no pay at pickup)
+export const wallets = (): string[] => { if (!browser) return []; try { return 'ApplePaySession' in window || /iPhone|iPad|iPod/.test(navigator.userAgent) ? ['Apple Pay'] : []; } catch (e) { return []; } };
+export const payAtOK = (_t?: any) => false;   // every order is paid online
 export const cardOn = () => CO.pay === 'card' || !payAtOK();
 export const CHECK = {
   name: v => v.length < 2 ? 'Add a name so the store knows whose order it is.' : '',
