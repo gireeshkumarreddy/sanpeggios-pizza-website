@@ -1,0 +1,42 @@
+// The ordering app's page: title and sharing card, the brand fonts, the app's styles, the opening splash.
+import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
+import { fontVars } from '@/lib/fonts';
+import { SPLASH_JS } from '@/components/order/splash-script';
+import '@/styles/app.css';
+import '@/styles/crew.css';
+
+const SITE = 'https://sanpeggios-pizza.vercel.app';
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
+  title: 'Order Sanpeggio’s Pizza | Pickup & Delivery',
+  description: 'Order Sanpeggio’s hand-tossed pizza, wings and pasta for pickup or delivery from seven Birmingham-area kitchens. Online-only deals.',
+  icons: { icon: '/assets/img/favicon.png', apple: '/assets/img/apple-touch-icon.png' },
+  manifest: '/assets/img/manifest.json',
+  openGraph: {
+    type: 'website', siteName: 'Sanpeggio’s Pizza', url: SITE + '/', title: 'Order Sanpeggio’s Pizza | Pickup & Delivery',
+    description: 'Hand-tossed pizza, wings and pasta from seven Birmingham-area kitchens. Order ahead, skip the wait.',
+    images: [{ url: '/assets/img/og.jpg', width: 1200, height: 630, alt: 'The Sanpeggio’s Pizza logo next to a pepperoni pizza on red' }],
+  },
+  twitter: { card: 'summary_large_image', title: 'Order Sanpeggio’s Pizza | Pickup & Delivery', description: 'Hand-tossed pizza, wings and pasta from seven Birmingham-area kitchens. Order ahead, skip the wait.', images: ['/assets/img/og.jpg'] },
+};
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#E30613' };
+
+// before the first paint: a returning visitor with a store gets the store layout straight away
+const EARLY = "try { var s = JSON.parse(localStorage.getItem('sp-app') || '{}'); if (s.store) document.documentElement.classList.add('has-store'); } catch (e) {} document.documentElement.classList.add('no-intro');";
+
+export default function OrderLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" className={fontVars} suppressHydrationWarning>
+      <head>
+        <link rel="preload" as="image" href="/assets/img/app/logo.webp" fetchPriority="high" />
+        <script dangerouslySetInnerHTML={{ __html: EARLY }} />
+      </head>
+      <body className="app">
+        <div id="splash" aria-hidden="true" hidden suppressHydrationWarning><i className="sp-disc" /><img className="sp-logo" src="/assets/img/app/logo.webp" alt="" width={181} height={150} /></div>
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_JS }} />
+        {children}
+      </body>
+    </html>
+  );
+}

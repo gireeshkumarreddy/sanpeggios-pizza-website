@@ -1,0 +1,334 @@
+// The ordering app's rules: prices, deals, totals, names, times, stores, search and the saved state.
+// No screen code here: the React screens read from it and call it. One menu (D) and one state (S) per browser.
+import { createMenu, ZIPS } from './menu-data';
+
+export let D: any = null, S: any = null, R: any = null, ITEM: any = null, TOP: any = null, STORE: any = null, DEAL: any = null, LIVE = false;
+export { ZIPS };
+const browser = typeof window !== 'undefined';
+
+// ------------------------------------------------------------------ changes: the screens re-draw when the state or the menu changes
+let version = 0; const subs = new Set<() => void>();
+export const subscribe = (fn: () => void) => { subs.add(fn); return () => { subs.delete(fn); }; };
+export const getVersion = () => version;
+export const emit = () => { version++; subs.forEach(f => f()); };
+
+// set up with the CMS content (the server and the browser start from the same content, so the first drawing matches)
+export function initEngine(cms: any) {
+  D = createMenu(cms); R = D.rules; ITEM = D.ITEM; TOP = D.TOP; STORE = D.STORE; DEAL = D.DEAL; LIVE = !!(D.set && D.set.live);
+  if (browser) (window as any).SP = D;   // the menu, open to the page as before (outside tools and the test scripts read it)
+  if (!S) S = fresh();
+}
+// a fresh copy of the CMS arrived (the visit started from a saved copy): swap it in
+export function applyContent(cms: any) { D.apply(cms); STORE = D.STORE; TOP = D.TOP; LIVE = !!(D.set && D.set.live); emit(); }
+
+export const r2 = n => Math.round(n * 100) / 100;
+export const money = n => '$' + r2(n).toFixed(2);
+export const img = k => D.pic(k), imgL = k => D.pic(k, '-l'), topImg = k => D.TOP[k] && D.TOP[k].img ? D.pic(D.TOP[k].img) : `/assets/img/app/top/${k}.webp`;
+export const clone = o => JSON.parse(JSON.stringify(o));
+export const uid = () => Math.random().toString(36).slice(2, 9);
+export const imgXL = k => D.pic(k, '-xl');
+export const pic = (k: string, size = '') => D.pic(k, size);
+export const P = h => { h = String(h || 'menu').replace(/^#/, ''); if (h === 'menu' || h === '') return '/order'; return '/order/' + h.replace(/^order\//, 'track/'); };
+export const fromPath = (path = location.pathname) => { const p = path.replace(/\/+$/, ''); if (!p.startsWith('/order')) return ['menu']; const q = p.slice(6).split('/').filter(Boolean); if (!q.length) return ['menu']; if (q[0] === 'track') return ['order', q[1]]; return q; };
+
+// ------------------------------------------------------------------ state
+export const KEY = 'sp-app';
+export const fresh = (): any => ({ v: 1, mode: 'pickup', store: null, addr: '', when: null, cart: [], orders: [], favs: [], profile: null, guest: {}, code: '', loc: null, seq: 1041, redeem: false });
+// a bag saved by an older version (or edited by hand) must never break a screen: repair what can be repaired, drop the rest
+export const okLine = l => { try {
+  if (!l || typeof l !== 'object' || !(l.qty > 0)) return false;
+  if (!l.uid) l.uid = uid();
+  if (l.kind === 'fixed') return !!l.n && isFinite(l.unit);
+  if (l.kind === 'deal') return !!DEAL[l.id] && !DEAL[l.id].off;
+  const it = ITEM[l.id]; if (!it || it.off) return false;
+  Object.keys((l.cfg && l.cfg.tops) || {}).forEach(k => { if (!TOP[k]) delete l.cfg.tops[k]; });
+  if (l.kind === 'simple') { if (!l.cfg || !l.cfg.sel || typeof l.cfg.sel !== 'object') l.cfg = D.simpleCfg(it); return isFinite(D.unit(l)); }
+  const c = l.cfg; if (!c || !D.sizes[c.size] || !D.crusts.some(x => x.k === c.crust)) return false;
+  if (!c.tops || typeof c.tops !== 'object') c.tops = {};
+  return isFinite(D.unit(l));
+} catch (e) { return false; } };
+export let dropN = 0;   // dishes taken out of a saved bag because they left the menu
+export let RECHECK: any = null, bagOld = 0, cartSig = '[]';
+export const setRecheck = (v: any) => { RECHECK = v; };
+export const load = () => { try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}')); if (!Array.isArray(S.cart)) S.cart = []; { const n0 = S.cart.length; S.cart = S.cart.filter(okLine); dropN = n0 - S.cart.length; } if (!Array.isArray(S.orders)) S.orders = []; if (!Array.isArray(S.favs)) S.favs = []; } catch (e) { S = fresh(); } };
+// an old order or favourite may hold a dish that was removed from the menu since: it stays in the list, by name only
+export const known = l => l.kind === 'fixed' || (l.kind === 'deal' ? !!DEAL[l.id] : !!ITEM[l.id] && (l.kind === 'simple' || (l.cfg && D.sizes[l.cfg.size] && D.crusts.some(x => x.k === l.cfg.crust) && Object.keys(l.cfg.tops || {}).every(k => TOP[k]))));
+export const keepKnown = o => { o.lines = (o.lines || []).map(l => known(l) ? l : { kind: 'fixed', id: 'gone', n: 'No longer on the menu', unit: 0, img: '/assets/img/app/cheese.webp', qty: l.qty || 1, uid: l.uid || uid() }); };
+// read this browser's saved state (only in the browser, after the first drawing), with the same repairs as before
+export function loadState() {
+  load();
+  S.orders.forEach(keepKnown); (S.favs || []).forEach(keepKnown); if (S.store && (!STORE[S.store] || STORE[S.store].off)) S.store = null; if (S.store && S.mode === 'delivery' && STORE[S.store].delivery === false) S.mode = 'pickup';
+  cartSig = JSON.stringify(S.cart);
+  if (S.when && S.when < Date.now()) S.when = null;
+  if (S.store && !S.storeAt) S.storeAt = Date.now();
+  if (S.store && Date.now() - S.storeAt > 90 * 864e5) { S.store = null; S.addr = ''; S.storeAt = 0; }
+  if (S.cart.length && !S.bagAt) S.bagAt = Date.now();
+  if (S.cart.length && Date.now() - S.bagAt > 7 * 864e5) { S.cart = []; S.code = ''; S.bagAt = 0; cartSig = '[]'; persist(); }
+  bagOld = S.cart.length ? S.bagAt : 0;
+  emit();
+}
+export const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode: the app still works for this visit */ } };
+// every change to the state goes through save(): it is kept in the browser and the screens re-draw
+export const save = () => { const c = JSON.stringify(S.cart); if (c !== cartSig) { cartSig = c; S.bagAt = S.cart.length ? Date.now() : 0; bagOld = 0; dropN = 0; if (!S.cart.length) RECHECK = null; } persist(); emit(); };
+
+// ------------------------------------------------------------------ prices
+export const pizzaCfg = (it: any, size?: number) => D.pizzaCfg(it, size), simpleCfg = (it: any) => D.simpleCfg(it), choiceP = (c: any, i: number) => D.choiceP(c, i), unit = (l: any) => D.unit(l);
+export const rwGift = () => R.rewardOff > 0 ? `${money(R.rewardOff)} off your order` : `a free ${ITEM[R.rewardItem] ? ITEM[R.rewardItem].n.toLowerCase() : 'cheese bread'}`;
+// one code per order (the offers say they cannot be combined): every code is tried and the one that saves the most is used (C1, C3)
+export const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+export const nearCode = v => { let best: any = null, bd = 99; for (const k of Object.keys(D.codes)) { const x = lev(v, k); if (x < bd) { bd = x; best = k; } } return best && bd <= Math.max(2, Math.floor(best.length / 4)) ? best : null; };
+export function tryCode(k, sub) {
+  const rule = D.codes[k]; let disc = 0, ok = false, msg = '', free = false;
+  if (!rule) return { k, disc, ok, msg: 'isn’t a code we know', free, save: 0 };
+  if (rule.kind === 'bogo') {
+    const u: any[] = []; S.cart.forEach(l => { if (rule.test(l)) for (let i = 0; i < l.qty; i++) u.push(unit(l)); });
+    u.sort((a, b) => b - a); for (let i = 1; i < u.length; i += 2) disc += u[i] * (rule.off ?? .5);
+    disc = r2(disc); ok = disc > 0; msg = ok ? rule.n : `needs ${rule.need}`;
+  } else if (rule.kind === 'free') {
+    const l = S.cart.find(x => x.id === rule.item && !x.free);
+    if (S.orders.length) msg = 'only works on your first website order';
+    else if (!l) msg = `needs ${ITEM[rule.item] ? ITEM[rule.item].n.toLowerCase() : 'its dish'} in your bag`;
+    else { disc = unit(l); ok = true; msg = rule.n; }
+  } else if (rule.kind === 'percent' || rule.kind === 'amount') {
+    if (sub < (rule.over || 0)) msg = `needs ${money(rule.over - sub)} more in your bag`;
+    else { disc = Math.min(sub, r2(rule.kind === 'percent' ? sub * rule.amount / 100 : rule.amount)); ok = disc > 0; msg = rule.n; }
+  } else if (rule.kind === 'delivery') {
+    const over = rule.over ?? R.freeOver;
+    if (S.mode !== 'delivery') msg = 'is for delivery orders';
+    else if (sub < over) msg = `needs ${money(over - sub)} more for free delivery`;
+    else if (R.fee > 0) { ok = true; free = true; msg = rule.n; }
+    else msg = 'isn’t needed: delivery is already free';
+  }
+  return { k, disc, ok, msg, free, save: r2(disc + (free ? R.fee : 0)) };
+}
+export function totals() {
+  const sub = r2(S.cart.reduce((a, l) => a + unit(l) * l.qty, 0)), count = S.cart.reduce((a, l) => a + l.qty, 0);
+  const tries = S.cart.length ? Object.keys(D.codes).filter(k => k === S.code || D.codes[k].auto !== false).map(k => tryCode(k, sub)) : [];
+  const good = tries.filter(x => x.ok).sort((a, b) => b.save - a.save || (+(b.k === S.code)) - (+(a.k === S.code)));
+  const use = good[0] || null, typed = S.code ? tries.find(x => x.k === S.code) || tryCode(S.code, sub) : null;
+  const disc = use ? use.disc : 0;
+  const rw = S.redeem && R.rewardOff > 0 && S.profile && S.profile.points >= R.reward ? Math.min(r2(sub - disc), R.rewardOff) : 0;
+  const base = r2(sub - disc - rw);
+  const fee = S.mode === 'delivery' && S.cart.length && !(use && use.free) ? R.fee : 0;
+  const tip = S.cart.length && S.tip ? r2(S.tip.amt != null ? Math.max(0, +S.tip.amt || 0) : base * (+S.tip.p || 0) / 100) : 0;
+  const tax = r2(base * R.tax);
+  return { sub, disc, code: use ? use.k : '', dn: use ? D.codes[use.k].n : '', ok: !!use, save: use ? use.save : 0, auto: !!use && use.k !== S.code, typed, runner: good[1] || null,
+    msg: typed && !typed.ok ? typed.msg : '', fee, feeSaved: use && use.free ? R.fee : 0, tax, rw, tip, total: r2(base + fee + tax + tip), count };
+}
+// T1: one event layer, read by whichever analytics tool is added (Google Tag Manager, GA4, Meta and others read window.dataLayer)
+// C4: every line of the bill, the same on every screen: subtotal, deal, rewards, delivery fee, tip, tax, total
+// T2: where this visit came from (an ad, a post, a search), kept for the visit and stored with the order
+export let SRC: any = { utm_source: '(direct)' };
+export function initSource() {
+SRC = (() => { try { const q = new URLSearchParams(location.search), k: any = {}; ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'].forEach(x => { if (q.get(x)) k[x] = String(q.get(x)).slice(0, 100); });
+  if (Object.keys(k).length) { k.landing = location.pathname; sessionStorage.setItem('sp:src', JSON.stringify(k)); return k; }
+  const was = JSON.parse(sessionStorage.getItem('sp:src') || 'null'); if (was) return was;
+  const r = document.referrer && new URL(document.referrer); const k2: any = { utm_source: r && r.host !== location.host ? r.host : '(direct)', landing: location.pathname }; sessionStorage.setItem('sp:src', JSON.stringify(k2)); return k2; } catch (e) { return { utm_source: '(unknown)' }; } })();
+}
+// T1: one event layer, read by whichever analytics tool is added (Google Tag Manager, GA4, Meta and others read window.dataLayer)
+export function track(event: string, x: any = {}) {
+  if (!browser) return;
+  try { const t = totals(); const w = window as any; (w.dataLayer = w.dataLayer || []).push({ event, store: S.store || null, mode: S.mode, device: innerWidth < 640 ? 'phone' : innerWidth < 1024 ? 'tablet' : 'desktop', source: SRC.utm_source || '(direct)', campaign: SRC.utm_campaign || null, bag_value: t.total, bag_items: t.count, ...x }); } catch (e) { /* tracking never stops an order */ }
+}
+// ------------------------------------------------------------------ sold out today, store closed for orders
+export const out = x => D.soldOut(x, S.store || null);
+export const outTxt = () => S.store && STORE[S.store] ? `Sold out today at ${STORE[S.store].n}` : 'Sold out today';
+export const shutTxt = () => { if (!D.set.ordering) return D.set.pausedText || 'We are not taking online orders right now.'; const st = S.store && STORE[S.store]; return st && st.paused ? st.pausedText || `${st.n} is not taking online orders right now. Call ${st.ph}.` : ''; };
+export const soldLines = () => S.cart.filter(l => l.kind !== 'fixed' && l.kind !== 'deal' && out(ITEM[l.id]));
+// ------------------------------------------------------------------ names and descriptions
+export const sizeLabel = i => `${D.sizes[i].in} ${D.sizes[i].n}`;
+// a dish whose photo follows a choice (each wing flavour has its own photo once it is in D.flavImg)
+export const flavKey = (id, cfg) => { const m = D.flavImg && D.flavImg[id], it = ITEM[id]; if (!m || !it || !it.groups || !cfg || !cfg.sel) return null; const g = it.groups.find(x => x.k === 'flav'); const f = g && g.ch[cfg.sel.flav || 0]; return (f && m[f.n]) || null; };
+export const SAUCE_KEY = { 'Homemade red': 'red', Alfredo: 'alfredo', BBQ: 'bbq', Pesto: 'pesto', 'Mild Buffalo': 'buffalo', 'Tikka masala': 'tikka' };
+export const builtKey = l => l.id === 'byo' && l.cfg && SAUCE_KEY[l.cfg.sauce] ? `base/${SAUCE_KEY[l.cfg.sauce]}-${(l.cfg.cheese || 'Regular').toLowerCase()}` : '';
+export const lineImg = l => l.kind === 'fixed' ? null : l.kind === 'deal' ? (DEAL[l.id] || {}).img : (l.kind === 'simple' && flavKey(l.id, l.cfg)) || builtKey(l) || ITEM[l.id].img;
+export const lsrc = l => l.kind === 'fixed' ? l.img : img(lineImg(l) || 'cheese');
+export const lineMark = l => l.kind === 'simple' && !ITEM[l.id].img ? ITEM[l.id].mark : '';
+export function lineTitle(l) {
+  if (l.kind === 'fixed') return l.n;
+  if (l.kind === 'deal') return DEAL[l.id].title;
+  if (l.free) return ITEM[l.id].n + ' (reward)';
+  return ITEM[l.id].n;
+}
+export const topTxt = (k, v) => TOP[k].n + (v.x > 1 ? ' ×2' : '') + (v.w !== 'whole' ? ` (${v.w})` : '');
+export function lineDesc(l) {
+  if (l.kind === 'fixed') return l.d || '';
+  if (l.kind === 'deal') return dealDesc(l);
+  const it = ITEM[l.id];
+  if (l.kind === 'simple') {
+    const sel = l.cfg.sel, out: any[] = [];
+    it.groups.forEach(g => { const v = sel[g.k]; if (g.one) { const c = g.ch[v || 0]; if (c && c.n !== 'Regular' && g.ch.length > 1) out.push(c.n); } else (v || []).forEach(i => out.push('+ ' + g.ch[i].n)); });
+    return out.join(' · ');
+  }
+  const c = l.cfg, parts = [sizeLabel(c.size), D.crusts.find(x => x.k === c.crust).n];
+  if (c.sauce !== (it.sauce || 'Homemade red')) parts.push(c.sauce + ' sauce');
+  if (c.cheese !== 'Regular') parts.push(c.cheese === 'None' ? 'No cheese' : c.cheese + ' cheese');
+  if (it.kind === 'pizza') {
+    const pre = new Set(it.tops);
+    Object.entries<any>(c.tops).forEach(([k, v]) => { if (!pre.has(k) || v.x > 1 || v.w !== 'whole') parts.push('+ ' + topTxt(k, v)); });
+    it.tops.forEach(k => { if (!c.tops[k]) parts.push('no ' + TOP[k].n.toLowerCase()); });
+  } else {
+    const t = Object.entries<any>(c.tops).map(([k, v]) => topTxt(k, v));
+    parts.push(t.length ? t.join(', ') : 'Cheese');
+  }
+  return parts.join(' · ');
+}
+export function dealDesc(l) {
+  const d = DEAL[l.id], v = l.cfg.p || [];
+  if (!d || !d.parts) return '';
+  return d.parts.map((p, i) => p.kind === 'spec' ? `Specialty: ${(ITEM[v[i]] || ITEM.superduper).n}` : p.kind === 'soda' ? `2-litre ${v[i] || 'Coca-Cola'}` : p.kind === 'flav' ? `Wings: ${v[i] || 'Mild Buffalo'}`
+    : `${p.n.replace('Large p', 'P')}: ${(v[i] || ['']).filter(Boolean).join(' & ') || 'Cheese'}`).join(' · ') + (d.id === 'family' ? ' · Breadsticks' : '');
+}
+export const sig = l => l.kind + '|' + l.id + '|' + JSON.stringify(l.cfg || {}) + (l.free ? '|f' : '') + (l.kind === 'fixed' ? l.n + l.unit : '');
+export function addLine(l: any) {
+  const k = sig(l), ex = S.cart.find((x: any) => sig(x) === k && !x.free);
+  if (ex && !l.free) ex.qty += l.qty || 1; else S.cart.push({ ...l, qty: l.qty || 1, uid: uid() });
+  track('item_added', { item_id: l.id, item_kind: l.kind, qty: l.qty || 1, price: l.kind === 'fixed' ? l.unit : unit(l) });
+  save(); return ex || S.cart[S.cart.length - 1];
+}
+// ------------------------------------------------------------------ combos: the add-ons that go with what was chosen
+export const pairsOf = id => { const P = D.pairs, it = ITEM[id]; if (P[id] && P[id].length) return P[id]; if (!it) return P._deal; if (it.cat === 'pizza' || it.cat === 'build') return P._pizza; return P['_' + ({ pastas: 'pasta', calzones: 'calzone', subs: 'sub', desserts: 'dessert', beverages: 'drink' })[D.mcat(it)]] || P._pizza; };
+export const combosFor = (ids, n = 3) => { const out: any[] = []; for (const id of ids) for (const a of pairsOf(id)) if (ITEM[a] && !ITEM[a].off && !D.soldOut(ITEM[a], S.store) && !out.includes(a) && !ids.includes(a) && !S.cart.some(l => l.id === a)) out.push(a); return out.slice(0, n); };
+export const sideName = id => D.side[id] || ITEM[id].n.toLowerCase();
+export const sideShort = id => sideName(id).replace(/^(a|an|the) /, '').replace(/^./, c => c.toUpperCase());
+// add-ons with a choice to make (wings flavour, salad dressing, dip): the customer picks it, nothing is picked for them
+export const needs = it => it && it.kind === 'simple' && it.groups ? it.groups.filter(g => g.one && g.k !== 'size' && g.ch.length > 1) : [];
+export const sideLine = (id: string, pick: any = null) => ({ kind: 'simple', id, cfg: { sel: { ...simpleCfg(ITEM[id]).sel, ...((pick && pick[id]) || {}) } }, qty: 1 });
+export const sidePrice = (id: string, pick: any = null) => unit(sideLine(id, pick));
+export const pick = a => a[Math.floor(Math.random() * a.length)];
+export const UPK = 'sp:up';
+export const upSeen = v => { try { if (v === 0) sessionStorage.removeItem(UPK); else if (v) sessionStorage.setItem(UPK, '1'); return !!sessionStorage.getItem(UPK); } catch (e) { return false; } };
+export function fromPrice(it) {
+  if (it.kind === 'pizza') return money(it.prices[2]);
+  if (it.kind === 'byo') return it.id === 'byo' ? 'from ' + money(D.byo.base[0]) : money(unit({ kind: 'byo', id: it.id, cfg: pizzaCfg(it) }));
+  const g = it.groups[0], ps = g.ch.map(c => choiceP(c, 0)).filter(Boolean);
+  return (ps.length > 1 ? 'from ' : '') + money(Math.min(...ps));
+}
+export function metaTxt(it) {
+  if (it.kind === 'pizza' || it.kind === 'byo') return it.id === 'byo' ? 'Any size' : '14” Large';
+  const sz = it.groups.find(g => g.k === 'size');
+  if (sz && sz.ch.length > 1) return sz.ch.map(c => c.n).join(' or ');
+  const fl = it.groups.find(g => g.k === 'flav'); if (fl) return `${fl.ch.length} choices`;
+  return it.d.length < 34 ? it.d : it.sec;
+}
+
+// ------------------------------------------------------------------ time and place
+export const prepOf = st => st.busy && st.busyMin > st.prep ? st.busyMin : st.prep;   // E2: "Busy right now" in the CMS = the longer time
+export const busyNow = () => { const st = STORE[S.store]; return !!st && st.busy && st.busyMin > st.prep; };
+export const prep = () => (STORE[S.store] ? prepOf(STORE[S.store]) : 18) + (S.mode === 'delivery' ? R.deliveryExtra : 0);
+// store clock: every time is Birmingham time (Central), whatever the viewer's own time zone is
+export const TZ = 'America/Chicago';
+export const tzFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'long' });
+export const wall = t => { const p = Object.fromEntries(tzFmt.formatToParts(new Date(t)).map(x => [x.type, x.value])); return { y: +p.year, mo: +p.month - 1, d: +p.day, h: +p.hour % 24, mi: +p.minute, wd: p.weekday }; };
+export const tzOff = t => { const w = wall(t); return Date.UTC(w.y, w.mo, w.d, w.h, w.mi) - Math.floor(t / 6e4) * 6e4; };
+export const at = (y, mo, d, h, mi) => { const g = Date.UTC(y, mo, d, h, mi); return g - tzOff(g - tzOff(g)); };
+export const openAt = t => { const w = wall(t), h = w.h + w.mi / 60, H = D.hours(S.store, t); return !!H && h >= H.open && h <= H.close - .5; };
+export const asapOK = () => openAt(Date.now()) && openAt(Date.now() + prep() * 6e4);
+export function slotsFor(day) {
+  const t0 = Date.now() + day * 864e5, w = wall(t0), H = D.hours(S.store, t0); if (!H) return [];
+  const clock = v => at(w.y, w.mo, w.d, Math.floor(v), Math.round(v % 1 * 60)), start = clock(H.open), end = clock(H.close) - 30 * 6e4;
+  const min = Date.now() + (prep() + 10) * 6e4, out: any[] = [];
+  for (let t = start; t <= end; t += 15 * 6e4) if (t >= min) out.push(t);
+  return out;
+}
+// closed right now and no time picked: the earliest real slot after opening, never "7:01 AM" before the store opens
+export const readyAt = () => S.when && S.when > Date.now() ? new Date(S.when) : asapOK() ? new Date(Date.now() + prep() * 6e4) : new Date(nextSlot() || Date.now() + prep() * 6e4);
+export const nextSlot = () => { for (let d = 0; d < 7; d++) { const l = slotsFor(d); if (l.length) return l[0]; } return 0; };
+export const fmtT = d => new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: TZ });
+export const weekday = d => wall(+new Date(d)).wd;
+export function fmtDay(d) {
+  const a = wall(Date.now()), b = wall(+new Date(d)), n = Math.round((Date.UTC(b.y, b.mo, b.d) - Date.UTC(a.y, a.mo, a.d)) / 864e5);
+  return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : new Date(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: TZ });
+}
+export const opensTxt = () => { const n = nextSlot(); return n ? `${fmtDay(n)} ${fmtT(n)}` : ''; };
+// E1: the store's opening time (not the first ready time): "Opens at 11:00 AM", "Opens tomorrow 11:00 AM"
+export const opensAt = () => { for (let d = 0; d < 8; d++) { const t0 = Date.now() + d * 864e5, w = wall(t0), H = D.hours(S.store, t0); if (!H) continue; const o = at(w.y, w.mo, w.d, Math.floor(H.open), Math.round(H.open % 1 * 60)); if (o > Date.now()) return o; } return 0; };
+export const opensLbl = () => { const o = opensAt(); if (!o) return ''; const d = fmtDay(o); return fmtT(o) + (d === 'Today' ? '' : d === 'Tomorrow' ? ' tomorrow' : ' ' + d); };
+export const verb = () => S.mode === 'delivery' ? 'arrives' : 'ready';
+export function whenTxt(short) {
+  if (S.when && S.when > Date.now()) return `${fmtDay(S.when)} · ${fmtT(S.when)}`;
+  if (!asapOK()) return short ? `Opens ${opensLbl()} · order for later` : `Closed now · opens ${opensLbl()}`;
+  return short ? `${verb() === 'ready' ? 'Ready' : 'Arrives'} about ${fmtT(readyAt())}` : `ASAP · ${verb()} about ${fmtT(readyAt())}`;
+}
+export const miles = (a, b) => { const R0 = 3958.8, t = x => x * Math.PI / 180, dl = t(b.lat - a.lat), dn = t(b.lon - a.lon); const h = Math.sin(dl / 2) ** 2 + Math.cos(t(a.lat)) * Math.cos(t(b.lat)) * Math.sin(dn / 2) ** 2; return 2 * R0 * Math.asin(Math.sqrt(h)); };
+export const dist = (st: any): any => S.loc ? miles(S.loc, st) : null;
+export const sortedStores = () => S.loc ? [...D.stores].sort((a, b) => dist(a) - dist(b)) : D.stores;
+export const nearest = () => S.loc ? sortedStores()[0].id : null;
+
+export const liveOrders = () => S.orders.filter(o => STORE[o.store] && orderClock(o).p < 1);
+export const orderWhere = o => o.mode === 'delivery' ? `Delivery to ${o.addr}` : `Pickup at Sanpeggio’s ${STORE[o.store].n}`;
+export const favOf = k => S.favs.find(f => f.sig === k);
+export const quickLine = it => it.kind === 'simple' ? { kind: 'simple', id: it.id, cfg: simpleCfg(it), qty: 1 } : { kind: it.kind, id: it.id, cfg: pizzaCfg(it), qty: 1 };
+export const quickQty = it => { if (it.id === 'byo' || needs(it).length) return 0; const k = sig(quickLine(it)); return S.cart.filter(l => !l.free && sig(l) === k).reduce((a, l) => a + l.qty, 0); };
+export const MEAT = /pepperoni|\bham\b|bacon|sausage|\bbeef\b|chicken|meatball|salami|steak|turkey|capicola|anchov|\bwings?\b|meaty|meats/;
+export const SPICY = /\bhot\b|spicy|jalape|buffalo|habanero|tikka|nashville|cajun|chil(i|li)|banana pepper/i;
+export const dietOf = it => { const txt = (it.n + ' ' + it.d + ' ' + (it.tops || []).join(' ') + ' ' + (it.groups || []).flatMap(g => g.ch.map(c => c.n)).join(' ')).toLowerCase(); return { meatfree: !MEAT.test(txt), spicy: SPICY.test(txt) || !!(it.tag && /spicy|hot/i.test(it.tag)), gf: it.kind === 'pizza' || it.kind === 'byo' }; };
+export const shortName = l => l.kind === 'deal' ? DEAL[l.id].title : (l.kind === 'pizza' || l.kind === 'byo') ? `${D.sizes[l.cfg.size].n} ${ITEM[l.id].id === 'byo' ? 'build-your-own' : ITEM[l.id].n}` : lineTitle(l);
+export const bagDay = () => { if (!bagOld) return ''; const a = wall(Date.now()), b = wall(bagOld), n = Math.round((Date.UTC(a.y, a.mo, a.d) - Date.UTC(b.y, b.mo, b.d)) / 864e5); return n < 1 ? '' : n === 1 ? 'yesterday' : new Date(bagOld).toLocaleDateString('en-US', { weekday: 'long', timeZone: TZ }); };
+export const subFor = it => { const p0 = unit(quickLine(it)); return D.items.filter(x => x.id !== it.id && x.id !== 'byo' && !x.off && !out(x) && !needs(x).length && (x.sec === it.sec || D.mcat(x) === D.mcat(it))).sort((a, b) => (a.sec === it.sec ? 0 : 1) - (b.sec === it.sec ? 0 : 1) || Math.abs(unit(quickLine(a)) - p0) - Math.abs(unit(quickLine(b)) - p0))[0] || null; };
+export const swapCfg = (l, it) => { const q = quickLine(it); if ((l.kind === 'pizza' || l.kind === 'byo') && (it.kind === 'pizza' || it.kind === 'byo') && l.cfg && D.sizes[l.cfg.size]) return { ...q.cfg, size: l.cfg.size }; return q.cfg; };
+export const comboOff = () => { try { return !!sessionStorage.getItem('sp:no-combo'); } catch (e) { return false; } };
+export const digits = s => String(s || '').replace(/\D/g, '');
+export const fmtPhone = s => { const d = digits(s).replace(/^1(?=\d{10}$)/, ''); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : s; };
+export const luhn = n => { let s = 0, alt = false; for (let i = n.length - 1; i >= 0; i--) { let d = +n[i]; if (alt) { d *= 2; if (d > 9) d -= 9; } s += d; alt = !alt; } return s % 10 === 0; };
+export const CO: any = { pay: 'card' };
+// K1: only the wallet this device has: Apple Pay on iPhone, iPad and Safari on a Mac; Google Pay on Android and Chrome
+export const wallets = (): string[] => { if (!browser) return []; try { const ua = navigator.userAgent; if ('ApplePaySession' in window || /iPhone|iPad|iPod/.test(ua)) return ['Apple Pay']; return (window as any).PaymentRequest && /Chrome|Chromium|Android|Edg\//.test(ua) ? ['Google Pay'] : []; } catch (e) { return []; } };
+export const payAtOK = (t = totals()) => { const st = STORE[S.store]; return !!st && S.mode === 'pickup' && !st.cardOnly && !(st.payMax > 0 && t.total > st.payMax); };
+export const cardOn = () => CO.pay === 'card' || !payAtOK();
+export const CHECK = {
+  name: v => v.length < 2 ? 'Add a name so the store knows whose order it is.' : '',
+  phone: v => { const d = digits(v); return d.length === 10 || (d.length === 11 && d[0] === '1') ? '' : 'Enter a 10-digit US mobile number.'; },
+  card: v => { const c = digits(v); return c.length < 13 || !luhn(c) ? 'That card number doesn’t look right. Check the digits.' : ''; },
+  exp: v => { const m = v.match(/^(\d{2})\/(\d{2})$/), now = new Date(); return !m || +m[1] < 1 || +m[1] > 12 || new Date(2000 + +m[2], +m[1]) <= now ? 'Use MM/YY, and a date in the future.' : ''; },
+  cvc: v => /^\d{3,4}$/.test(v) ? '' : 'The 3 or 4 digits on the back of the card.',
+};
+export const FIELD = { name: 'f-name', phone: 'f-phone', card: 'f-card', exp: 'f-exp', cvc: 'f-cvc' };
+export const HOLD = 10000;   // after that, a few seconds to cancel before the ticket reaches the kitchen
+export const DECLINE = { '4000000000000002': 'Your card was declined.', '4000000000009995': 'Your bank says there isn’t enough on this card.', '4000000000000069': 'This card has expired.' };
+export const STAGES_P = [['Order received', 0], ['Making', .2], ['Baking', .45], ['Boxing', .85], ['Ready for pickup', 1]];
+export const STAGES_D = [['Order received', 0], ['Making', .2], ['Baking', .4], ['On its way', .6], ['Delivered', 1]];
+export const TITLES_P = ['We got your order', 'Making your pizza', 'In the oven', 'Boxing it up', 'Ready for pickup'];
+export const TITLES_D = ['We got your order', 'Making your pizza', 'In the oven', 'On its way', 'Delivered'];
+export const SAYS = [['Got your ticket!', 'Reading it now…'], ['Tossing your dough!', 'Toppings going on!'], ['Into the oven!', 'Smells amazing in here.'], ['Boxing it up!', 'Nice and hot.'], ['It’s ready!', 'Come and get it!']];
+export const SAYS_D = [null, null, null, ['On its way!', 'Hot bag, fast scooter.'], ['Delivered!', 'Enjoy every slice!']];
+export const CHEERS = { '🍕': 'Pizza power!', '😋': 'Yum, right?', '🔥': 'It’s hot in here!', '❤️': 'We love you too!', '👏': 'Thank you!' };
+export function orderClock(o) {
+  const st = STORE[o.store], prepMs = ((st ? st.prep : 18) + (o.mode === 'delivery' ? R.deliveryExtra : 0)) * 6e4;
+  const start = Math.max(o.placed, o.ready - prepMs), now = Date.now() + (o.skip || 0);
+  return { p: Math.max(0, Math.min(1, (now - start) / Math.max(1, o.ready - start))), left: Math.max(0, o.ready - now), start, now };
+}
+export const stagesOf = o => o.mode === 'delivery' ? STAGES_D : STAGES_P;
+export const stageAt = (o, p) => { let k = 0; stagesOf(o).forEach((s, i) => { if (p >= s[1]) k = i; }); return k; };
+export const norm = t => t.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+export const stem = w => w.length > 3 ? w.replace(/(ies)$/, 'y').replace(/(es|s)$/, '') : w;
+export const near = (a, b) => { if (Math.abs(a.length - b.length) > 1 || a.length < 5) return false; let i = 0, j = 0, d = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } } return d + (a.length - i) + (b.length - j) <= 1; };
+export const SYN = { coke: 'coca-cola', cola: 'coca-cola', soda: 'soda coca-cola', pop: 'soda', 'soft drink': 'soda', drink: 'soda drink tea', drinks: 'soda drink tea', water: 'dasani', lemonade: 'lemonade', gf: 'gluten', celiac: 'gluten', glutenfree: 'gluten', vegetarian: 'veggie', vegan: 'veggie', meatless: 'veggie', veg: 'veggie', spicy: 'hot jalapeno buffalo habanero', pasta: 'pastas spaghetti fettuccine lasagna ziti', dessert: 'desserts cookie tiramisu cake', sub: 'subs', sandwich: 'subs', salad: 'salads' };
+export let SIDX: any = null;
+export function searchIndex() {
+  if (SIDX && SIDX.n === D.items.length) return SIDX.L;
+  const L = D.items.filter(i => !i.off).map(i => {
+    const choices = (i.groups || []).flatMap(g => g.ch.map(c => c.n)).join(' '), tops = (i.tops || []).map(k => (D.TOP && D.TOP[k] ? D.TOP[k].n : k)).join(' ');
+    const pizza = i.kind === 'pizza' || i.kind === 'byo', all = norm(i.n + ' ' + i.d + ' ' + tops + ' ' + choices);
+    return { i, name: norm(i.n), sec: norm(i.sec + ' ' + (D.mcat(i) || '')), more: norm(choices + ' ' + tops + (i.id === 'byo' ? ' gluten free cauliflower crust' : pizza ? ' cauliflower crust gluten free 12' : '')), desc: norm(i.d), meat: MEAT.test(all) };
+  });
+  SIDX = { n: D.items.length, L }; return L;
+}
+export function findItems(v) {
+  const raw = norm(v); if (!raw) return [];
+  const veg = /\bveg|vegetarian|vegan|meatless/.test(raw), words = raw.split(' ').flatMap(w => (SYN[w] ? [w, ...SYN[w].split(' ')] : [w])).map(stem);
+  const has = (txt, w) => { const ws = txt.split(' ').map(stem); return ws.some(x => x.startsWith(w) || near(x, w)) || (w.length > 3 && txt.includes(w)); };
+  const out: any[] = [];
+  for (const r of searchIndex()) {
+    if (veg && r.meat) continue;
+    let sc = 0;
+    for (const w of words) { if (has(r.name, w)) sc += 100; else if (has(r.sec, w)) sc += 40; else if (has(r.more, w)) sc += 25; else if (has(r.desc, w)) sc += 8; }
+    if (r.name.startsWith(raw)) sc += 50;
+    if (sc > 0) out.push([sc, r.i]);
+  }
+  out.sort((a, b) => b[0] - a[0]);
+  const top = out.length ? out[0][0] : 0;
+  return out.filter(([sc]) => sc >= (veg ? 8 : Math.min(25, top / 4))).map(x => x[1]).slice(0, 30);
+}
+export const slug = x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const linkDeal = q => { q = slug(q); if (!q) return null; return D.deals.find(d => d.id === q || slug(d.title) === q || slug(d.code) === q) || null; };

@@ -1,0 +1,25 @@
+import type { NextConfig } from 'next';
+
+// Each local dev server can build into its own folder (NEXT_DIST_DIR), so several can run side by side.
+const config: NextConfig = {
+  distDir: process.env.NEXT_DIST_DIR || '.next',
+  poweredByHeader: false,
+  reactStrictMode: true,
+  images: { unoptimized: true },   // the pictures are already WebP at the sizes the pages use
+  async redirects() {
+    return [
+      // old addresses keep working
+      { source: '/index.html', destination: '/order', permanent: false },
+      { source: '/:page(inside|our-story|build|menu|catering|offers|franchise|locations|gift-cards|contact-us|join-team|loyalty).html', destination: '/:page', permanent: true },
+    ];
+  },
+  async headers() {
+    return [
+      { source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },   // still a preview: kept out of search engines
+      { source: '/assets/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
+      { source: '/admin', headers: [{ key: 'X-Frame-Options', value: 'DENY' }, { key: 'Referrer-Policy', value: 'same-origin' }] },
+    ];
+  },
+};
+
+export default config;
