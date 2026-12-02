@@ -1,6 +1,6 @@
 'use client';
 // Checkout (/order/checkout), one page: the ready time, the wallet this device has, name and mobile, the drop-off or the
-// kitchen note, card or pay at pickup, the tip, points, and the bill. Same as vCheckout() in the old site/js/app.js.
+// kitchen note, the card (or Apple Pay on Apple devices), the tip, points, and the bill. Same as vCheckout() in the old site/js/app.js.
 // The fields are not controlled: what is typed stays in them while the rest of the screen follows the state.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type FormEvent } from 'react';
 import {
@@ -77,7 +77,7 @@ export default function Checkout(_: { arg?: string }) {
   if (!m || !S.cart.length) return <div className="vw">{head}</div>;
   const t = totals(), g = S.profile || S.guest || {}, st = STORE[S.store], payOK = payAtOK(t), W = wallets(), busy = CK.busy;
   if (!payOK) CO.pay = 'card';
-  const over = st && S.mode === 'pickup' && !st.cardOnly && st.payMax > 0 && t.total > st.payMax, card = cardOn();
+  const card = cardOn();
   const f = (id: string) => CK.fld[id] || {}, cls = (id: string) => 'field' + (f(id).bad ? ' bad' : '') + (f(id).ok ? ' ok' : '');
   const err = (id: string) => f(id).err ? <span className="err">{f(id).err}</span> : null, inv = (id: string) => f(id).inv;
 
@@ -108,7 +108,6 @@ export default function Checkout(_: { arg?: string }) {
         <NoteBlock />
         {payOK ? <div className="seg" role="radiogroup" aria-label="How to pay" style={{ '--at': card ? 0 : 1 } as CSSProperties}><button type="button" role="radio" aria-checked={card} data-act="co-pay" data-p="card" onClick={() => coPay('card')}><I n="card" />Card</button><button type="button" role="radio" aria-checked={!card} data-act="co-pay" data-p="store" onClick={() => coPay('store')}><I n="store" />Pay at pickup</button></div>
           : <p className="k" style={{ marginTop: 4 }}>Pay by card</p>}
-        {over ? <p className="note"><I n="store" /><span>Pay at pickup is for orders up to {money(st.payMax)} at {st.n}. Please pay by card for this one.</span></p> : null}
         {card ? <>
           <label className={cls('f-card')} id="f-card"><span>Card number</span><input name="card" inputMode="numeric" autoComplete="cc-number" enterKeyHint="next" placeholder="1234 1234 1234 1234" aria-invalid={inv('f-card')} />{err('f-card')}</label>
           <div className="two"><label className={cls('f-exp')} id="f-exp"><span>Expiry</span><input name="exp" inputMode="numeric" autoComplete="cc-exp" enterKeyHint="next" placeholder="MM/YY" aria-invalid={inv('f-exp')} />{err('f-exp')}</label><label className={cls('f-cvc')} id="f-cvc"><span>CVC</span><input name="cvc" inputMode="numeric" autoComplete="cc-csc" enterKeyHint="done" placeholder="123" aria-invalid={inv('f-cvc')} />{err('f-cvc')}</label></div>

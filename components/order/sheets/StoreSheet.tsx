@@ -73,7 +73,7 @@ function Store({ SS }: { SS: StoreSt }) {
   // the store's own ready times: worked out as if that store and that mode were chosen already
   const as = <T,>(id: string | null, fn: () => T): T => { const sv = S.mode, ss = S.store; S.mode = SS.mode; S.store = id; try { return fn(); } finally { S.mode = sv; S.store = ss; } };
   const sOK = as(SS.store, () => ({ ok: asapOK(), sl: [0, 1, 2, 3, 4, 5, 6].map(slotsFor) }));
-  const stat = (s: any) => { const x = as(s.id, () => ({ ok: asapOK(), first: nextSlot() })); return s.paused ? ['shut', 'Not taking online orders right now'] : x.ok ? ['ok', `${SS.mode === 'delivery' ? 'Delivery' : 'Ready'} in ~${storePrep(SS, s)} min`] : ['shut', `Closed now · opens ${x.first ? (fmtDay(x.first) === 'Today' ? '' : fmtDay(x.first) === 'Tomorrow' ? 'tomorrow ' : fmtDay(x.first) + ' ') + fmtT(x.first) : 'soon'}`]; };
+  const stat = (s: any) => { const x = as(s.id, () => ({ ok: asapOK(), first: nextSlot() })); return s.paused ? ['shut', 'Not taking online orders right now'] : x.ok ? ['ok', `${SS.mode === 'delivery' ? 'Delivery' : 'Pickup'} in ${storePrep(SS, s)}–${storePrep(SS, s) + 5} min`] : ['shut', `Closed now · opens ${x.first ? (fmtDay(x.first) === 'Today' ? '' : fmtDay(x.first) === 'Tomorrow' ? 'tomorrow ' : fmtDay(x.first) + ' ') + fmtT(x.first) : 'soon'}`]; };
   // closed right now: pick the first time the store can have it ready, so "Order ahead" works in one tap
   if (!sOK.ok && !SS.when && !SS.later) { if (sOK.sl[0][0]) SS.when = sOK.sl[0][0]; else { const d = sOK.sl.findIndex(l => l.length); if (d > 0) { SS.later = true; SS.day = d; SS.when = sOK.sl[d][0]; } } }
   // a later time: show the day it falls on (the sheet can open on a time chosen earlier, such as tomorrow 11:00 at night,

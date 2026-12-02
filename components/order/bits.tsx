@@ -54,6 +54,7 @@ export function SumRows({ t, tipLater }: { t: any; tipLater?: boolean }) {
     {t.rw ? <div className="sum g"><span>Rewards</span><span className="money">−{money(t.rw)}</span></div> : null}
     {S.mode === 'delivery' ? <div className={'sum' + (t.feeSaved ? ' g' : '')}><span>Delivery fee</span><span className="money">{t.fee ? money(t.fee) : t.feeSaved ? <><s>{money(t.feeSaved)}</s>Free</> : 'Free'}</span></div> : null}
     {t.tip ? <div className="sum"><span>Tip</span><span className="money">{money(t.tip)}</span></div> : tipLater ? <div className="sum"><span>Tip</span><span>Choose at checkout</span></div> : null}
+    {t.svc ? <div className="sum"><span>Merchant service fee</span><span className="money">{money(t.svc)}</span></div> : null}
     <div className="sum"><span>Estimated tax</span><span className="money">{money(t.tax)}</span></div>
     <div className="sum t"><span>Total</span><span className="money">{money(t.total)}</span></div>
   </>;
