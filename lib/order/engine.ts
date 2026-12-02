@@ -150,7 +150,7 @@ export function lineTitle(l) {
   if (l.free) return ITEM[l.id].n + ' (reward)';
   return ITEM[l.id].n;
 }
-export const topTxt = (k, v) => TOP[k].n + (v.x > 1 ? ' ×2' : '') + (v.w !== 'whole' ? ` (${v.w})` : '');
+export const topTxt = (k, v) => TOP[k].n + (v.x > 1 ? ' ×2' : '') + ` (${v.w === 'whole' ? 'Whole' : v.w === 'left' ? 'Left' : 'Right'})`;
 export function lineDesc(l) {
   if (l.kind === 'fixed') return l.d || '';
   if (l.kind === 'deal') return dealDesc(l);
@@ -176,8 +176,9 @@ export function lineDesc(l) {
 export function dealDesc(l) {
   const d = DEAL[l.id], v = l.cfg.p || [];
   if (!d || !d.parts) return '';
-  return d.parts.map((p, i) => p.kind === 'spec' ? `Specialty: ${(ITEM[v[i]] || ITEM.superduper).n}` : p.kind === 'soda' ? `2-litre ${v[i] || 'Coca-Cola'}` : p.kind === 'flav' ? `Wings: ${v[i] || 'Mild Buffalo'}`
-    : `${p.n.replace('Large p', 'P')}: ${(v[i] || ['']).filter(Boolean).join(' & ') || 'Cheese'}`).join(' · ') + (d.id === 'family' ? ' · Breadsticks' : '');
+  const xs = (l.cfg && l.cfg.x) || {}, extra = i => (xs[i] || []).length ? ' + ' + xs[i].map(k => TOP[k] ? TOP[k].n : k).join(', ') : '';   // extra toppings on that pizza
+  return d.parts.map((p, i) => p.kind === 'spec' ? `Specialty: ${(ITEM[v[i]] || ITEM.superduper).n}${extra(i)}` : p.kind === 'soda' ? `2-litre ${v[i] || 'Coca-Cola'}` : p.kind === 'flav' ? `Wings: ${v[i] || 'Mild Buffalo'}`
+    : `${p.n.replace('Large p', 'P')}: ${(v[i] || ['']).filter(Boolean).join(' & ') || 'Cheese'}${extra(i)}`).join(' · ') + (d.id === 'family' ? ' · Breadsticks' : '');
 }
 export const sig = l => l.kind + '|' + l.id + '|' + JSON.stringify(l.cfg || {}) + (l.free ? '|f' : '') + (l.kind === 'fixed' ? l.n + l.unit : '');
 export function addLine(l: any) {

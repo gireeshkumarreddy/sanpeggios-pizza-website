@@ -115,6 +115,13 @@ html.has-store:not(.top-known):not(.app-on) #home-rest > :not(.me-top) { visibil
 .chip[disabled] { opacity: .4; cursor: not-allowed; }
 .chip small { font: 500 11px/1 var(--sans); opacity: .75; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.xtops { margin-top: 8px; }   /* a deal pizza's extra toppings */
+.xt-open { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 0 14px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line2); font: 700 13.5px/1.2 var(--sans); color: var(--ink); text-align: left; }
+.xt-open::before { content: "+"; font: 700 18px/1 var(--sans); color: var(--red); margin-right: -2px; }
+.xt-open span { flex: 1; }
+.xt-open small { font: 600 12px/1 var(--sans); color: var(--mute); }
+.xt-open[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--ink); }
+.xtops .chips { margin-top: 10px; }
 .qty { display: inline-flex; align-items: center; height: 48px; border-radius: 14px; box-shadow: inset 0 0 0 1.5px var(--line2); background: #fff; flex: none; }
 .qty button { width: 44px; height: 48px; display: grid; place-items: center; }
 .qty b { min-width: 22px; text-align: center; font: 700 16px/1 var(--sans); }
@@ -540,6 +547,7 @@ body.sheet-open .sheet { transform: none; }
 .opt[aria-checked="true"] .box { background: var(--ink); box-shadow: none; }
 .opt .box svg { width: 15px; height: 15px; stroke-width: 3; opacity: 0; }
 .opt[aria-checked="true"] .box svg { opacity: 1; }
+.opt.one .box { border-radius: 50%; }   /* pick one or none */
 .opt em { margin-left: auto; font-style: normal; color: var(--mute); font-weight: 700; }
 
 /* ------------------------------------------------------------ builder */

@@ -76,8 +76,17 @@ function Store({ SS }: { SS: StoreSt }) {
   const stat = (s: any) => { const x = as(s.id, () => ({ ok: asapOK(), first: nextSlot() })); return s.paused ? ['shut', 'Not taking online orders right now'] : x.ok ? ['ok', `${SS.mode === 'delivery' ? 'Delivery' : 'Ready'} in ~${storePrep(SS, s)} min`] : ['shut', `Closed now · opens ${x.first ? (fmtDay(x.first) === 'Today' ? '' : fmtDay(x.first) === 'Tomorrow' ? 'tomorrow ' : fmtDay(x.first) + ' ') + fmtT(x.first) : 'soon'}`]; };
   // closed right now: pick the first time the store can have it ready, so "Order ahead" works in one tap
   if (!sOK.ok && !SS.when && !SS.later) { if (sOK.sl[0][0]) SS.when = sOK.sl[0][0]; else { const d = sOK.sl.findIndex(l => l.length); if (d > 0) { SS.later = true; SS.day = d; SS.when = sOK.sl[d][0]; } } }
+  // a later time: show the day it falls on (the sheet can open on a time chosen earlier, such as tomorrow 11:00 at night,
+  // and the chosen store can change under it); a time this store cannot do moves to its first time that day, or its next open day
+  if (SS.later) {
+    const on = SS.when ? sOK.sl.findIndex(l => l.includes(SS.when)) : -1;
+    if (on >= 0) SS.day = on;
+    else {
+      if (!(sOK.sl[SS.day] || []).length) { const d = sOK.sl.findIndex(l => l.length); SS.day = d >= 0 ? d : 0; }
+      const ds = sOK.sl[SS.day] || []; SS.when = (sOK.ok ? ds[Math.min(ds.length - 1, 24)] : ds[0]) || null;
+    }
+  }
   const today = sOK.sl[0].slice(0, 5), daySlots = sOK.sl[SS.day] || [];
-  if (SS.later && (!SS.when || !daySlots.includes(SS.when))) SS.when = (asapOK() ? daySlots[Math.min(daySlots.length - 1, 24)] : daySlots[0]) || null;
   const pins = D.stores.map((s: any, i: number) => { const [x, y] = P(s.lat, s.lon); return <button key={s.id} type="button" className={'mpin' + (s.id === SS.store ? ' sel' : '')} style={{ left: x + '%', top: y + '%', '--d': i * 50 + 'ms' } as CSSProperties} data-act="ss-store" data-id={s.id} aria-label={s.n} onClick={() => pick(s.id)}><i />{s.id === SS.store ? <b>{s.n}</b> : null}</button>; });
   let me: ReactNode = null; if (S.loc) { const [x, y] = P(S.loc.lat, S.loc.lon); if (x > -5 && x < 105 && y > -5 && y < 105) me = <span className="me" style={{ left: Math.min(96, Math.max(4, x)) + '%', top: Math.min(94, Math.max(6, y)) + '%' }} />; }
   const st = SS.store ? STORE[SS.store] : null, needAddr = SS.mode === 'delivery' && !SS.addr.trim(), checking = !!SS.checking;
@@ -108,9 +117,9 @@ function Store({ SS }: { SS: StoreSt }) {
       <div className="slots" role="radiogroup" aria-label="Time">
         <button type="button" className="chip" role="radio" aria-checked={!SS.later && !SS.when && sOK.ok} data-act="ss-when" data-t="asap" disabled={!sOK.ok} onClick={() => set(() => { SS.later = false; SS.when = null; })}>ASAP{sOK.ok ? '' : ' · closed'}</button>
         {today.map(t => <button key={t} type="button" className="chip" role="radio" aria-checked={SS.when === t && !SS.later} data-act="ss-when" data-t={t} onClick={() => set(() => { SS.later = false; SS.when = t; })}>{fmtT(t)}</button>)}
-        <button type="button" className="chip" role="radio" aria-checked={SS.later} data-act="ss-later" onClick={() => set(() => { SS.later = true; const sl = [0, 1, 2, 3, 4, 5, 6].map(slotsFor); SS.day = sl.findIndex(l => l.length); })}>Later…</button>
+        <button type="button" className="chip" role="radio" aria-checked={SS.later} data-act="ss-later" onClick={() => set(() => { SS.later = true; SS.when = null; SS.day = Math.max(0, sOK.sl.findIndex(l => l.length)); })}>Later…</button>
       </div>
-      {SS.later ? <><div className="two" style={{ marginTop: 10 }}><label className="field"><span>Day</span><select id="ss-day" value={SS.day} onChange={e => set(() => { SS.day = +e.target.value; const l = sOK.sl[SS.day]; SS.when = (asapOK() ? l[Math.min(l.length - 1, 24)] : l[0]) || null; })}>{sOK.sl.map((l, i) => l.length ? <option key={i} value={i}>{fmtDay(Date.now() + i * 864e5)}</option> : null)}</select></label><label className="field"><span>Time</span><select id="ss-time" value={SS.when ?? ''} onChange={e => set(() => { SS.when = +e.target.value; })}>{daySlots.map(t => <option key={t} value={t}>{fmtT(t)}</option>)}</select></label></div><p className="lede" style={{ padding: '8px 0 0', margin: 0 }}>Order up to 7 days ahead.</p></> : null}
+      {SS.later ? <><div className="two" style={{ marginTop: 10 }}><label className="field"><span>Day</span><select id="ss-day" value={SS.day} onChange={e => set(() => { SS.day = +e.target.value; const l = sOK.sl[SS.day] || []; SS.when = (sOK.ok ? l[Math.min(l.length - 1, 24)] : l[0]) || null; })}>{sOK.sl.map((l, i) => l.length ? <option key={i} value={i}>{fmtDay(Date.now() + i * 864e5)}</option> : null)}</select></label><label className="field"><span>Time</span><select id="ss-time" value={SS.when ?? ''} onChange={e => set(() => { SS.when = +e.target.value; })}>{daySlots.map(t => <option key={t} value={t}>{fmtT(t)}</option>)}</select></label></div><p className="lede" style={{ padding: '8px 0 0', margin: 0 }}>Order up to 7 days ahead.</p></> : null}
       <p className="lede" style={{ padding: '12px 0 0', margin: 0 }}>Times are Birmingham time.{LIVE ? '' : ' Hours and prep times are sample values in this preview; the live app uses each store’s real ones.'}</p>
     </div>
     <div className="sh-foot"><button className="btn" type="button" data-act="ss-ok" id="ss-ok" disabled={checking || !st || st.paused || needAddr || (!sOK.ok && !SS.when)} onClick={() => confirmStore(SS)}>

@@ -15,7 +15,7 @@ const I = {
 };
 
 export default function AppBar() {
-  const [bag, setBag] = useState<Totals>({ count: 0, sub: 0 });
+  const [bag, setBag] = useState<Totals>({ count: 0, sub: 0, total: 0 });
   const [note, setNote] = useState<{ title: string; sub: string; on: boolean }>({ title: '', sub: '', on: false });
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -33,8 +33,8 @@ export default function AppBar() {
       <nav className="abar" aria-label="Order">
         <a href={APP.menu}><Icon d={I.menu} />Menu</a>
         <a href={APP.deals}><Icon d={I.deals} />Deals</a>
-        <a className={'abar-bag' + (full ? ' full' : '')} href={full ? APP.bag : APP.menu} aria-label={full ? `Bag, ${bag.count} item${bag.count > 1 ? 's' : ''}, ${money(bag.sub)}` : 'Start an order'}>
-          <Icon d={I.bag} /><span>{full ? money(bag.sub) : 'Order'}</span><em hidden={!full}>{bag.count}</em>
+        <a className={'abar-bag' + (full ? ' full' : '')} href={full ? APP.bag : APP.menu} aria-label={full ? `Bag, ${bag.count} item${bag.count > 1 ? 's' : ''}, ${money(bag.total)}` : 'Start an order'}>
+          <Icon d={I.bag} /><span>{full ? money(bag.total) : 'Order'}</span><em hidden={!full}>{bag.count}</em>
         </a>
         <a href={APP.orders}><Icon d={I.orders} />Orders</a>
         <a href={APP.more}><Icon d={I.more} />More</a>
