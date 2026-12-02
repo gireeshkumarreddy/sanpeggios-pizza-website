@@ -63,9 +63,11 @@ body.on-hero .hbtn { background: rgba(255, 255, 255, .16); box-shadow: none; col
 .hero { position: relative; margin-top: calc(-1 * var(--hdr)); padding: calc(var(--hdr) + 18px) var(--gut) 0; min-height: 0; }
 .hero::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 410px; background: var(--red); }
 html.has-store .hero { display: none; }
-/* a returning customer: the cached page cannot know their notices, usual order or favourites, so the menu under that block
-   stays hidden until the app has put it in (or 3 s at most), instead of painting and then jumping down */
-html.has-store:not(.app-on) #home-rest > :not(.me-top) { visibility: hidden; animation: spShowLate 0s linear 3s forwards; }
+/* a returning customer: the cached page cannot know their notices, usual order or favourites. When this phone has seen
+   that block before, its height is kept free; otherwise the menu under it waits until the app has put it in (3 s at most),
+   instead of painting and then jumping down */
+html.has-store.top-known:not(.app-on) .me-top { min-height: var(--me-top, 0px); }
+html.has-store:not(.top-known):not(.app-on) #home-rest > :not(.me-top) { visibility: hidden; animation: spShowLate 0s linear 3s forwards; }
 @keyframes spShowLate { to { visibility: visible; } }
 .hero-rows { position: absolute; left: -40px; right: -40px; top: 120px; transform: rotate(-6deg); pointer-events: none; overflow: hidden; }
 .hero-rows div { font: 900 92px/.86 var(--disp); text-transform: uppercase; white-space: nowrap; color: rgba(255, 233, 189, .1); }

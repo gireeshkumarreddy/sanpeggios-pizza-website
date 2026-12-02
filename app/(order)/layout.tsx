@@ -23,9 +23,11 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#E30613' };
 
-// before the first paint: a returning visitor with a store gets the store layout straight away
+// before the first paint: a returning visitor with a store gets the store layout straight away, with room kept for their
+// own block on the menu (notices, the usual order, favourites) at the height it had on this phone last time,
 // and a straight visit to the bag or checkout starts fetching the bag's photos before the app's code has arrived
-const EARLY = "try { var s = JSON.parse(localStorage.getItem('sp-app') || '{}'); if (s.store) document.documentElement.classList.add('has-store');"
+const EARLY = "try { var s = JSON.parse(localStorage.getItem('sp-app') || '{}'), H = document.documentElement; if (s.store) { H.classList.add('has-store');"
+  + " var t = JSON.parse(localStorage.getItem('sp:toph') || 'null'); if (t && Math.abs(t.w - innerWidth) < 2 && t.h >= 0 && t.h < 2000) { H.style.setProperty('--me-top', t.h + 'px'); H.classList.add('top-known'); } }"
   + " if (/^\\/order\\/(bag|checkout)/.test(location.pathname) && s.cart && s.cart.length) JSON.parse(localStorage.getItem('sp:pics') || '[]').slice(0, 6).forEach(function (h, i) {"
   + " if (typeof h !== 'string' || !/^(\\/assets\\/|https:\\/\\/cdn\\.sanity\\.io\\/)/.test(h)) return; var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = h; if (i < 3) l.fetchPriority = 'high'; document.head.appendChild(l); });"
   + " } catch (e) {} document.documentElement.classList.add('no-intro');";

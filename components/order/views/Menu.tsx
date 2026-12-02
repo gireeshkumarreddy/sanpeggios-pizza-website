@@ -11,8 +11,11 @@ const SECTION_OF: Record<string, string> = { pizza: 'favorites', pasta: 'pastas'
 export default function Menu({ arg }: { arg?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const m = ui.mounted;
-  // a returning customer's menu waits (hidden, see app.css) until their own block above it is in place, so nothing jumps
+  // a returning customer's menu waits (hidden, see app.css) until their own block above it is in place, so nothing jumps;
+  // its height is kept on this phone so the next visit can leave room for it and show the menu at once
+  const top = useRef<HTMLDivElement>(null);
   useEffect(() => { if (m) document.documentElement.classList.add('app-on'); }, [m]);
+  useEffect(() => { if (!m || !top.current || !S.store) return; try { localStorage.setItem('sp:toph', JSON.stringify({ w: innerWidth, h: Math.round(top.current.getBoundingClientRect().height) })); } catch (e) { /* only a head start */ } });
   // categories follow the scroll (the chips on phones, the rail on desktop)
   useEffect(() => {
     const chips = [...document.querySelectorAll<HTMLElement>('#cats .cat, #rail .cat[data-cat]')];
@@ -34,7 +37,7 @@ export default function Menu({ arg }: { arg?: string }) {
   const shown = ui.diet ? D.items.filter((i: any) => !i.off && (i.id === 'byo' || cats.some((c: any) => c.k === D.mcat(i))) && dietOn(i)).length : null;
   return (
     <div className="home" id="home-rest" ref={root}>
-      <div className="me-top">
+      <div className="me-top" ref={top}>
         {m ? <Notice /> : null}
         {m && S.profile ? <PtsStrip /> : null}
         {m ? <ReorderCard /> : null}
