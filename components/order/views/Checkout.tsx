@@ -4,7 +4,7 @@
 // The fields are not controlled: what is typed stays in them while the rest of the screen follows the state.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type FormEvent } from 'react';
 import {
-  S, R, STORE, LIVE, P, CO, CHECK, money, r2, totals, track, wallets, payAtOK, cardOn, digits, rwGift,
+  S, R, STORE, LIVE, P, CO, CHECK, money, r2, totals, track, wallets, payAtOK, cardOn, digits, rwGift, phoneTyping,
 } from '@/lib/order/engine';
 import { ui, go, reduce } from '@/lib/order/ui';
 import { afterSplash } from '@/lib/order/fx';
@@ -28,7 +28,7 @@ function TipBlock({ t }: { t: any }) {
       {[15, 18, 20].map(p => { const on = !!c && c.p === p; return <button key={p} type="button" className={'tip-c' + (on ? ' on' : '')} data-act="tip" data-p={p} aria-pressed={on} onClick={() => setTip(String(p))}><b>{p}%</b><small>{money(r2(base * p / 100))}</small></button>; })}
       <button type="button" className={'tip-c' + (other ? ' on' : '')} data-act="tip" data-p="other" aria-pressed={other} onClick={() => setTip('other')}><b>Other</b><small>{other && c.amt ? money(c.amt) : 'Amount'}</small></button>
     </div>
-    {other ? <label className="field tip-amt"><span>Tip amount, $</span><input name="tipamt" inputMode="decimal" autoComplete="off" enterKeyHint="done" defaultValue={c.amt ? c.amt : ''} placeholder="5.00" /></label> : null}
+    {other ? <label className={'field tip-amt' + (c.err ? ' bad' : '')} id="f-tip"><span>Tip amount, $</span><input name="tipamt" type="text" inputMode="decimal" autoComplete="off" enterKeyHint="done" defaultValue={c.amt ? c.amt : ''} placeholder="5.00" aria-invalid={!!c.err} />{c.err ? <span className="err" role="alert">{c.err}</span> : <span className="hint">You’re adding {money(c.amt || 0)}</span>}</label> : null}
     {c ? <button className="link tip-no" type="button" data-act="tip" data-p="none" onClick={() => setTip('none')}>No tip</button> : null}
   </>;
   return del ? <div className="tip-box" id="co-tip"><p className="k">Tip your driver <em>optional</em></p>{inner}</div>
@@ -87,6 +87,7 @@ export default function Checkout(_: { arg?: string }) {
     if (x.name === 'exp') { let v = digits(x.value).slice(0, 4); if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2); x.value = v; }
     if (x.name === 'card') { x.value = digits(x.value).slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 '); cardTyped(); }
     if (x.name === 'tipamt') tipTyped(x.value);
+    if (x.name === 'phone') { const v = phoneTyping(x.value); if (v !== x.value) x.value = v; }
     if (x.name === 'note') noteTyped(x.value);
   };
   // K3: a field says what is wrong as soon as you leave it, not only when you press Place order

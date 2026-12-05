@@ -8,7 +8,7 @@ import { openBag } from '../bag-actions';
 
 export type StoreSt = {
   first: boolean; mode: string; store: string | null; addr: string; when: number | null; q: string; day: number; later: boolean;
-  then: (() => void) | null; msg: string; err: string; errPick: boolean; focusWhen?: boolean; closed?: boolean; busy?: boolean; checking?: string; miles?: number;
+  then: (() => void) | null; msg: string; err: string; errPick: boolean; errRetry?: boolean; focusWhen?: boolean; closed?: boolean; busy?: boolean; checking?: string; miles?: number;
   real?: boolean; lmap?: any;
 };
 // the store sheet that is open, if any
@@ -26,12 +26,21 @@ export function locate(cb?: () => void) {
 
 // a delivery address is looked up first: there has to be such an address, inside the delivery distance of a kitchen;
 // the nearest kitchen that delivers is the one that cooks it
+// addresses already found on this phone are not looked up again
+const GEO = 'sp:geo', geoKey = (q: string) => q.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const geoGet = (q: string) => { try { return (JSON.parse(localStorage.getItem(GEO) || '{}') || {})[geoKey(q)] || null; } catch (e) { return null; } };
+const geoPut = (q: string, r: any) => { try { const m = JSON.parse(localStorage.getItem(GEO) || '{}') || {}; m[geoKey(q)] = { address: r.address, lat: r.lat, lon: r.lon, t: Date.now() }; const ks = Object.keys(m).sort((a, b) => m[b].t - m[a].t); ks.slice(25).forEach(k => delete m[k]); localStorage.setItem(GEO, JSON.stringify(m)); } catch (e) { /* only a head start */ } };
 export async function checkAddr(SS: StoreSt) {
-  const q = SS.addr.trim(); SS.checking = q; emitUI();
-  let r: any; try { r = await (await fetch('/api/geo?q=' + encodeURIComponent(q))).json(); } catch (e) { r = { ok: false, down: true }; }
+  const q = SS.addr.trim(); SS.checking = q; SS.err = ''; SS.errRetry = false; emitUI();
+  let r: any = geoGet(q); if (r) r = { ok: true, ...r };
+  if (!r) {   // the address finder gets 5 seconds at most
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 5000);
+    try { r = await (await fetch('/api/geo?q=' + encodeURIComponent(q), { signal: ac.signal })).json(); } catch (e) { r = { ok: false, down: true }; } finally { clearTimeout(tm); }
+    if (r && r.ok) geoPut(q, r);
+  }
   if (SS.checking === q) SS.checking = '';
   if (SS.closed || SS.mode !== 'delivery' || SS.addr.trim() !== q) { emitUI(); return; }
-  if (r.down) return confirmStore(SS, true);   // the address finder is not answering: the order is not held up
+  if (r.down) { SS.err = 'We couldn’t check that address just now. Please try again.'; SS.errRetry = true; SS.errPick = true; emitUI(); return; }
   if (!r.ok) { SS.err = 'We could not find that address. Add the house number, the street and the city.'; SS.errPick = false; emitUI(); return; }
   const max = R.deliveryMiles || 5, near = D.stores.filter((x: any) => x.delivery !== false && !x.paused && x.lat).map((x: any) => ({ x, d: miles(r, x) })).sort((a: any, b: any) => a.d - b.d)[0];
   if (!near || near.d > max) { SS.err = near ? `${r.address} is ${near.d.toFixed(1)} miles from our nearest kitchen (${near.x.n}). We deliver up to ${max} miles.` : 'None of our kitchens delivers there.'; SS.errPick = true; emitUI(); return; }

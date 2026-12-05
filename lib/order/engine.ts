@@ -142,7 +142,11 @@ export const flavKey = (id, cfg) => { const m = D.flavImg && D.flavImg[id], it =
 export const SAUCE_KEY = { 'Homemade red': 'red', Alfredo: 'alfredo', BBQ: 'bbq', Pesto: 'pesto', 'Mild Buffalo': 'buffalo', 'Tikka masala': 'tikka' };
 export const builtKey = l => l.id === 'byo' && l.cfg && SAUCE_KEY[l.cfg.sauce] ? `base/${SAUCE_KEY[l.cfg.sauce]}-${(l.cfg.cheese || 'Regular').toLowerCase()}` : '';
 export const lineImg = l => l.kind === 'fixed' ? null : l.kind === 'deal' ? (DEAL[l.id] || {}).img : (l.kind === 'simple' && flavKey(l.id, l.cfg)) || builtKey(l) || ITEM[l.id].img;
-export const lsrc = l => l.kind === 'fixed' ? l.img : img(lineImg(l) || 'cheese');
+// pizza photos come in three crusts, the thin & crispy and cauliflower ones made from the New York one
+// (work-28nov/crusts.py: <key>--thin, <key>--cauli, in every size); a photo uploaded in the CMS has the one crust
+export const CRUST_PICS = new Set(['alfredo', 'bbq', 'buffalo', 'byo', 'cheese', 'fajita', 'hawaiian', 'meatballs', 'mr-meaty', 'pepperoni', 'pesto', 'superduper', 'supreme', 'tikka', 'veggie', 'white']);
+export const crustKey = (k: string, crust?: string) => (crust === 'thin' || crust === 'cauli') && CRUST_PICS.has(k) ? `${k}--${crust}` : k;
+export const lsrc = l => l.kind === 'fixed' ? l.img : img(crustKey(lineImg(l) || 'cheese', l.cfg && l.cfg.crust));
 export const lineMark = l => l.kind === 'simple' && !ITEM[l.id].img ? ITEM[l.id].mark : '';
 export function lineTitle(l) {
   if (l.kind === 'fixed') return l.n;
@@ -280,9 +284,25 @@ export const CO: any = { pay: 'card' };
 export const wallets = (): string[] => { if (!browser) return []; try { return 'ApplePaySession' in window || /iPhone|iPad|iPod/.test(navigator.userAgent) ? ['Apple Pay'] : []; } catch (e) { return []; } };
 export const payAtOK = (_t?: any) => false;   // every order is paid online
 export const cardOn = () => CO.pay === 'card' || !payAtOK();
+// a US number that can exist: the area code and the next three digits start with 2-9 and are not service codes
+// such as 911 or 411 (N11); area codes held back by the numbering plan (N9X, 37X, 96X, 555) are not in use
+export function phoneProblem(v: string) {
+  let d = digits(v); if (d.length === 11 && d[0] === '1') d = d.slice(1);
+  if (d.length !== 10) return 'Enter a 10-digit US mobile number.';
+  const a = d.slice(0, 3), x = d.slice(3, 6);
+  if (/^[01]/.test(a) || /^.11$/.test(a) || /^.9/.test(a) || /^(37|96)/.test(a) || a === '555') return 'That area code doesn’t exist. Check the first 3 digits.';
+  if (/^[01]/.test(x) || /^.11$/.test(x)) return 'That number can’t exist. Check the 3 digits after the area code.';
+  return '';
+}
+// (205) 555-0142, written as it is typed
+export const phoneTyping = (v: string) => { let d = digits(v); if (d.length === 11 && d[0] === '1') d = d.slice(1); d = d.slice(0, 10); return d.length < 4 ? d : d.length < 7 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`; };
+// K6: a typed tip is charged exactly as typed: plain numbers (5, 5.5, 5.50) up to $200; anything else is pointed out, never guessed
+export const TIP_MAX = 200;
+export function tipProblem(v: string) { const s = v.trim().replace(/^\$\s*/, ''); if (!s) return ''; if (!/^(\d{1,4}(\.\d{1,2})?|\.\d{1,2})$/.test(s)) return 'Use numbers only, like 5 or 5.50.'; if (+s > TIP_MAX) return `Tips online go up to $${TIP_MAX}.`; return ''; }
 export const CHECK = {
   name: v => v.length < 2 ? 'Add a name so the store knows whose order it is.' : '',
-  phone: v => { const d = digits(v); return d.length === 10 || (d.length === 11 && d[0] === '1') ? '' : 'Enter a 10-digit US mobile number.'; },
+  phone: v => phoneProblem(v),
+  tipamt: v => tipProblem(v),
   card: v => { const c = digits(v); return c.length < 13 || !luhn(c) ? 'That card number doesn’t look right. Check the digits.' : ''; },
   exp: v => { const m = v.match(/^(\d{2})\/(\d{2})$/), now = new Date(); return !m || +m[1] < 1 || +m[1] > 12 || new Date(2000 + +m[2], +m[1]) <= now ? 'Use MM/YY, and a date in the future.' : ''; },
   cvc: v => /^\d{3,4}$/.test(v) ? '' : 'The 3 or 4 digits on the back of the card.',
