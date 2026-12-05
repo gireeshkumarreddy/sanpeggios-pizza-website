@@ -2,7 +2,7 @@
 // A pizza: the size rings around the photo (tap a ring to change size), sizes, crusts (cauliflower is 12 inch only),
 // the toppings row that opens the builder, the combo row, quantity and Add. The old openItem / renderItem / itemCommit.
 import type { CSSProperties } from 'react';
-import { S, D, money, unit, clone, addLine, save, lineDesc, out, outTxt, sizeLabel, topImg, pic } from '@/lib/order/engine';
+import { S, D, money, unit, clone, addLine, save, lineDesc, out, outTxt, sizeLabel, topImg, pic, crustKey } from '@/lib/order/engine';
 import { emitUI, toast, closeSheet } from '@/lib/order/ui';
 import { crew, fly } from '@/lib/order/fx';
 import { needStore, markAdded } from '@/lib/order/actions';
@@ -35,8 +35,8 @@ export default function ItemSheet({ st: IS }: { st: any }) {
   return <>
     <Head t={it.n} k={it.sec.replace('Pizzas', 'Pizza')} />
     <div className="sh-pic" id="is-pic">
-      <div className="rings" style={{ '--rk': Math.max(RING[sz], .63) } as CSSProperties}>{[3, 2, 1, 0].map(ring)}<SharpImg src={pic(it.img)} want={pic(it.img, '-l')} alt={it.n} style={pz} /></div>
-      <button className="zoom-btn" type="button" data-act="zoom" data-k={it.img} data-n={it.n} onClick={() => openZoom(it.img, it.n)}><I n="search" />Zoom</button>
+      <div className="rings" style={{ '--rk': Math.max(RING[sz], .63) } as CSSProperties}>{[3, 2, 1, 0].map(ring)}<SharpImg src={pic(crustKey(it.img, IS.cfg.crust))} want={pic(crustKey(it.img, IS.cfg.crust), '-l')} alt={it.n} style={pz} /></div>
+      <button className="zoom-btn" type="button" data-act="zoom" data-k={crustKey(it.img, IS.cfg.crust)} data-n={it.n} onClick={() => openZoom(crustKey(it.img, IS.cfg.crust), it.n)}><I n="search" />Zoom</button>
     </div>
     <div className="sh-body" id="is">
       <p className="it-d">{it.d}</p>

@@ -70,11 +70,14 @@ export function dropTops(B: Build, keys: Set<string>) { B.anim = keys; B.gen = B
 
 // the pizza under the toppings: one photo per sauce and cheese level
 export const baseKey = (c: any) => `${SAUCE_KEY[c.sauce] || 'red'}-${(c.cheese || 'Regular').toLowerCase()}`;
-export const baseImg = (B: Build | null, c: any) => `/assets/img/app/base/${baseKey(B && B.step === 2 ? { ...c, cheese: 'None' } : c)}.webp`;   // on the sauce step, the sauce before the cheese goes on
+// the same photo on the crust chosen (thin & crispy and cauliflower versions: work-28nov/crusts.py)
+const crustTail = (c: any) => c && (c.crust === 'thin' || c.crust === 'cauli') ? '--' + c.crust : '';
+export const baseImg = (B: Build | null, c: any) => `/assets/img/app/base/${baseKey(B && B.step === 2 ? { ...c, cheese: 'None' } : c)}${crustTail(c)}.webp`;   // on the sauce step, the sauce before the cheese goes on
 export const baseAlt = (c: any) => `Your pizza: ${c.sauce.toLowerCase()} sauce, ${c.cheese === 'None' ? 'no' : c.cheese.toLowerCase()} cheese`;
 // the other sauces (or cheese levels) are fetched while the customer reads the step, so a tap shows the new pizza at once
 const warmed = new Set<string>();
 export function warmBases(B: Build) {
   const c = B.cfg, list = B.step === 1 || B.step === 2 ? D.sauces.map((s: string) => ({ ...c, sauce: s })) : B.step === 3 ? D.cheeses.map((q: string) => ({ ...c, cheese: q })) : [];
-  list.filter((x: any) => x.sauce !== 'Tikka masala' || c.sauce === 'Tikka masala').map((x: any) => B.step === 1 ? `/assets/img/app/base/${baseKey({ ...x, cheese: 'None' })}.webp` : baseImg(B, x)).forEach((u: string) => { if (!warmed.has(u)) { warmed.add(u); const i = new Image(); (i as any).fetchPriority = 'low'; i.src = u; } });
+  if (B.step <= 1) D.crusts.forEach((cr: any) => { const u = baseImg(B, { ...c, crust: cr.k }); if (!warmed.has(u)) { warmed.add(u); const i = new Image(); i.src = u; } });   // the crust step: each crust's photo ready
+  list.filter((x: any) => x.sauce !== 'Tikka masala' || c.sauce === 'Tikka masala').map((x: any) => B.step === 1 ? `/assets/img/app/base/${baseKey({ ...x, cheese: 'None' })}${crustTail(x)}.webp` : baseImg(B, x)).forEach((u: string) => { if (!warmed.has(u)) { warmed.add(u); const i = new Image(); (i as any).fetchPriority = 'low'; i.src = u; } });
 }

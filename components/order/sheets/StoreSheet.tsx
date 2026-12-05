@@ -5,7 +5,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { S, D, STORE, LIVE, ZIPS, persist, nearest, sortedStores, dist, asapOK, slotsFor, nextSlot, fmtDay, fmtT } from '@/lib/order/engine';
 import { emitUI, reduce } from '@/lib/order/ui';
-import { type StoreSt, storePrep, confirmStore, locate } from '@/lib/order/dish/store';
+import { type StoreSt, storePrep, confirmStore, locate, checkAddr } from '@/lib/order/dish/store';
 import { esc, loadCSS, loadScript } from '@/lib/order/dish/util';
 import { I } from '../bits';
 import { Head } from '../dish/parts';
@@ -95,7 +95,7 @@ function Store({ SS }: { SS: StoreSt }) {
 
   const set = (f: () => void) => { f(); emitUI(); };
   const pick = (id: string) => set(() => { SS.store = id; });
-  const mode = (m: string) => { set(() => { SS.mode = m; SS.err = ''; }); if (m === 'delivery') setTimeout(() => { const a = document.getElementById('ss-addr'); a && a.focus(); }, 50); };
+  const mode = (m: string) => { set(() => { SS.mode = m; SS.err = ''; SS.errRetry = false; if (m === 'delivery') SS.q = ''; }); if (m === 'delivery') setTimeout(() => { const a = document.getElementById('ss-addr'); a && a.focus(); }, 50); };
   const onQ = (v: string) => {
     SS.q = v; const z = v.trim();
     if (/^\d{5}$/.test(z)) { const c = (ZIPS as any)[z]; if (c) { S.loc = { lat: c[0], lon: c[1] }; S.locFrom = 'zip'; S.locZip = z; persist(); SS.q = ''; SS.store = nearest(); emitUI(); qRef.current?.blur(); return; } }
@@ -110,8 +110,8 @@ function Store({ SS }: { SS: StoreSt }) {
       {SS.first && !S.loc ? <><button className="btn line near-btn" type="button" data-act="locate" onClick={() => locate()}><I n="loc" />Use my location to find the nearest store</button><p className="lede near-or">or type your ZIP code below. Prices, deals and ready times are set by each store.</p></>
         : SS.first && S.loc ? <p className="lede near-or">{S.locFrom === 'zip' ? `Nearest to ${S.locZip}` : 'Nearest to you'} is at the top. Prices, deals and ready times are set by each store.</p> : null}
       <div className="seg" role="radiogroup" aria-label="Pickup or delivery" style={{ '--at': SS.mode === 'delivery' ? 1 : 0 } as CSSProperties}><button type="button" role="radio" aria-checked={SS.mode === 'pickup'} data-act="ss-mode" data-mode="pickup" onClick={() => mode('pickup')}><I n="box" />Pickup</button><button type="button" role="radio" aria-checked={SS.mode === 'delivery'} data-act="ss-mode" data-mode="delivery" onClick={() => mode('delivery')}><I n="moto" />Delivery</button></div>
-      {SS.mode === 'delivery' ? <><label className="field" style={{ marginTop: 12 }}><span>Deliver to</span><input id="ss-addr" autoComplete="street-address" placeholder="House number, street, city" value={SS.addr} onChange={e => set(() => { SS.addr = e.target.value; SS.err = ''; SS.checking = ''; })} /></label>{SS.err ? <p className="addr-err" role="alert">{SS.err}{SS.errPick ? <> <button type="button" className="link" data-act="ss-mode" data-mode="pickup" onClick={() => mode('pickup')}>Pick up instead</button></> : null}</p> : null}</> : null}
-      <div className="search-row"><input id="ss-q" ref={qRef} type="search" placeholder="City, ZIP or store" aria-label="Find a store by city, ZIP or name" value={SS.q} onChange={e => onQ(e.target.value)} /><button className={'locate' + (SS.busy ? ' busy' : '')} type="button" data-act="locate" aria-label="Use my location" onClick={() => locate()}><I n="loc" /></button></div>
+      {SS.mode === 'delivery' ? <><label className="field" style={{ marginTop: 12 }}><span>Deliver to</span><input id="ss-addr" autoComplete="street-address" placeholder="House number, street, city" value={SS.addr} onChange={e => set(() => { SS.addr = e.target.value; SS.err = ''; SS.checking = ''; })} /></label>{SS.err ? <p className="addr-err" role="alert">{SS.err}{SS.errRetry ? <> <button type="button" className="link" data-act="ss-retry" onClick={() => checkAddr(SS)}>Try again</button></> : null}{SS.errPick ? <> <button type="button" className="link" data-act="ss-mode" data-mode="pickup" onClick={() => mode('pickup')}>Pick up instead</button></> : null}</p> : null}</> : null}
+      {SS.mode === 'delivery' ? null : <div className="search-row"><input id="ss-q" ref={qRef} type="search" placeholder="City, ZIP or store" aria-label="Find a store by city, ZIP or name" value={SS.q} onChange={e => onQ(e.target.value)} /><button className={'locate' + (SS.busy ? ' busy' : '')} type="button" data-act="locate" aria-label="Use my location" onClick={() => locate()}><I n="loc" /></button></div>}
       {/* the map stays in view while the stores scroll under it (phones), and moves to the store chosen */}
       <div className="smap-pin">{mapBox}</div>
       <p className="k" style={{ margin: '16px 0 8px' }}>{SS.mode === 'delivery' ? 'Delivering from' : 'Pick up from'}</p>

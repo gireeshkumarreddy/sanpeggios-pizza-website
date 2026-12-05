@@ -3,7 +3,7 @@
 import {
   S, D, R, ITEM, STORE, LIVE, KEY, save, persist, clone, fresh, totals, lineTitle, lineDesc, lineImg, money, r2, readyAt, fmtT,
   nearCode, simpleCfg, addLine, quickLine, swapCfg, setRecheck, track, upSeen, digits, fmtPhone, CHECK, FIELD, DECLINE, HOLD, CO,
-  wallets, payAtOK, cardOn, asapOK, nextSlot, SRC, rwGift, miles, subscribe,
+  wallets, payAtOK, cardOn, asapOK, nextSlot, SRC, rwGift, miles, subscribe, tipProblem,
 } from './engine';
 import { ui, openSheet, closeSheet, go, isWide, emitUI, toast, reduce, subscribeUI } from './ui';
 import { bump } from './fx';
@@ -107,7 +107,7 @@ export function setTip(p: string) {
   persist(); emitUI();
   if (p === 'other') later(() => { const i = document.querySelector('#co input[name="tipamt"]') as HTMLInputElement | null; i && i.focus(); });
 }
-export function tipTyped(v: string) { S.tip = { amt: Math.min(500, Math.max(0, r2(parseFloat(v.replace(/[^\d.]/g, '')) || 0))) }; persist(); emitUI(); }
+export function tipTyped(v: string) { const m = tipProblem(v); S.tip = { amt: m ? 0 : r2(+v.trim().replace(/^\$\s*/, '') || 0), ...(m ? { err: m } : {}) }; persist(); emitUI(); }
 export function noteTyped(v: string) { S.note = v.slice(0, 140); persist(); }
 export function setDrop(d: string) { S.drop = d; persist(); emitUI(); }
 export function coPay(p: string) { CO.pay = p; resetCheckout(); track('checkout_started'); emitUI(); }
@@ -120,6 +120,7 @@ export function validate(wallet: string | null) {
   if (!wallet) {
     ['name', 'phone'].forEach(n => { const m = (CHECK as any)[n](v(n)); if (m) err((FIELD as any)[n], m); });
     if (S.mode === 'delivery' && !S.addr) err('f-addr', 'Add the address for delivery.');
+    if (S.tip && S.tip.err) err('f-tip', S.tip.err);
     if (cardOn()) ['card', 'exp', 'cvc'].forEach(n => { const m = (CHECK as any)[n](v(n)); if (m) err((FIELD as any)[n], m); });
   }
   emitUI();

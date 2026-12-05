@@ -93,7 +93,7 @@ export function ItemCard({ it, i, hidden }: { it: any; i: number; hidden?: boole
       {so ? <span className="badge so">Sold out today</span> : it.tag ? <span className="badge">{it.tag}</span> : null}
       <HeartBtn it={it} />
       <div className={'ph' + (it.flat ? ' flat' : '')}>{it.img ? <img src={ui.mounted ? img(it.img) : undefined} alt={ui.mounted ? it.n : ''} loading="lazy" fetchPriority="low" decoding="async" width={360} height={360} /> : <span className="mark" aria-hidden="true">{it.mark}</span>}</div>
-      <h3>{it.n}</h3><p className={'meta' + (it.kind !== 'simple' ? ' tops' : '')}>{it.kind !== 'simple' ? it.d : metaTxt(it)}</p>
+      <h3>{it.n}</h3><p className="meta tops">{it.d || metaTxt(it)}</p>
       <div className="pr"><span className="price">{fromPrice(it)}</span><AddCtl it={it} /></div>
     </article>
   );

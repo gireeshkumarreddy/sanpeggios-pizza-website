@@ -25,11 +25,11 @@ function StoreBar() {
   let A: string[], B: (shownA: string) => string[];
   if (o) {
     const p = orderClock(o).p, day = fmtDay(o.ready) === 'Today' ? '' : fmtDay(o.ready) + ' ', t = day + fmtT(o.ready), od = o.mode === 'delivery', os = STORE[o.store];
-    A = od ? [`Order SP ${o.id} · Delivery`, 'Delivery'] : [`Order SP ${o.id} · ${os.n}`, `Pickup · ${os.n}`, ...names(os)];
+    A = od ? [`Order SP ${o.id} · Delivery from ${os.n}`, `Order SP ${o.id} · Delivery`, `Delivery · ${os.n}`, 'Delivery'] : [`Order SP ${o.id} · ${os.n}`, `Pickup · ${os.n}`, ...names(os)];
     const v = p >= 1 ? (od ? 'Delivered' : 'Ready since') : od ? 'Arrives about' : 'Ready about';
     B = sa => /SP/.test(sa) ? [`${v} ${t}`, `${v.split(' ')[0]} ${t}`, t] : [`Order SP ${o.id} · ${t}`, `SP ${o.id} · ${t}`, `SP ${o.id}`];
   } else if (st) {
-    A = del ? [`${next ? 'Next delivery' : 'Delivery'} to ${S.addr || 'your address'}`, `Delivery · ${S.addr || 'add your address'}`] : [...(next ? [`Next pickup at ${st.n}`] : []), `Pickup at ${st.n}`, `Pickup · ${st.n}`, ...names(st)];
+    A = del ? [`${next ? 'Next delivery' : 'Delivery'} from ${st.n}`, `Delivery from ${st.n}`, `Delivery · ${st.n}`, 'Delivery'] : [...(next ? [`Next pickup at ${st.n}`] : []), `Pickup at ${st.n}`, `Pickup · ${st.n}`, ...names(st)];
     const w = whenTxt(true), sch = S.when && S.when > Date.now(), t = sch ? w : asapOK() ? fmtT(readyAt()) : opensTxt(), ol = opensLbl(), rt = fmtT(readyAt());
     B = sa => next && !/^Next/.test(sa) ? [`Next order · ${t}`, 'Next order'] : !asapOK() && !sch ? [`Opens at ${ol} · order for later`, `Opens ${ol} · order for later`, `Opens ${ol} · order ahead`, `Opens ${ol}`, 'Order ahead'] : busyNow() && !sch ? [`Busy · ready about ${rt}`, `Busy · ready ${rt}`, `Ready about ${rt}`, rt] : [w, w.replace(/ about/, ''), t];
   } else { A = ['Choose your store', 'Choose store']; B = () => ['7 kitchens around Birmingham', '7 kitchens']; }
