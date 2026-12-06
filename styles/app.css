@@ -437,6 +437,7 @@ button.addon:active { transform: scale(.97); }
 body.sheet-open .scrim { opacity: 1; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 100; max-height: calc(100svh - 128px); overflow: hidden; display: flex; flex-direction: column; background: var(--paper); border-radius: 26px 26px 0 0; box-shadow: 0 -20px 40px rgba(0, 0, 0, .25); transform: translateY(105%); transition: transform .42s var(--ease); }
 body.sheet-open .sheet { transform: none; }
+.sheet:focus, .sheet:focus-visible { outline: none; }
 .sheet.dragging { transition: none; }
 .sheet .grab { flex: none; padding: 10px 0 4px; cursor: grab; touch-action: none; }
 .sheet .grab::before { content: ""; display: block; width: 42px; height: 5px; border-radius: 3px; background: rgba(77, 32, 28, .22); margin: 0 auto; }
