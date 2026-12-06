@@ -56,6 +56,8 @@ export default function OrderApp({ cms, path }: { cms: any; path: string }) {
     try { if (!sessionStorage.getItem('sp:ss')) { sessionStorage.setItem('sp:ss', '1'); track('session_start', { landing: SRC.landing || location.pathname, returning: S.orders.length > 0, signed_in: !!S.profile }); } } catch (e) { /* */ }
     // a phone that already allows location finds the nearest store at once
     if (!S.store) locateIfAllowed();
+    // a first visit opens the store sheet straight away, so its map is fetched first, ahead of the menu photos
+    if (!S.store) warmMap().catch(() => {});
     // B3: a first visit chooses its store before anything else; C8: a bag from an earlier day says so once per visit
     if (!S.store) afterSplash(() => { if (!S.store && !sheetOpen() && ui.route.name === 'menu') openStore({ first: true }); }, 120);
     else if (bagDay()) afterSplash(() => {

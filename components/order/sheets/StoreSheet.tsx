@@ -16,7 +16,12 @@ import { Head } from '../dish/parts';
 // there the moment the sheet opens; a picture of the same streets (storemap.webp) shows under it until the live tiles arrive
 const LEAF = '/assets/leaflet/';
 let leafReady: Promise<unknown> | null = null;
-export const warmMap = () => leafReady || (leafReady = Promise.all([loadCSS(LEAF + 'leaflet.min.css'), Lf() ? null : loadScript(LEAF + 'leaflet.min.js'), new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = '/assets/img/app/storemap.webp'; })]).catch(e => { leafReady = null; throw e; }));
+export const warmMap = () => {
+  if (leafReady) return leafReady;
+  // the street picture under the map loads alongside, without holding the map up
+  const i = new Image(); i.setAttribute('fetchpriority', 'high'); i.src = '/assets/img/app/storemap.webp';
+  return (leafReady = Promise.all([loadCSS(LEAF + 'leaflet.min.css', true), Lf() ? null : loadScript(LEAF + 'leaflet.min.js', true)]).catch(e => { leafReady = null; throw e; }));
+};
 let mapBusy = false;
 const Lf = () => (window as any).L;
 const hit = (st: any, q: string) => !q || (st.n + ' ' + st.a + ' ' + st.c).toLowerCase().includes(q);

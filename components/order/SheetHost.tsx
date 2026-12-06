@@ -6,6 +6,11 @@ import { ui, closeSheet, isWide } from '@/lib/order/ui';
 import { crew } from '@/lib/order/fx';
 import { SHEETS } from './sheets';
 
+// The close button takes the focus (and its ring) only for someone using the keyboard; after a tap, or when a sheet opens
+// by itself, the sheet takes the focus quietly, so no ring shows on the × (Safari draws one for focus set by the page).
+let viaKeys = false;
+if (typeof window !== 'undefined') { addEventListener('keydown', () => { viaKeys = true; }, true); addEventListener('pointerdown', () => { viaKeys = false; }, true); }
+
 export default function SheetHost() {
   const s = ui.sheet;
   const [shown, setShown] = useState<typeof s>(null), [open, setOpen] = useState(false);
@@ -24,9 +29,9 @@ export default function SheetHost() {
     const f = last.current as HTMLElement | null; if (f && document.contains(f)) f.focus({ preventScroll: true });
     return () => clearTimeout(t);
   }, [s && s.key]);   // eslint-disable-line react-hooks/exhaustive-deps
-  // focus the close button (or what the sheet asked for) once it is in
+  // focus the close button, the sheet itself or what the sheet asked for, once it is in
   useEffect(() => {
-    if (!s) return; const t = setTimeout(() => { const root = el.current; if (!root) return; const f = (s.opts.focus && root.querySelector(s.opts.focus)) || root.querySelector('.sh-x'); (f as HTMLElement | null)?.focus({ preventScroll: true }); }, 60);
+    if (!s) return; const t = setTimeout(() => { const root = el.current; if (!root) return; const f = (s.opts.focus && s.opts.focus !== '.sh-x' && root.querySelector(s.opts.focus)) || (viaKeys ? root.querySelector('.sh-x') : root); (f as HTMLElement | null)?.focus({ preventScroll: true }); }, 60);
     return () => clearTimeout(t);
   }, [s && s.key]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -51,7 +56,7 @@ export default function SheetHost() {
   const end = () => { const d = drag.current; if (!d || !el.current) return; el.current.classList.remove('dragging'); drag.current = null; el.current.style.transform = ''; if (d.dy > 110) closeSheet(); };
   return <>
     <div className="scrim" id="scrim" hidden={!cur} data-act="close" onClick={() => closeSheet()} />
-    <section ref={el} className={'sheet' + (cur && cur.opts.full ? ' full' : '') + (cur && cur.opts.cls ? ' ' + cur.opts.cls : '')} id="sheet" role="dialog" aria-modal="true" aria-label={(cur && cur.opts.label) || 'Details'} hidden={!cur}
+    <section ref={el} tabIndex={-1} className={'sheet' + (cur && cur.opts.full ? ' full' : '') + (cur && cur.opts.cls ? ' ' + cur.opts.cls : '')} id="sheet" role="dialog" aria-modal="true" aria-label={(cur && cur.opts.label) || 'Details'} hidden={!cur}
       onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end} data-open={open ? '1' : undefined}>
       {cur ? <><div className="grab" aria-hidden="true" />{Body ? <Body key={cur.key} {...cur.props} /> : null}</> : null}
     </section>
