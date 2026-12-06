@@ -12,14 +12,18 @@ import { Head } from '../dish/parts';
 
 // the store map: real Birmingham streets (Leaflet + OpenStreetMap tiles, warmed to the brand), loaded only when this sheet opens.
 // Red pins are the seven stores; tap one to choose it; choosing from the list flies the map there. A production site would use a keyed map service.
-const LEAF = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
+// Leaflet 1.9.4 is served from this site (public/assets/leaflet) and fetched while the app starts (warmMap), so the map is
+// there the moment the sheet opens; a picture of the same streets (storemap.webp) shows under it until the live tiles arrive
+const LEAF = '/assets/leaflet/';
+let leafReady: Promise<unknown> | null = null;
+export const warmMap = () => leafReady || (leafReady = Promise.all([loadCSS(LEAF + 'leaflet.min.css'), Lf() ? null : loadScript(LEAF + 'leaflet.min.js'), new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = '/assets/img/app/storemap.webp'; })]).catch(e => { leafReady = null; throw e; }));
 let mapBusy = false;
 const Lf = () => (window as any).L;
 const hit = (st: any, q: string) => !q || (st.n + ' ' + st.a + ' ' + st.c).toLowerCase().includes(q);
 const pinIcon = (st: any, sel: boolean) => Lf().divIcon({ className: 'lpin' + (sel ? ' sel' : ''), html: `<i></i>${sel ? `<b>${esc(st.n)}</b>` : ''}`, iconSize: [36, 44], iconAnchor: [18, 42] });
 async function mountMap(SS: StoreSt) {
   if (SS.real || mapBusy) return; mapBusy = true;
-  try { await Promise.all([loadCSS(LEAF + 'leaflet.min.css'), Lf() ? null : loadScript(LEAF + 'leaflet.min.js')]); } catch (e) { mapBusy = false; return; }   // offline: the drawn map stays
+  try { await warmMap(); } catch (e) { mapBusy = false; return; }   // offline: the drawn map stays
   mapBusy = false;
   if (SS.closed || !Lf()) return;
   SS.real = true; emitUI();
@@ -47,24 +51,32 @@ function syncMap(SS: StoreSt, first?: boolean) {
   D.stores.forEach((st: any) => { const m = markers[st.id]; m.setIcon(pinIcon(st, st.id === SS.store)); m.setOpacity(hit(st, q) ? 1 : .35); m.setZIndexOffset(st.id === SS.store ? 1000 : 0); });
   if (S.loc) { if (!LM.me) LM.me = L.marker([S.loc.lat, S.loc.lon], { icon: L.divIcon({ className: 'lme', html: '<i></i>', iconSize: [18, 18], iconAnchor: [9, 9] }), interactive: false, keyboard: false }).addTo(map); else LM.me.setLatLng([S.loc.lat, S.loc.lon]); }
   const sel = SS.store ? STORE[SS.store] : null, hits = D.stores.filter((st: any) => hit(st, q));
-  if (first || LM.q !== q) {
-    const pts = (hits.length ? hits : D.stores).map((st: any) => [st.lat, st.lon]); if (S.loc && !q) pts.push([S.loc.lat, S.loc.lon]);
-    if (first && sel && !q) map.setView([sel.lat, sel.lon], 12); else { const pad = LM.el.clientHeight < 200 ? 12 : 36; map.fitBounds(pts, { padding: [pad, pad], maxZoom: 13, animate: !first }); }   // the short phone map frames the stores tighter
-  } else if (sel && LM.sel !== SS.store) map.flyTo([sel.lat, sel.lon], Math.max(map.getZoom(), 12.5), { duration: reduce() ? 0 : .8 });
+  if (first || LM.q !== q) frameMap(SS, (hits.length ? hits : D.stores), sel && hit(sel, q) ? sel : (hits[0] || null), !first);
+  else if (sel && LM.sel !== SS.store) map.panInside([sel.lat, sel.lon], { paddingTopLeft: [24, PIN_UP], paddingBottomRight: [24, 8], animate: !reduce() });
   LM.sel = SS.store; LM.q = q;
+}
+// Below zoom 10.5 the seven pins sit on top of each other (Pelham, Highway 150 and Valleydale are a few miles apart), so a map
+// too short to show them all at that zoom shows the chosen store and its neighbours instead; the − button still zooms out.
+const MIN_Z = 10.5, PIN_UP = 76;   // PIN_UP: a chosen pin and its name stand this tall above the point
+function frameMap(SS: StoreSt, list: any[], focus: any, animate: boolean) {
+  const LM = SS.lmap!, L = Lf(), { map } = LM, h = LM.el.clientHeight, short = h < 200;
+  const pts = list.map((st: any) => [st.lat, st.lon]); if (S.loc && !SS.q.trim()) pts.push([S.loc.lat, S.loc.lon]);
+  const tl = [52, short ? PIN_UP - 30 : 48], br = [36, short ? 8 : 16], box = L.latLngBounds(pts);
+  if (map.getBoundsZoom(box, false, L.point(tl[0] + br[0], tl[1] + br[1])) >= MIN_Z) { map.fitBounds(box, { paddingTopLeft: tl, paddingBottomRight: br, maxZoom: 13, animate }); return; }
+  // centred on the chosen store (else the shopper, else the middle of the stores), low enough that its pin and name show above it
+  const at = focus ? L.latLng(focus.lat, focus.lon) : S.loc ? L.latLng(S.loc.lat, S.loc.lon) : box.getCenter();
+  map.setView(map.unproject(map.project(at, MIN_Z).subtract([0, Math.min(h / 2 - 8, 37)]), MIN_Z), MIN_Z, { animate });
 }
 
 export default function StoreSheet({ st }: { st: StoreSt }) { return st ? <Store SS={st} /> : null; }
 function Store({ SS }: { SS: StoreSt }) {
   const qRef = useRef<HTMLInputElement>(null), mapEl = useRef<HTMLDivElement>(null);
-  // S1: on a first visit the drawn map shows at once; the live street map loads on the first touch, so the menu is not kept waiting
+  // S1: the street map opens with the sheet (its code is already loaded: warmMap in OrderApp)
   useEffect(() => {
     let t: any = 0;
     if (SS.focusWhen) t = setTimeout(() => { const w = document.getElementById('ss-when'); w && w.scrollIntoView({ block: 'center' }); }, 80);
-    const sh = document.getElementById('sheet');
-    const up = () => { sh?.removeEventListener('pointerdown', up); sh?.removeEventListener('keydown', up); mountMap(SS); };
-    if (SS.first && sh) { sh.addEventListener('pointerdown', up); sh.addEventListener('keydown', up); } else mountMap(SS);
-    return () => { clearTimeout(t); sh?.removeEventListener('pointerdown', up); sh?.removeEventListener('keydown', up); if (SS.lmap) { try { SS.lmap.map.remove(); } catch (e) { /* */ } SS.lmap = null; } };
+    mountMap(SS);
+    return () => { clearTimeout(t); if (SS.lmap) { try { SS.lmap.map.remove(); } catch (e) { /* */ } SS.lmap = null; } };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!SS.real || !mapEl.current) return; if (!SS.lmap) makeMap(SS, mapEl.current); else { SS.lmap.map.invalidateSize(); syncMap(SS); } });
 
@@ -107,14 +119,14 @@ function Store({ SS }: { SS: StoreSt }) {
     <Head t={SS.first ? 'Choose your store' : 'Where & when?'} k={SS.first ? 'Welcome to Sanpeggio’s' : ''} />
     <div className="sh-body" id="ss">
       {SS.msg ? <p className="note" style={{ marginBottom: 12 }}><I n="store" /><span>{SS.msg}</span></p> : null}
-      {SS.first && !S.loc ? <><button className="btn line near-btn" type="button" data-act="locate" onClick={() => locate()}><I n="loc" />Use my location to find the nearest store</button><p className="lede near-or">or type your ZIP code below. Prices, deals and ready times are set by each store.</p></>
+      {SS.first && !S.loc ? <><button className="btn line near-btn" type="button" data-act="locate" onClick={() => locate()}><I n="loc" />Find the nearest store</button><p className="lede near-or">or type your ZIP code below. Prices, deals and ready times are set by each store.</p></>
         : SS.first && S.loc ? <p className="lede near-or">{S.locFrom === 'zip' ? `Nearest to ${S.locZip}` : 'Nearest to you'} is at the top. Prices, deals and ready times are set by each store.</p> : null}
       <div className="seg" role="radiogroup" aria-label="Pickup or delivery" style={{ '--at': SS.mode === 'delivery' ? 1 : 0 } as CSSProperties}><button type="button" role="radio" aria-checked={SS.mode === 'pickup'} data-act="ss-mode" data-mode="pickup" onClick={() => mode('pickup')}><I n="box" />Pickup</button><button type="button" role="radio" aria-checked={SS.mode === 'delivery'} data-act="ss-mode" data-mode="delivery" onClick={() => mode('delivery')}><I n="moto" />Delivery</button></div>
       {SS.mode === 'delivery' ? <><label className="field" style={{ marginTop: 12 }}><span>Deliver to</span><input id="ss-addr" autoComplete="street-address" placeholder="House number, street, city" value={SS.addr} onChange={e => set(() => { SS.addr = e.target.value; SS.err = ''; SS.checking = ''; })} /></label>{SS.err ? <p className="addr-err" role="alert">{SS.err}{SS.errRetry ? <> <button type="button" className="link" data-act="ss-retry" onClick={() => checkAddr(SS)}>Try again</button></> : null}{SS.errPick ? <> <button type="button" className="link" data-act="ss-mode" data-mode="pickup" onClick={() => mode('pickup')}>Pick up instead</button></> : null}</p> : null}</> : null}
-      {SS.mode === 'delivery' ? null : <div className="search-row"><input id="ss-q" ref={qRef} type="search" placeholder="City, ZIP or store" aria-label="Find a store by city, ZIP or name" value={SS.q} onChange={e => onQ(e.target.value)} /><button className={'locate' + (SS.busy ? ' busy' : '')} type="button" data-act="locate" aria-label="Use my location" onClick={() => locate()}><I n="loc" /></button></div>}
+      {SS.mode === 'delivery' ? null : <div className="search-row"><input id="ss-q" ref={qRef} type="search" placeholder="City, ZIP or store" aria-label="Find a store by city, ZIP or name" value={SS.q} onChange={e => onQ(e.target.value)} />{SS.first && !S.loc ? null : <button className={'locate' + (SS.busy ? ' busy' : '')} type="button" data-act="locate" aria-label="Use my location" onClick={() => locate()}><I n="loc" /></button>}</div>}
       {/* the map stays in view while the stores scroll under it (phones), and moves to the store chosen */}
       <div className="smap-pin">{mapBox}</div>
-      <p className="k" style={{ margin: '16px 0 8px' }}>{SS.mode === 'delivery' ? 'Delivering from' : 'Pick up from'}</p>
+      <p className="k ss-from" style={{ margin: '16px 0 8px' }}>{SS.mode === 'delivery' ? 'Delivering from' : 'Pick up from'}</p>
       <div className="stores" role="radiogroup" aria-label="Stores">{list.length ? list.map((s: any) => { const d = dist(s), [sc, stx] = stat(s); return <button key={s.id} type="button" className="store" role="radio" aria-checked={s.id === SS.store} data-act="ss-store" data-id={s.id} onClick={() => pick(s.id)}><span className="radio" /><span className="grow"><b>{s.n}{S.loc && s.id === nearest() ? <> <em className="near-tag">Nearest</em></> : null}{s.busy && s.busyMin > s.prep ? <> <em className="near-tag busy-tag">Busy</em></> : null}</b><small>{s.a}, {s.c.split(',')[0]}</small><small className={sc}>{stx}</small></span>{d != null ? <span className="mi">{d.toFixed(1)} mi</span> : null}</button>; })
         : <p className="note">No store matches that. Try a city such as Hoover, Pelham or Birmingham.</p>}</div>
       <p className="k" id="ss-when" style={{ margin: '18px 0 8px' }}>When</p>

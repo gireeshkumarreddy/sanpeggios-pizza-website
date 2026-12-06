@@ -84,7 +84,7 @@ export function HeartBtn({ it }: { it: any }) {
 }
 export function ItemCard({ it, i, hidden }: { it: any; i: number; hidden?: boolean }) {
   if (it.id === 'byo') return (
-    <article className="item wide fx" data-id="byo"><button className="item-hit" type="button" data-act="build" aria-label="Build your own pizza" onClick={() => openBuilder()} /><div className="grow"><p className="k">Half-and-half welcome</p><h3>Build Your Own Pizza</h3><p className="meta">Your size, crust, sauce, cheese and 18 toppings.</p><div className="pr"><span className="price">from {money(D.byo.base[0])}</span><button className="btn cream sm" type="button" data-act="build" aria-label="Start building your pizza" onClick={() => openBuilder()}>Start <I n="right" /></button></div></div><div className="ph"><img src={ui.mounted ? img('byo') : undefined} alt={ui.mounted ? 'A pizza with pepperoni and sausage on one half, mushrooms, peppers and olives on the other' : ''} loading="lazy" decoding="async" width={360} height={360} /></div></article>
+    <article className="item wide fx" data-id="byo"><button className="item-hit" type="button" data-act="build" aria-label="Build your own pizza" onClick={() => openBuilder()} /><div className="grow"><p className="k">Half-and-half welcome</p><h3>Build Your Own Pizza</h3><p className="meta">Your size, crust, sauce, cheese and 18 toppings.</p><div className="pr"><span className="price">from {money(D.byo.base[0])}</span><button className="btn cream sm" type="button" data-act="build" aria-label="Start building your pizza" onClick={() => openBuilder()}>Start <I n="right" /></button></div></div><div className="ph"><img src={img('byo')} alt="A pizza with pepperoni and sausage on one half, mushrooms, peppers and olives on the other" loading="lazy" decoding="async" width={360} height={360} /></div></article>
   );
   const so = out(it), inBag = ui.mounted && S.cart.some((l: any) => l.id === it.id);
   return (
@@ -92,7 +92,7 @@ export function ItemCard({ it, i, hidden }: { it: any; i: number; hidden?: boole
       <button className="item-hit" type="button" data-act="item" data-id={it.id} aria-label={`${it.n}: see sizes and options`} onClick={() => openItem(it.id)} />
       {so ? <span className="badge so">Sold out today</span> : it.tag ? <span className="badge">{it.tag}</span> : null}
       <HeartBtn it={it} />
-      <div className={'ph' + (it.flat ? ' flat' : '')}>{it.img ? <img src={ui.mounted ? img(it.img) : undefined} alt={ui.mounted ? it.n : ''} loading="lazy" fetchPriority="low" decoding="async" width={360} height={360} /> : <span className="mark" aria-hidden="true">{it.mark}</span>}</div>
+      <div className={'ph' + (it.flat ? ' flat' : '')}>{it.img ? <img src={img(it.img)} alt={it.n} loading="lazy" decoding="async" width={360} height={360} /> : <span className="mark" aria-hidden="true">{it.mark}</span>}</div>
       <h3>{it.n}</h3><p className="meta tops">{it.d || metaTxt(it)}</p>
       <div className="pr"><span className="price">{fromPrice(it)}</span><AddCtl it={it} /></div>
     </article>

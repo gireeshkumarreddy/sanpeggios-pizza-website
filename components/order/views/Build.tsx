@@ -100,7 +100,7 @@ function Builder({ B }: { B: B_ }) {
       </div>
       <div className="bld-panel" id="b-panel">{panel}{last && CB && CB.ids.length ? <div className="bf-combo b-inline" id="cb-row"><ComboRow cb={CB} /></div> : null}</div>
       <div className="bld-foot" id="b-foot"><div className="bf-row"><div className="bf-sum"><span className="price money">{money(price)}</span><small title={extra}>{D.sizes[c.size].in} · {cs ? `+ ${CB!.sel.length} add-on${CB!.sel.length > 1 ? 's' : ''}` : extra}</small></div>
-        <div className="btns">{last ? null : <button className="btn line" type="button" data-act="b-add" aria-label={`Add to bag now, ${money(price)}`} onClick={() => buildCommit(B)}>Add</button>}<button className="btn" type="button" data-act={last ? 'b-add' : 'b-next'} onClick={() => last ? buildCommit(B) : act.next()}>{last ? (B.editUid ? 'Update bag' : 'Add to bag') : <>Next: {STEPS[B.step + 1]} <I n="right" /></>}</button></div></div></div>
+        <div className="btns">{last ? null : <button className="btn line" type="button" data-act="b-add" aria-label={`Add to bag now, ${money(price)}`} onClick={() => buildCommit(B)}>Add</button>}<button className="btn" type="button" data-act={last ? 'b-add' : 'b-next'} aria-label={last ? undefined : `Next: ${STEPS[B.step + 1]}`} onClick={() => last ? buildCommit(B) : act.next()}>{last ? (B.editUid ? 'Update bag' : 'Add to bag') : <><span className="nx">Next: </span>{STEPS[B.step + 1]} <I n="right" /></>}</button></div></div></div>
     </div>
   );
 }
