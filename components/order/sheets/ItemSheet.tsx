@@ -30,8 +30,8 @@ export default function ItemSheet({ st: IS }: { st: any }) {
     cfg.crust = k; paint();
   };
   const ring = (i: number) => <button key={i} type="button" className={'rg' + (i === sz ? ' on' : i < sz ? ' in' : '')} style={{ width: RING[i] * 100 + '%', height: RING[i] * 100 + '%' }} data-act="is-size" data-i={i} aria-label={sizeLabel(i)} onClick={() => setSize(i)}><span>{D.sizes[i].in}{i === sz ? ' ' + D.sizes[i].n.toUpperCase() : ''}</span></button>;
-  // after the first change the pizza turns a little with each size (it grows and shrinks inside its rings)
-  const pz: CSSProperties = { width: RING[sz] * 92 + '%', height: RING[sz] * 92 + '%', ...(IS.n ? { rotate: (sz * 40) + 'deg' } : {}) };
+  // the pizza grows and shrinks inside its rings, staying centred (scaled, so the move is smooth on a phone)
+  const pz: CSSProperties = { width: '92%', height: '92%', scale: String(RING[sz]) };
   return <>
     <Head t={it.n} k={it.sec.replace('Pizzas', 'Pizza')} />
     <div className="sh-pic" id="is-pic">

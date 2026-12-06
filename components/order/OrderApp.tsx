@@ -11,6 +11,7 @@ import { afterSplash, crew } from '@/lib/order/fx';
 import { startCrew } from '@/lib/order/crew';
 import { openStore, dealCfg, locateIfAllowed } from '@/lib/order/dish-actions';
 import { openBag } from '@/lib/order/bag-actions';
+import { warmMap } from './sheets/StoreSheet';
 import Sprite from './Sprite';
 import { Header, Tabs, Rail, Pane, Toast } from './Frame';
 import SheetHost from './SheetHost';
@@ -63,7 +64,7 @@ export default function OrderApp({ cms, path }: { cms: any; path: string }) {
       const t = totals(); toast({ t: `Your bag from ${bagDay()} is still here`, s: `${t.count} item${t.count > 1 ? 's' : ''} · checked against today’s menu and prices`, acts: [['View bag', openBag]], ms: 6500 });
     }, 900);
     // the chefs, once the page is quiet and the food photos on screen are in (their drawings must not slow those down on a weak connection)
-    const go2 = () => { try { startCrew(); } catch (e) { /* only decoration */ } };
+    const go2 = () => { try { startCrew(); } catch (e) { /* only decoration */ } try { warmMap().catch(() => {}); } catch (e) { /* the map loads when the sheet opens */ } };
     const idle = () => { const ric = (window as any).requestIdleCallback; if (ric) ric(go2, { timeout: 2000 }); else setTimeout(go2, 900); };
     const onScreen = (i: HTMLImageElement) => { const r = i.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
     const photosIn = () => requestAnimationFrame(() => {
