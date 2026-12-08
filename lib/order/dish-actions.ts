@@ -111,10 +111,13 @@ export const adSrc = (d: any, big?: boolean) => !d.ad ? pic(d.img) : d.ad.starts
 export const dealAct = (d: any) => d.dine ? 'Details' : d.code ? 'Use code' : 'Add deal';
 
 // the parts a deal starts with (Family night: Super Duper, a pepperoni pizza and Coca-Cola), changed in the deal sheet
-export const SODAS = ['Coca-Cola', 'Diet Coke', 'Coca-Cola Zero Sugar', 'Sprite', 'Pibb Extra', 'Minute Maid Lemonade'];
+// the 2-litre flavours are the 2-litre soda's own (so the CMS list is the one list)
+export const SODA_LIST = ['Coca-Cola', 'Diet Coke', 'Coke Zero', 'Sprite', 'Pibb Extra', 'Minute Maid Lemonade'];
+export const SODAS = () => { const g = ITEM['two-litre'] && ITEM['two-litre'].groups && ITEM['two-litre'].groups.find((x: any) => x.k === 'flav'); return g ? g.ch.map((x: any) => x.n) : SODA_LIST; };
 export const DEF: Record<string, any[]> = { family: ['superduper', ['Pepperoni'], 'Coca-Cola'], duo: [['Pepperoni', 'Sausage'], ['Pepperoni', 'Mushrooms']] };
 export const FLAVS = () => { const g = ITEM.wings && ITEM.wings.groups.find((x: any) => x.k === 'flav'); return g ? g.ch.map((x: any) => x.n) : ['Mild Buffalo']; };
-export const dealCfg = (id: string) => { const d = DEAL[id] || {}, def = DEF[id], ps = d.parts || []; return { p: ps.map((p: any, i: number) => def && def[i] != null ? clone(def[i]) : p.kind === 'spec' ? (D.items.find((x: any) => x.kind === 'pizza') || {}).id : p.kind === 'soda' ? SODAS[0] : p.kind === 'flav' ? FLAVS()[0] : ['Pepperoni']) }; };
+// a combo's pizzas start as cheese pizzas and its side as the breadsticks that come with it (as on the stores' Toast site)
+export const dealCfg = (id: string) => { const d = DEAL[id] || {}, def = DEF[id], ps = d.parts || [], sz = D.dealSize(d); return { p: ps.map((p: any, i: number) => def && def[i] != null ? clone(def[i]) : p.kind === 'spec' ? (D.items.find((x: any) => x.kind === 'pizza' && D.sizeOK(x, sz)) || {}).id : p.kind === 'soda' ? SODAS()[0] : p.kind === 'flav' ? FLAVS()[0] : p.kind === 'side' ? { k: D.SIDES[0].k } : []) }; };
 
 // at checkout, once per order: a panel over half the screen with what goes with the bag, one tap to add it
 export function offerCombo() {

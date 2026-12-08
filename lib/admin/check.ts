@@ -36,7 +36,7 @@ function value(f: any, v: any, name: string, ctx: Ctx): any {
       if (!okList || !(okList.has ? okList.has(v) : okList.includes(v)) || (f.not || []).includes(v)) bad('please choose one from the list.');
       return v;
     }
-    case 'many': { if (v == null) return []; if (!Array.isArray(v) || v.length > (f.max || 60)) bad('too many.'); const ok = ctx.lists[f.from]; const out = [...new Set(v.map((x: any) => (f.from === 'day' || f.from === 'pizzaSizeIndex' ? Number(x) : x)))]; if (out.some((x) => !ok || !ok.has(x))) bad('please choose from the list.'); return out; }
+    case 'many': { if (v == null) return []; if (!Array.isArray(v) || v.length > (f.max || 60)) bad('too many.'); const ok = ctx.lists[f.from]; const out = [...new Set(v.map((x: any) => (['day', 'pizzaSizeIndex', 'dishSizeIndex'].includes(f.from) ? Number(x) : x)))]; if (out.some((x) => !ok || !ok.has(x))) bad('please choose from the list.'); return out; }
     case 'image': { if (v == null) return null; const a = v.asset; if (!ASSET.test(a || '')) bad('please upload the picture again.'); return { _type: 'image', asset: { _type: 'reference', _ref: a } }; }
     case 'list': {
       if (v == null) return []; if (!Array.isArray(v) || v.length > f.max) bad('too many lines.');
@@ -68,7 +68,7 @@ export function check(type: string, set: Record<string, any> | undefined, ctx: C
 export async function context(): Promise<Ctx> {
   const r = await query(`{"dish": *[_type == "dish" && !(_id in path("drafts.**")) && archived != true].key, "category": *[_type == "category" && !(_id in path("drafts.**")) && archived != true].key, "topping": *[_type == "topping" && !(_id in path("drafts.**")) && archived != true].key, "store": *[_type == "store" && !(_id in path("drafts.**")) && archived != true].key, "sauce": *[_id == "builder"][0].sauces[].name}`);
   const L: Record<string, Set<any>> = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, new Set((v as any[]) || [])]));
-  L.dishOrLarge = new Set([...L.dish, '_large']); L.day = new Set([0, 1, 2, 3, 4, 5, 6]); L.pizzaSizeIndex = new Set([0, 1, 2, 3]); L.pizzaSizes = new Set();
+  L.dishOrLarge = new Set([...L.dish, '_large']); L.day = new Set([0, 1, 2, 3, 4, 5, 6]); L.pizzaSizeIndex = new Set([0, 1, 2, 3]); L.dishSizeIndex = new Set([0, 1, 2, 3, 4, 5]); L.pizzaSizes = new Set();
   return { lists: L };
 }
 

@@ -43,7 +43,7 @@ export const okLine = l => { try {
   const it = ITEM[l.id]; if (!it || it.off) return false;
   Object.keys((l.cfg && l.cfg.tops) || {}).forEach(k => { if (!TOP[k]) delete l.cfg.tops[k]; });
   if (l.kind === 'simple') { if (!l.cfg || !l.cfg.sel || typeof l.cfg.sel !== 'object') l.cfg = D.simpleCfg(it); return isFinite(D.unit(l)); }
-  const c = l.cfg; if (!c || !D.sizes[c.size] || !D.crusts.some(x => x.k === c.crust)) return false;
+  const c = l.cfg; if (!c || !D.sizes[c.size] || !D.sizeOK(it, c.size) || !D.crusts.some(x => x.k === c.crust && D.crustOK(x, it, c.size))) return false;
   if (!c.tops || typeof c.tops !== 'object') c.tops = {};
   return isFinite(D.unit(l));
 } catch (e) { return false; } };
@@ -80,6 +80,9 @@ export const nearCode = v => { let best: any = null, bd = 99; for (const k of Ob
 export function tryCode(k, sub) {
   const rule = D.codes[k]; let disc = 0, ok = false, msg = '', free = false;
   if (!rule) return { k, disc, ok, msg: 'isn’t a code we know', free, save: 0 };
+  if (rule.only && rule.only.length && !(S.store && rule.only.includes(S.store))) return { k, disc, ok, msg: `works at ${storeNames(rule.only)} only`, free, save: 0 };
+  if (rule.mode === 'delivery' && S.mode !== 'delivery') return { k, disc, ok, msg: 'is for delivery orders', free, save: 0 };
+  if (rule.first && S.orders.length) return { k, disc, ok, msg: 'only works on your first website order', free, save: 0 };
   if (rule.kind === 'bogo') {
     const u: any[] = []; S.cart.forEach(l => { if (rule.test(l)) for (let i = 0; i < l.qty; i++) u.push(unit(l)); });
     u.sort((a, b) => b - a); for (let i = 1; i < u.length; i += 2) disc += u[i] * (rule.off ?? .5);
@@ -131,20 +134,25 @@ export function track(event: string, x: any = {}) {
   try { const t = totals(); const w = window as any; (w.dataLayer = w.dataLayer || []).push({ event, store: S.store || null, mode: S.mode, device: innerWidth < 640 ? 'phone' : innerWidth < 1024 ? 'tablet' : 'desktop', source: SRC.utm_source || '(direct)', campaign: SRC.utm_campaign || null, bag_value: t.total, bag_items: t.count, ...x }); } catch (e) { /* tracking never stops an order */ }
 }
 // ------------------------------------------------------------------ sold out today, store closed for orders
-export const out = x => D.soldOut(x, S.store || null);
-export const outTxt = () => S.store && STORE[S.store] ? `Sold out today at ${STORE[S.store].n}` : 'Sold out today';
+export const storeNames = (ks: string[]) => { const n = ks.map(k => STORE[k] ? STORE[k].n : '').filter(Boolean); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] || 'some stores'; };
+export const here = x => D.here(x, S.store || null);
+export const out = x => D.soldOut(x, S.store || null) || !here(x);
+// why it cannot be ordered: sold out today, or made at other stores only
+export const outTxt = (x?: any) => x && !here(x) ? `Only at ${storeNames(x.only)}` : S.store && STORE[S.store] ? `Sold out today at ${STORE[S.store].n}` : 'Sold out today';
+export const outLine = (x: any) => !here(x) ? `isn’t made at ${STORE[S.store] ? STORE[S.store].n : 'this store'}, only at ${storeNames(x.only)}` : `is sold out today${STORE[S.store] ? ' at ' + STORE[S.store].n : ''}`;
+export const onlyTxt = (x: any) => x && x.only && x.only.length ? `Only at ${storeNames(x.only)}` : '';
 export const shutTxt = () => { if (!D.set.ordering) return D.set.pausedText || 'We are not taking online orders right now.'; const st = S.store && STORE[S.store]; return st && st.paused ? st.pausedText || `${st.n} is not taking online orders right now. Call ${st.ph}.` : ''; };
 export const soldLines = () => S.cart.filter(l => l.kind !== 'fixed' && l.kind !== 'deal' && out(ITEM[l.id]));
 // ------------------------------------------------------------------ names and descriptions
 export const sizeLabel = i => `${D.sizes[i].in} ${D.sizes[i].n}`;
 // a dish whose photo follows a choice (each wing flavour has its own photo once it is in D.flavImg)
 export const flavKey = (id, cfg) => { const m = D.flavImg && D.flavImg[id], it = ITEM[id]; if (!m || !it || !it.groups || !cfg || !cfg.sel) return null; const g = it.groups.find(x => x.k === 'flav'); const f = g && g.ch[cfg.sel.flav || 0]; return (f && m[f.n]) || null; };
-export const SAUCE_KEY = { 'Homemade red': 'red', Alfredo: 'alfredo', BBQ: 'bbq', Pesto: 'pesto', 'Mild Buffalo': 'buffalo', 'Tikka masala': 'tikka' };
+export const SAUCE_KEY = { 'Homemade red': 'red', Alfredo: 'alfredo', BBQ: 'bbq', Pesto: 'pesto', 'Mild Buffalo': 'buffalo', 'Tikka masala': 'tikka', 'Nashville hot': 'buffalo' };
 export const builtKey = l => l.id === 'byo' && l.cfg && SAUCE_KEY[l.cfg.sauce] ? `base/${SAUCE_KEY[l.cfg.sauce]}-${(l.cfg.cheese || 'Regular').toLowerCase()}` : '';
 export const lineImg = l => l.kind === 'fixed' ? null : l.kind === 'deal' ? (DEAL[l.id] || {}).img : (l.kind === 'simple' && flavKey(l.id, l.cfg)) || builtKey(l) || ITEM[l.id].img;
 // pizza photos come in three crusts, the thin & crispy and cauliflower ones made from the New York one
 // (work-28nov/crusts.py: <key>--thin, <key>--cauli, in every size); a photo uploaded in the CMS has the one crust
-export const CRUST_PICS = new Set(['alfredo', 'bbq', 'buffalo', 'byo', 'cheese', 'fajita', 'hawaiian', 'meatballs', 'mr-meaty', 'pepperoni', 'pesto', 'superduper', 'supreme', 'tikka', 'veggie', 'white']);
+export const CRUST_PICS = new Set(['alfredo', 'bbq', 'buffalo', 'byo', 'cheese', 'fajita', 'hawaiian', 'meatballs', 'mr-meaty', 'nashville', 'pepperoni', 'pesto', 'superduper', 'supreme', 'tikka', 'veggie', 'white']);
 export const crustKey = (k: string, crust?: string) => (crust === 'thin' || crust === 'cauli') && CRUST_PICS.has(k) ? `${k}--${crust}` : k;
 export const lsrc = l => l.kind === 'fixed' ? l.img : img(crustKey(lineImg(l) || 'cheese', l.cfg && l.cfg.crust));
 export const lineMark = l => l.kind === 'simple' && !ITEM[l.id].img ? ITEM[l.id].mark : '';
@@ -161,7 +169,9 @@ export function lineDesc(l) {
   const it = ITEM[l.id];
   if (l.kind === 'simple') {
     const sel = l.cfg.sel, out: any[] = [];
-    it.groups.forEach(g => { const v = sel[g.k]; if (g.one) { const c = g.ch[v || 0]; if (c && c.n !== 'Regular' && g.ch.length > 1) out.push(c.n); } else (v || []).forEach(i => out.push('+ ' + g.ch[i].n)); });
+    const si = sel.size || 0;
+    it.groups.forEach(g => { const v = sel[g.k]; if (g.one) { const c = g.ch[v || 0]; if (c && c.n !== 'Regular' && g.ch.length > 1 && D.choiceOK(c, si)) out.push(c.n); } else (v || []).forEach(i => { const c = g.ch[i]; if (c && D.choiceOK(c, si)) out.push(c.p ? '+ ' + c.n : c.n); }); });
+    if (l.cfg.note) out.push(`Note: “${l.cfg.note}”`);
     return out.join(' · ');
   }
   const c = l.cfg, parts = [sizeLabel(c.size), D.crusts.find(x => x.k === c.crust).n];
@@ -171,18 +181,23 @@ export function lineDesc(l) {
     const pre = new Set(it.tops);
     Object.entries<any>(c.tops).forEach(([k, v]) => { if (!pre.has(k) || v.x > 1 || v.w !== 'whole') parts.push('+ ' + topTxt(k, v)); });
     it.tops.forEach(k => { if (!c.tops[k]) parts.push('no ' + TOP[k].n.toLowerCase()); });
+    (c.no || []).forEach((n: string) => { if ((it.prefs || []).includes(n)) parts.push(n); });
   } else {
     const t = Object.entries<any>(c.tops).map(([k, v]) => topTxt(k, v));
     parts.push(t.length ? t.join(', ') : 'Cheese');
   }
+  if (c.note) parts.push(`Note: “${c.note}”`);
   return parts.join(' · ');
 }
 export function dealDesc(l) {
   const d = DEAL[l.id], v = l.cfg.p || [];
   if (!d || !d.parts) return '';
-  const xs = (l.cfg && l.cfg.x) || {}, extra = i => (xs[i] || []).length ? ' + ' + xs[i].map(k => TOP[k] ? TOP[k].n : k).join(', ') : '';   // extra toppings on that pizza
-  return d.parts.map((p, i) => p.kind === 'spec' ? `Specialty: ${(ITEM[v[i]] || ITEM.superduper).n}${extra(i)}` : p.kind === 'soda' ? `2-litre ${v[i] || 'Coca-Cola'}` : p.kind === 'flav' ? `Wings: ${v[i] || 'Mild Buffalo'}`
-    : `${p.n.replace('Large p', 'P')}: ${(v[i] || ['']).filter(Boolean).join(' & ') || 'Cheese'}${extra(i)}`).join(' · ') + (d.id === 'family' ? ' · Breadsticks' : '');
+  const c = l.cfg || {}, xs = c.x || {}, sz = D.dealSize(d);
+  // on that pizza: thin crust, extra cheese, extra toppings
+  const extra = i => { const o: string[] = []; const cr = c.c && c.c[i] && D.crusts.find(x => x.k === c.c[i]); if (cr && cr.k !== 'ny') o.push(cr.n.toLowerCase()); if (c.xc && c.xc[i]) o.push('extra cheese'); if ((xs[i] || []).length) o.push(xs[i].map(k => TOP[k] ? TOP[k].n : k).join(', ')); return o.length ? ' + ' + o.join(', ') : ''; };
+  const side = (v: any) => { v = v || {}; const sd = D.SIDES.find(x => x.k === v.k) || D.SIDES[0]; return sd.n + (sd.wings ? `, ${v.f || 'Mild Buffalo'}` : '') + (+v.dip > 0 ? ` + ${+v.dip > 1 ? v.dip + ' × ' : ''}${sd.dip.toLowerCase()}` : ''); };
+  return d.parts.map((p, i) => p.kind === 'spec' ? `Specialty: ${(ITEM[v[i]] || ITEM.superduper).n}${extra(i)}` : p.kind === 'soda' ? (v[i] === 'none' ? 'No soda' : `2-litre ${v[i] || 'Coca-Cola'}`) : p.kind === 'flav' ? `Wings: ${v[i] || 'Mild Buffalo'}` : p.kind === 'side' ? side(v[i])
+    : `${sz === 2 ? p.n.replace('Large p', 'P') : p.n}: ${(v[i] || ['']).filter(Boolean).join(' & ') || 'Cheese'}${extra(i)}`).join(' · ') + (d.id === 'family' ? ' · Breadsticks' : '') + (c.note ? ` · Note: “${c.note}”` : '');
 }
 export const sig = l => l.kind + '|' + l.id + '|' + JSON.stringify(l.cfg || {}) + (l.free ? '|f' : '') + (l.kind === 'fixed' ? l.n + l.unit : '');
 export function addLine(l: any) {
@@ -193,7 +208,7 @@ export function addLine(l: any) {
 }
 // ------------------------------------------------------------------ combos: the add-ons that go with what was chosen
 export const pairsOf = id => { const P = D.pairs, it = ITEM[id]; if (P[id] && P[id].length) return P[id]; if (!it) return P._deal; if (it.cat === 'pizza' || it.cat === 'build') return P._pizza; return P['_' + ({ pastas: 'pasta', calzones: 'calzone', subs: 'sub', desserts: 'dessert', beverages: 'drink' })[D.mcat(it)]] || P._pizza; };
-export const combosFor = (ids, n = 3) => { const out: any[] = []; for (const id of ids) for (const a of pairsOf(id)) if (ITEM[a] && !ITEM[a].off && !D.soldOut(ITEM[a], S.store) && !out.includes(a) && !ids.includes(a) && !S.cart.some(l => l.id === a)) out.push(a); return out.slice(0, n); };
+export const combosFor = (ids, n = 3) => { const out: any[] = []; for (const id of ids) for (const a of pairsOf(id)) if (ITEM[a] && !ITEM[a].off && !D.soldOut(ITEM[a], S.store) && here(ITEM[a]) && !out.includes(a) && !ids.includes(a) && !S.cart.some(l => l.id === a)) out.push(a); return out.slice(0, n); };
 export const sideName = id => D.side[id] || ITEM[id].n.toLowerCase();
 export const sideShort = id => sideName(id).replace(/^(a|an|the) /, '').replace(/^./, c => c.toUpperCase());
 // add-ons with a choice to make (wings flavour, salad dressing, dip): the customer picks it, nothing is picked for them
@@ -204,13 +219,13 @@ export const pick = a => a[Math.floor(Math.random() * a.length)];
 export const UPK = 'sp:up';
 export const upSeen = v => { try { if (v === 0) sessionStorage.removeItem(UPK); else if (v) sessionStorage.setItem(UPK, '1'); return !!sessionStorage.getItem(UPK); } catch (e) { return false; } };
 export function fromPrice(it) {
-  if (it.kind === 'pizza') return money(it.prices[2]);
+  if (it.kind === 'pizza') return money(it.prices[pizzaCfg(it).size]);
   if (it.kind === 'byo') return it.id === 'byo' ? 'from ' + money(D.byo.base[0]) : money(unit({ kind: 'byo', id: it.id, cfg: pizzaCfg(it) }));
   const g = it.groups[0], ps = g.ch.map(c => choiceP(c, 0)).filter(Boolean);
   return (ps.length > 1 ? 'from ' : '') + money(Math.min(...ps));
 }
 export function metaTxt(it) {
-  if (it.kind === 'pizza' || it.kind === 'byo') return it.id === 'byo' ? 'Any size' : '14” Large';
+  if (it.kind === 'pizza' || it.kind === 'byo') return it.id === 'byo' ? 'Any size' : sizeLabel(pizzaCfg(it).size);
   const sz = it.groups.find(g => g.k === 'size');
   if (sz && sz.ch.length > 1) return sz.ch.map(c => c.n).join(' or ');
   const fl = it.groups.find(g => g.k === 'flav'); if (fl) return `${fl.ch.length} choices`;
@@ -352,7 +367,7 @@ export function findItems(v) {
   }
   out.sort((a, b) => b[0] - a[0]);
   const top = out.length ? out[0][0] : 0;
-  return out.filter(([sc]) => sc >= (veg ? 8 : Math.min(25, top / 4))).map(x => x[1]).slice(0, 30);
+  return out.filter(([sc]) => sc >= (veg ? 8 : Math.min(25, top / 4))).map(x => x[1]).filter(here).slice(0, 30);
 }
 export const slug = x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export const linkDeal = q => { q = slug(q); if (!q) return null; return D.deals.find(d => d.id === q || slug(d.title) === q || slug(d.code) === q) || null; };

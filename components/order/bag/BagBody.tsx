@@ -5,7 +5,7 @@
 import type { MouseEvent, ReactNode } from 'react';
 import {
   S, D, R, ITEM, STORE, P, money, totals, unit, lineTitle, lineDesc, lsrc, lineMark, sig, favOf, combosFor, fromPrice, comboOff,
-  soldLines, subFor, quickLine, swapCfg, bagDay, dropN, RECHECK, asapOK, readyAt, fmtT, rwGift,
+  soldLines, outLine, subFor, quickLine, swapCfg, bagDay, dropN, RECHECK, asapOK, readyAt, fmtT, rwGift,
 } from '@/lib/order/engine';
 import { ui } from '@/lib/order/ui';
 import { quickAdd } from '@/lib/order/actions';
@@ -38,7 +38,7 @@ function SoldRows() {
   const st = STORE[S.store]; if (!st) return null;
   return <>{soldLines().map((l: any) => {
     const it = ITEM[l.id], sub = subFor(it);
-    return <div className="sold-row" role="alert" key={l.uid}><I n="clock" /><span className="grow"><b>{it.n} is sold out today at {st.n}</b><small>{sub ? `Swap it for ${sub.n}, ${money(unit({ ...quickLine(sub), cfg: swapCfg(l, sub) }))}, or take it out.` : 'Please take it out to check out.'}</small>
+    return <div className="sold-row" role="alert" key={l.uid}><I n="clock" /><span className="grow"><b>{it.n} {outLine(it)}</b><small>{sub ? `Swap it for ${sub.n}, ${money(unit({ ...quickLine(sub), cfg: swapCfg(l, sub) }))}, or take it out.` : 'Please take it out to check out.'}</small>
       <span className="sold-acts">{sub ? <button className="btn sm" type="button" data-act="swap" data-uid={l.uid} data-id={sub.id} onClick={() => swap(l.uid, sub.id)}>Swap</button> : null}<button className="btn sm line" type="button" data-act="remove" data-uid={l.uid} onClick={() => remove(l.uid)}>Take it out</button></span></span></div>;
   })}</>;
 }

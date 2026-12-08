@@ -8,7 +8,7 @@ import { pageData, pageMeta } from '@/lib/site/page';
 
 export const revalidate = 10;
 const SLUG = 'build';
-export const generateMetadata = () => pageMeta(SLUG, 'Build Your Own Pizza | Sanpeggio’s Pizza', 'Build your own Sanpeggio’s pizza: 4 sizes, 3 crusts and 18 toppings on hand-tossed New York-style dough.');
+export const generateMetadata = () => pageMeta(SLUG, 'Build Your Own Pizza | Sanpeggio’s Pizza', 'Build your own Sanpeggio’s pizza: 4 sizes, 3 crusts and 20 toppings on hand-tossed New York-style dough.');
 
 export default async function Build() {
   const site = await pageData(SLUG);

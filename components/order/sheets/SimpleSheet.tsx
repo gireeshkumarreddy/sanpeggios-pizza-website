@@ -2,7 +2,7 @@
 // A dish with choices (wings flavour, salad dressing, sub size, extras): the photo follows the flavour, a choice that has
 // to be made says so, the combo row, quantity and Add. The old openSimple / renderSimple / simpleCommit.
 import { useEffect, useRef } from 'react';
-import { S, money, unit, clone, addLine, save, lineDesc, out, outTxt, choiceP, flavKey, pic } from '@/lib/order/engine';
+import { S, D, money, unit, clone, addLine, save, lineDesc, out, outTxt, choiceP, flavKey, pic } from '@/lib/order/engine';
 import { emitUI, toast, closeSheet, reduce } from '@/lib/order/ui';
 import { crew, fly } from '@/lib/order/fx';
 import { needStore, markAdded } from '@/lib/order/actions';
@@ -11,7 +11,13 @@ import { openZoom } from '@/lib/order/dish-actions';
 import { comboSum, comboWaits, addCombo, comboName } from '@/lib/order/dish/combo';
 import { sharpen, replay } from '@/lib/order/dish/util';
 import { I } from '../bits';
-import { Head, ComboRow, Qty } from '../dish/parts';
+import { Head, ComboRow, Qty, ReqNote } from '../dish/parts';
+
+// a new size: answers that do not come in it are taken off (a pick-one question goes back to its first answer that does)
+function fitSize(it: any, cfg: any) {
+  const si = cfg.sel.size || 0;
+  it.groups.forEach((g: any) => { if (g.k === 'size') return; const v = cfg.sel[g.k]; if (g.one) { if (!D.choiceOK(g.ch[v || 0], si)) cfg.sel[g.k] = Math.max(0, g.ch.findIndex((c: any) => D.choiceOK(c, si))); } else if (Array.isArray(v)) cfg.sel[g.k] = v.filter((i: number) => D.choiceOK(g.ch[i], si)); });
+}
 
 export default function SimpleSheet({ st }: { st: any }) { return st ? <Simple SI={st} /> : null; }
 function Simple({ SI }: { SI: any }) {
@@ -33,16 +39,18 @@ function Simple({ SI }: { SI: any }) {
     </div>
     <div className="sh-body" id="si">
       <p className="it-d">{it.d}</p>
-      {it.groups.map((g: any) => {
-        if (g.one && g.ch.length < 2) return null;
-        if (g.one) return <div key={g.k} className="grp" data-g={g.k}><p className="k">{g.n}{SI.need.has(g.k) ? <> <em className="req">choose one</em></> : null}</p><div className="chips" role="radiogroup" aria-label={g.n}>{g.ch.map((c: any, i: number) => <button key={i} type="button" className="chip" role="radio" aria-checked={!SI.need.has(g.k) && (cfg.sel[g.k] || 0) === i} data-act="si-one" data-g={g.k} data-i={i} onClick={() => { cfg.sel[g.k] = i; SI.need.delete(g.k); emitUI(); }}>{c.n}{c.p ? <small>{money(choiceP(c, si))}</small> : null}</button>)}</div></div>;
+      {it.groups.map((g0: any) => {
+        const g = { ...g0, ch: g0.ch.map((c: any, i: number) => ({ ...c, i })).filter((c: any) => D.choiceOK(c, si)) }; if (!g.ch.length) return null;
+        if (g.one && g.ch.length < 2 && g0.ch.length < 2) return null;
+        if (g.one) return <div key={g.k} className="grp" data-g={g.k}><p className="k">{g.n}{SI.need.has(g.k) ? <> <em className="req">choose one</em></> : null}</p><div className="chips" role="radiogroup" aria-label={g.n}>{g.ch.map(({ i, ...c }: any) => <button key={i} type="button" className="chip" role="radio" aria-checked={!SI.need.has(g.k) && (cfg.sel[g.k] || 0) === i} data-act="si-one" data-g={g.k} data-i={i} onClick={() => { cfg.sel[g.k] = i; SI.need.delete(g.k); if (g.k === 'size') fitSize(it, cfg); emitUI(); }}>{c.n}{c.p ? <small>{money(choiceP(c, si))}</small> : null}</button>)}</div></div>;
         // pick one or none (a pasta's meat): choosing one replaces the other, choosing it again takes it off
-        if (g.max === 1) return <div key={g.k} className="grp" data-g={g.k}><p className="k">{g.n} <em>optional · choose one</em></p><div role="radiogroup" aria-label={g.n}>{g.ch.map((c: any, i: number) => <button key={i} type="button" className="opt one" role="radio" aria-checked={(cfg.sel[g.k] || []).includes(i)} data-act="si-upto1" data-g={g.k} data-i={i} onClick={() => { cfg.sel[g.k] = (cfg.sel[g.k] || []).includes(i) ? [] : [i]; emitUI(); }}><span className="box"><I n="check" /></span>{c.n}<em>+{money(choiceP(c, si))}</em></button>)}</div></div>;
-        return <div key={g.k} className="grp"><p className="k">{g.n} <em>optional</em></p>{g.ch.map((c: any, i: number) => <button key={i} type="button" className="opt" role="checkbox" aria-checked={(cfg.sel[g.k] || []).includes(i)} data-act="si-multi" data-g={g.k} data-i={i} onClick={() => { const a = cfg.sel[g.k] = cfg.sel[g.k] || []; const at = a.indexOf(i); at >= 0 ? a.splice(at, 1) : a.push(i); a.sort((x: number, y: number) => x - y); emitUI(); }}><span className="box"><I n="check" /></span>{c.n}<em>+{money(choiceP(c, si))}</em></button>)}</div>;
+        if (g.max === 1) return <div key={g.k} className="grp" data-g={g.k}><p className="k">{g.n} <em>optional · choose one</em></p><div role="radiogroup" aria-label={g.n}>{g.ch.map(({ i, ...c }: any) => <button key={i} type="button" className="opt one" role="radio" aria-checked={(cfg.sel[g.k] || []).includes(i)} data-act="si-upto1" data-g={g.k} data-i={i} onClick={() => { cfg.sel[g.k] = (cfg.sel[g.k] || []).includes(i) ? [] : [i]; emitUI(); }}><span className="box"><I n="check" /></span>{c.n}<em>+{money(choiceP(c, si))}</em></button>)}</div></div>;
+        return <div key={g.k} className="grp"><p className="k">{g.n} <em>optional</em></p>{g.ch.map(({ i, ...c }: any) => <button key={i} type="button" className="opt" role="checkbox" aria-checked={(cfg.sel[g.k] || []).includes(i)} data-act="si-multi" data-g={g.k} data-i={i} onClick={() => { const a = cfg.sel[g.k] = cfg.sel[g.k] || []; const at = a.indexOf(i); at >= 0 ? a.splice(at, 1) : a.push(i); a.sort((x: number, y: number) => x - y); emitUI(); }}><span className="box"><I n="check" /></span>{c.n}{choiceP(c, si) ? <em>+{money(choiceP(c, si))}</em> : null}</button>)}</div>;
       })}
+      <ReqNote cfg={cfg} />
     </div>
     <div className="sh-dock" id="cb-row"><ComboRow cb={SI.cb} /></div>
-    <div className="sh-foot" id="si-foot"><Qty n={SI.qty} act="si-qty" set={d => { SI.qty = Math.max(1, Math.min(20, SI.qty + d)); emitUI(); }} /><button className="btn" type="button" data-act="si-add" disabled={so} onClick={() => simpleCommit(SI)}>{so ? outTxt() : need ? `Choose a ${need.n.toLowerCase()}` : `${SI.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * SI.qty + comboSum(SI.cb))}`}</button></div>
+    <div className="sh-foot" id="si-foot"><Qty n={SI.qty} act="si-qty" set={d => { SI.qty = Math.max(1, Math.min(20, SI.qty + d)); emitUI(); }} /><button className="btn" type="button" data-act="si-add" disabled={so} onClick={() => simpleCommit(SI)}>{so ? outTxt(it) : need ? `Choose a ${need.n.toLowerCase()}` : `${SI.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * SI.qty + comboSum(SI.cb))}`}</button></div>
   </>;
 }
 
@@ -55,7 +63,7 @@ function simpleCommit(SI: any) {
   if (!SI.editUid && comboWaits(SI.cb)) return;
   const { it, cfg, qty, editUid, cb } = SI, l = { kind: 'simple', id: it.id, cfg: clone(cfg), qty }, from = document.querySelector('#sheet .it-ph img');
   needStore(() => {
-    if (out(it)) { toast({ img: it.img, t: it.n, s: outTxt() }); return; }
+    if (out(it)) { toast({ img: it.img, t: it.n, s: outTxt(it) }); return; }
     let extra: string[] = [];
     if (editUid) { const i = S.cart.findIndex((x: any) => x.uid === editUid); if (i >= 0) S.cart[i] = { ...l, uid: editUid, free: S.cart[i].free }; save(); }
     else { addLine(l); extra = addCombo(cb); fly(from); toast({ img: flavKey(it.id, cfg) || it.img, t: `Added: ${comboName((qty > 1 ? qty + ' × ' : '') + it.n, extra)}`, s: extra.length ? 'Great combo! ' + lineDesc(l) : lineDesc(l), acts: [['View bag', openBag]] }); }

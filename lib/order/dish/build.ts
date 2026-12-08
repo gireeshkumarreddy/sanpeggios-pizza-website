@@ -18,7 +18,7 @@ export const hash = (s: string) => { let h = 2166136261; for (const c of s) h = 
 // Where a topping's pieces go. Each topping is spread evenly over the whole cheese (or its half), out to the crust, leaving
 // as much room as it can to the toppings already there. Once placed, pieces stay where they are.
 const CHEESE_R = 40.5;   // cheese radius, % of the picture's width
-const TOP_W: Record<string, number> = { pepperoni: 15, ham: 11, bacon: 12.5, chicken: 11.5, meatballs: 12, sausage: 11.5, beef: 11.5, mushrooms: 13, onions: 14, 'green-peppers': 14, 'banana-peppers': 12, jalapenos: 11, 'black-olives': 8.5, 'green-olives': 8.5, 'sun-dried-tomatoes': 11, tomatoes: 14, spinach: 12, pineapple: 11.5, 'hot-peppers': 13 };
+const TOP_W: Record<string, number> = { pepperoni: 15, ham: 11, bacon: 12.5, chicken: 11.5, meatballs: 12, sausage: 11.5, beef: 11.5, mushrooms: 13, onions: 14, 'red-onions': 14, 'white-onions': 14, 'green-peppers': 14, 'banana-peppers': 12, jalapenos: 11, 'black-olives': 8.5, 'green-olives': 8.5, 'sun-dried-tomatoes': 11, tomatoes: 14, spinach: 12, pineapple: 11.5, 'hot-peppers': 13 };
 const topW = (k: string) => TOP_W[k] || 12;
 function layout(B: Build, k: string, v: any, taken: number[][]) {
   let seed = hash(k + v.w) % 2147483646 + 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -56,7 +56,7 @@ function piecesFor(B: Build, k: string, v: any) {
   return B.spots[k].pts;
 }
 // toppings photographed as several different pieces; the rest have one
-const PIECES: Record<string, number> = { sausage: 6, beef: 6, bacon: 6, chicken: 6, ham: 6, meatballs: 6, onions: 6, pineapple: 6 };
+const PIECES: Record<string, number> = { sausage: 6, beef: 6, bacon: 6, chicken: 6, ham: 6, meatballs: 6, onions: 6, 'red-onions': 6, 'white-onions': 6, pineapple: 6 };
 export const pieceImg = (k: string, i: number) => PIECES[k] ? topImg(`${k}-${1 + i % PIECES[k]}`) : topImg(k);
 // every piece on the pizza, wide flat toppings underneath, small ones on top, mixed together
 export function pieces(B: Build) {

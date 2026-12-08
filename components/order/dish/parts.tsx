@@ -41,3 +41,18 @@ export function SharpImg({ src, want, alt, className, style }: { src: string; wa
 export function Qty({ n, act, set }: { n: number; act: string; set: (d: number) => void }) {
   return <div className="qty"><button type="button" data-act={act} data-d="-1" aria-label="One less" onClick={() => set(-1)}><I n="minus" /></button><b>{n}</b><button type="button" data-act={act} data-d="1" aria-label="One more" onClick={() => set(1)}><I n="plus" /></button></div>;
 }
+
+// a note for the kitchen on this dish (as every dish has on the stores' Toast site); kept on the line in the bag
+export const REQ_MAX = 140;
+export function ReqNote({ cfg }: { cfg: any }) {
+  return <details className="tip-box req" open={!!cfg.note}><summary><span className="k">Special requests</span><em>optional</em><I n="down" /></summary>
+    <label className="field"><span className="sr">Special requests</span><textarea name="req" rows={2} maxLength={REQ_MAX} placeholder="For example: cut in squares, well done" defaultValue={cfg.note || ''} onChange={e => { const v = e.target.value.replace(/\s+/g, ' ').trim().slice(0, REQ_MAX); if (v) cfg.note = v; else delete cfg.note; }} /></label>
+    <p className="req-fine">We’ll do our best to accommodate special requests but may not be able to honor all substitutes. Extra charges may apply.</p></details>;
+}
+
+// a pizza's free choices (No ranch, No pickles): tap to have it that way, tap again to undo
+export function PrefChips({ it, cfg, paint }: { it: any; cfg: any; paint: () => void }) {
+  if (!it.prefs || !it.prefs.length) return null;
+  const on = new Set<string>(cfg.no || []);
+  return <div className="grp"><p className="k">How you like it <em>optional</em></p><div className="chips" role="group" aria-label="How you like it">{it.prefs.map((n: string) => <button key={n} type="button" className="chip" aria-pressed={on.has(n)} data-act="pref" data-v={n} onClick={() => { if (on.has(n)) on.delete(n); else on.add(n); if (on.size) cfg.no = it.prefs.filter((x: string) => on.has(x)); else delete cfg.no; paint(); }}>{n}</button>)}</div></div>;
+}
