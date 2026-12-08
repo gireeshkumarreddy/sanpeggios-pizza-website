@@ -44,7 +44,7 @@ export function fitText(el: HTMLElement | null, texts: string[]): string {
   for (const t of texts) { el.textContent = t; rg.selectNodeContents(el); if (!el.clientWidth || rg.getBoundingClientRect().width <= el.getBoundingClientRect().width + .1) return t; }
   return el.textContent || '';
 }
-// run once after the opening splash has gone (about 1.6 s, once per visit), or now when there is none
+// run once after the opening has gone (about 3 s, once per visit), or now when there is none
 export function afterSplash(fn: () => void, ms: number) {
   if ((window as any).SP_SPLASH) document.addEventListener('sp:splash-done', () => setTimeout(fn, ms), { once: true }); else setTimeout(fn, ms);
 }

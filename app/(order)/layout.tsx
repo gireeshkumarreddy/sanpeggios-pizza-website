@@ -1,4 +1,4 @@
-// The ordering app's page: title and sharing card, the brand fonts, the app's styles, the opening splash.
+// The ordering app's page: title and sharing card, the brand fonts, the app's styles, the opening (chefs and logo, about 3 s).
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { fontVars } from '@/lib/fonts';
@@ -42,7 +42,7 @@ export default function OrderLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: EARLY }} />
       </head>
       <body className="app">
-        <div id="splash" aria-hidden="true" hidden suppressHydrationWarning><i className="sp-disc" /><img className="sp-logo" src={SPLASH_LOGO} alt="" width={181} height={150} /></div>
+        <div id="splash" aria-hidden="true" hidden suppressHydrationWarning><canvas className="sp-film" suppressHydrationWarning /><img className="sp-logo" src={SPLASH_LOGO} alt="" width={181} height={150} suppressHydrationWarning /><i className="sp-flood" suppressHydrationWarning /><img className="sp-full" alt="" suppressHydrationWarning /></div>
         <script dangerouslySetInnerHTML={{ __html: SPLASH_JS }} />
         {children}
       </body>
