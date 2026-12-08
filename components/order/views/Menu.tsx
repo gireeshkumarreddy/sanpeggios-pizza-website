@@ -2,7 +2,7 @@
 // The menu: notices, points, the usual order, favourites, deals, Build Your Own, the diet filter, the category bar that
 // follows the scroll, every section, and the brand links at the bottom. Drawn on the server too, so it shows at once.
 import { Fragment, useEffect, useRef } from 'react';
-import { S, D, ITEM, LIVE, P, pic } from '@/lib/order/engine';
+import { S, D, ITEM, LIVE, P, pic, here } from '@/lib/order/engine';
 import { ui, reduce } from '@/lib/order/ui';
 import { Notice, PtsStrip, ReorderCard, FavRow, AdCard, ItemCard, DietRow, dietOn, CatCard, I } from '../bits';
 
@@ -34,7 +34,7 @@ export default function Menu({ arg }: { arg?: string }) {
   }, [arg]);
 
   const cats = D.cats.filter((c: any) => c.k !== 'build');
-  const shown = ui.diet ? D.items.filter((i: any) => !i.off && (i.id === 'byo' || cats.some((c: any) => c.k === D.mcat(i))) && dietOn(i)).length : null;
+  const shown = ui.diet ? D.items.filter((i: any) => !i.off && here(i) && (i.id === 'byo' || cats.some((c: any) => c.k === D.mcat(i))) && dietOn(i)).length : null;
   return (
     <div className="home" id="home-rest" ref={root}>
       <div className="me-top" ref={top}>
@@ -44,12 +44,12 @@ export default function Menu({ arg }: { arg?: string }) {
         <div id="fav-row">{m && S.store ? <FavRow /> : null}</div>
       </div>
       <div className="sec-h"><h2>Online deals</h2><a className="link" href={P('deals')}>See all</a></div>
-      <div className="strip ads">{D.deals.map((d: any, i: number) => <AdCard key={d.id} d={d} i={i} />)}</div>
+      <div className="strip ads">{D.deals.filter(here).map((d: any, i: number) => <AdCard key={d.id} d={d} i={i} />)}</div>
       <section className="msec byo-sec" id="c-build" data-cat="build" aria-label="Build your own pizza" hidden={!dietOn(ITEM.byo)}><ItemCard it={ITEM.byo} i={0} /></section>
       <DietRow count={shown} />
       <nav className="cats" id="cats" aria-label="Menu categories">{D.cats.map((c: any, i: number) => <a key={c.k} className={'cat' + (i ? '' : ' on')} href={P('menu/' + c.k)} data-cat={c.k}><img src={pic(c.img)} alt="" loading="lazy" fetchPriority="low" decoding="async" />{c.n}</a>)}</nav>
       {cats.map((c: any) => {
-        const its = D.items.filter((i: any) => D.mcat(i) === c.k); if (!its.length) return null;
+        const its = D.items.filter((i: any) => D.mcat(i) === c.k && here(i)); if (!its.length) return null;
         const subs = [...new Set(its.map((i: any) => i.sec))] as string[];
         const visible = its.filter(dietOn).length;
         return (

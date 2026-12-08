@@ -11,6 +11,8 @@ import { needStore, blocked, toggleFav } from './actions';
 import { openItem, openDeal } from './dish-actions';
 
 const smooth = (): ScrollBehavior => reduce() ? 'auto' : 'smooth';
+// as the stores' Toast rewards: 25 points just for signing up, then a point for every dollar
+export const JOIN_PTS = 25;
 const later = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn));   // once the screen shows the change
 
 // ------------------------------------------------------------------ opening the bag, the account, checkout
@@ -101,7 +103,7 @@ export function markField(n: string, msg: string) {
 // typing in a field takes its error away
 export function fieldTyped(id: string) { const x = CK.fld[id]; if (x && (x.bad || x.err)) { x.bad = false; x.err = ''; emitUI(); } }
 export function cardTyped() { if (CK.alert && !CK.alert.hidden) { CK.alert.hidden = true; emitUI(); } }
-// K6: delivery tips 15 / 18 / 20 % or another amount
+// K6: tips 15 / 20 / 22 % or another amount
 export function setTip(p: string) {
   if (p === 'none') S.tip = null; else if (p === 'other') S.tip = { amt: S.tip && S.tip.amt != null ? S.tip.amt : 0 }; else S.tip = S.tip && S.tip.p === +p ? null : { p: +p };
   persist(); emitUI();
@@ -110,6 +112,9 @@ export function setTip(p: string) {
 export function tipTyped(v: string) { const m = tipProblem(v); S.tip = { amt: m ? 0 : r2(+v.trim().replace(/^\$\s*/, '') || 0), ...(m ? { err: m } : {}) }; persist(); emitUI(); }
 export function noteTyped(v: string) { S.note = v.slice(0, 140); persist(); }
 export function setDrop(d: string) { S.drop = d; persist(); emitUI(); }
+// curbside pickup (as on the stores' Toast site): the car, so the order can be brought out to it
+export function setCurb(on: boolean) { S.curb = on; persist(); emitUI(); if (on) later(() => { const i = document.querySelector('#co input[name="car"]') as HTMLInputElement | null; i && !i.value && i.focus(); }); }
+export function carTyped(v: string) { S.car = v.replace(/\s+/g, ' ').slice(0, 60); persist(); }
 export function coPay(p: string) { CO.pay = p; resetCheckout(); track('checkout_started'); emitUI(); }
 
 export function validate(wallet: string | null) {
@@ -120,6 +125,7 @@ export function validate(wallet: string | null) {
   if (!wallet) {
     ['name', 'phone'].forEach(n => { const m = (CHECK as any)[n](v(n)); if (m) err((FIELD as any)[n], m); });
     if (S.mode === 'delivery' && !S.addr) err('f-addr', 'Add the address for delivery.');
+    if (S.mode !== 'delivery' && S.curb && !(S.car || '').trim()) err('f-car', 'Tell us your car so we can find you.');
     if (S.tip && S.tip.err) err('f-tip', S.tip.err);
     if (cardOn()) ['card', 'exp', 'cvc'].forEach(n => { const m = (CHECK as any)[n](v(n)); if (m) err((FIELD as any)[n], m); });
   }
@@ -170,7 +176,7 @@ export function place(wallet: string | null, who?: any) {
     // E5: the store system did not take the order (preview: card 4000 0000 0000 0119 shows it)
     if (!LIVE && card === '4000000000000119') { PLACING = false; closeSheet(); failed(); return; }
     const t = totals(), ready = readyAt().getTime(), id = ++S.seq;
-    const o = { id, placed: Date.now(), hold: Date.now() + HOLD, code: t.code, when: S.when, ready, mode: S.mode, store: S.store, addr: S.addr, lines: clone(S.cart), totals: t, name: who.name, phone: who.phone, pay: wallet || (!cardOn() ? 'Pay at pickup' : 'Card'), src: SRC, note: S.note || '', drop: S.mode === 'delivery' ? (S.drop || 'hand') : '', skip: 0, scheduled: !!(S.when && S.when > Date.now()) };
+    const o = { id, placed: Date.now(), hold: Date.now() + HOLD, code: t.code, when: S.when, ready, mode: S.mode, store: S.store, addr: S.addr, lines: clone(S.cart), totals: t, name: who.name, phone: who.phone, pay: wallet || (!cardOn() ? 'Pay at pickup' : 'Card'), src: SRC, note: S.note || '', drop: S.mode === 'delivery' ? (S.drop || 'hand') : '', curb: S.mode !== 'delivery' && S.curb ? (S.car || '').trim() || 'Curbside' : '', skip: 0, scheduled: !!(S.when && S.when > Date.now()) };
     track('order_confirmed', { order_id: 'SP' + id, value: t.total, code: t.code || null, tip: t.tip, items: t.count, scheduled: o.scheduled, pay: o.pay });
     S.orders.unshift(o); S.orders = S.orders.slice(0, 20);
     if (S.profile) { S.profile.points += Math.floor(t.sub - t.disc); if (S.cart.some((l: any) => l.free) || t.rw) S.profile.points -= R.reward; } S.redeem = false;
@@ -235,13 +241,13 @@ export function acctOk() {
   if (n.length < 2) ACCT.err.name = 'Add your name.';
   if (!(p.length === 10 || (p.length === 11 && p[0] === '1'))) ACCT.err.phone = 'Enter a 10-digit US mobile number.';
   if (ACCT.err.name || ACCT.err.phone) { emitUI(); return; }
-  S.profile = { name: n, phone: fmtPhone(raw.trim()), points: 0 }; redrawCheckout(); save(); closeSheet();
-  toast({ t: `Welcome, ${n.split(' ')[0]}`, s: 'You’ll earn a point for every dollar from your next order.' });
+  S.profile = { name: n, phone: fmtPhone(raw.trim()), points: JOIN_PTS }; redrawCheckout(); save(); closeSheet();
+  toast({ t: `Welcome, ${n.split(' ')[0]}`, s: `${JOIN_PTS} points for joining. You’ll earn a point for every dollar from your next order.` });
 }
 // the confirmation's "Save": an account from the order's name and phone, with its points
 export function acctQuick(id: string | number) {
   const o = S.orders.find((x: any) => String(x.id) === String(id)); if (!o || S.profile) return;
-  const pts = Math.floor(o.totals.sub - o.totals.disc); S.profile = { name: o.name, phone: o.phone, points: pts }; save();
+  const pts = JOIN_PTS + Math.floor(o.totals.sub - o.totals.disc); S.profile = { name: o.name, phone: o.phone, points: pts }; save();
   toast({ t: `Welcome, ${String(o.name).split(' ')[0]}`, s: `${pts} points added. ${R.reward} points = ${rwGift()}.` });
 }
 export function signout() { S.profile = null; save(); }

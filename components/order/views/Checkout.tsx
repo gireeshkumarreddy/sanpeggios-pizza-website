@@ -11,7 +11,7 @@ import { afterSplash } from '@/lib/order/fx';
 import { storeBar } from '@/lib/order/actions';
 import { offerCombo } from '@/lib/order/dish-actions';
 import {
-  CK, resetCheckout, markField, fieldTyped, cardTyped, setTip, tipTyped, noteTyped, setDrop, coPay, review, payWallet, redeemTog, openAccount,
+  CK, resetCheckout, markField, fieldTyped, cardTyped, setTip, tipTyped, noteTyped, setDrop, setCurb, carTyped, coPay, review, payWallet, redeemTog, openAccount,
   type AlertAct,
 } from '@/lib/order/bag-actions';
 import { I, PromiseCard, SumRows } from '../bits';
@@ -20,12 +20,12 @@ const COIN = <img className="rw-ic" src="/assets/img/app/rewards-coin.webp" alt=
 const APPLE = <svg width="18" height="22" viewBox="0 0 17 21" fill="#fff" aria-hidden="true"><path d="M14.1 11.1c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9C3.8 5.4 2.2 6.4 1.3 8c-1.9 3.2-.5 8 1.3 10.6.9 1.3 2 2.7 3.3 2.7 1.3-.1 1.8-.9 3.4-.9s2 .9 3.4.8c1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.7-1-2.8-4.1zM11.6 3.6c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z" /></svg>;
 const GOOGLE = <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2.1 5-4.4 6.6v5.5h7.1c4.2-3.9 6.5-9.6 6.5-16.1z" /><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.6-3.9-12.3-9.1H4.4v5.7C8 41.1 15.4 46 24 46z" /><path fill="#FBBC05" d="M11.7 28.1c-.4-1.3-.7-2.7-.7-4.1s.3-2.8.7-4.1v-5.7H4.4C2.9 17.1 2 20.5 2 24s.9 6.9 2.4 9.8l7.3-5.7z" /><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.4 2 8 6.9 4.4 14.2l7.3 5.7c1.7-5.2 6.6-9.1 12.3-9.1z" /></svg>;
 
-// K6: delivery tips 15 / 18 / 20 % or another amount; pickup tips folded away; nothing chosen until the customer chooses
+// K6: tips 15 / 20 / 22 % (as on the stores' Toast site) or another amount; pickup tips folded away; nothing chosen until the customer chooses
 function TipBlock({ t }: { t: any }) {
   const del = S.mode === 'delivery', base = r2(t.sub - t.disc - t.rw), c = S.tip || null, other = !!c && c.amt != null;
   const inner = <>
     <div className="tips" role="group" aria-label="Tip">
-      {[15, 18, 20].map(p => { const on = !!c && c.p === p; return <button key={p} type="button" className={'tip-c' + (on ? ' on' : '')} data-act="tip" data-p={p} aria-pressed={on} onClick={() => setTip(String(p))}><b>{p}%</b><small>{money(r2(base * p / 100))}</small></button>; })}
+      {[15, 20, 22].map(p => { const on = !!c && c.p === p; return <button key={p} type="button" className={'tip-c' + (on ? ' on' : '')} data-act="tip" data-p={p} aria-pressed={on} onClick={() => setTip(String(p))}><b>{p}%</b><small>{money(r2(base * p / 100))}</small></button>; })}
       <button type="button" className={'tip-c' + (other ? ' on' : '')} data-act="tip" data-p="other" aria-pressed={other} onClick={() => setTip('other')}><b>Other</b><small>{other && c.amt ? money(c.amt) : 'Amount'}</small></button>
     </div>
     {other ? <label className={'field tip-amt' + (c.err ? ' bad' : '')} id="f-tip"><span>Tip amount, $</span><input name="tipamt" type="text" inputMode="decimal" autoComplete="off" enterKeyHint="done" defaultValue={c.amt ? c.amt : ''} placeholder="5.00" aria-invalid={!!c.err} />{c.err ? <span className="err" role="alert">{c.err}</span> : <span className="hint">You’re adding {money(c.amt || 0)}</span>}</label> : null}
@@ -36,10 +36,12 @@ function TipBlock({ t }: { t: any }) {
 }
 // K7: a note for the kitchen; for delivery, how to hand it over
 function NoteBlock() {
-  const del = S.mode === 'delivery', d = S.drop || 'hand';
+  const del = S.mode === 'delivery', d = S.drop || 'hand', curb = !del && !!S.curb;
   const field = <label className="field"><span>{del ? 'Gate code, apartment, where to leave it' : 'Anything the kitchen should know'}</span><textarea name="note" rows={2} maxLength={140} placeholder="Optional" defaultValue={S.note || ''} /></label>;
   return del ? <div className="tip-box" id="co-note"><p className="k">Drop-off</p><div className="tips two" role="radiogroup" aria-label="Drop-off">{[['hand', 'Hand it to me'], ['door', 'Leave it at the door']].map(([k, n]) => <button key={k} type="button" className={'tip-c' + (d === k ? ' on' : '')} role="radio" aria-checked={d === k} data-act="drop" data-d={k} onClick={() => setDrop(k)}><b>{n}</b></button>)}</div>{field}</div>
-    : <details className="tip-box" id="co-note" open={!!S.note}><summary><span className="k">Notes for the kitchen</span><em>optional</em><I n="down" /></summary>{field}</details>;
+    : <><div className="tip-box" id="co-curb"><p className="k">How you pick it up</p><div className="tips two" role="radiogroup" aria-label="How you pick it up">{[[false, 'I’ll come inside'], [true, 'Curbside']].map(([k, n]) => <button key={String(k)} type="button" className={'tip-c' + (curb === k ? ' on' : '')} role="radio" aria-checked={curb === k} data-act="curb" data-v={String(k)} onClick={() => setCurb(!!k)}><b>{n}</b></button>)}</div>
+      {curb ? <label className={'field' + (CK.fld['f-car'] && CK.fld['f-car'].bad ? ' bad' : '')} id="f-car" style={{ marginTop: 10 }}><span>Your car: colour, make and model</span><input name="car" autoComplete="off" enterKeyHint="done" maxLength={60} placeholder="Red Honda Civic" defaultValue={S.car || ''} />{CK.fld['f-car'] && CK.fld['f-car'].err ? <span className="err">{CK.fld['f-car'].err}</span> : <span className="hint">We’ll bring it out to your car when it’s ready.</span>}</label> : null}</div>
+      <details className="tip-box" id="co-note" open={!!S.note}><summary><span className="k">Notes for the kitchen</span><em>optional</em><I n="down" /></summary>{field}</details></>;
 }
 // R5: points: use the reward here, or what this order earns
 function RwRow({ t }: { t: any }) {
@@ -89,6 +91,7 @@ export default function Checkout(_: { arg?: string }) {
     if (x.name === 'tipamt') tipTyped(x.value);
     if (x.name === 'phone') { const v = phoneTyping(x.value); if (v !== x.value) x.value = v; }
     if (x.name === 'note') noteTyped(x.value);
+    if (x.name === 'car') carTyped(x.value);
   };
   // K3: a field says what is wrong as soon as you leave it, not only when you press Place order
   const left = (e: FocusEvent<HTMLFormElement>) => { const x = e.target as unknown as HTMLInputElement, n = x.name, c = (CHECK as any)[n]; if (!c || !x.value.trim()) return; markField(n, c(x.value.trim())); };

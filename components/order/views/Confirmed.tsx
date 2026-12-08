@@ -47,7 +47,7 @@ export default function Confirmed({ arg }: { arg?: string }) {
       <section className="card cf-card">
         <h2 className="disp">{del ? 'Delivering to' : 'Pick up at'}</h2>
         <p className="tk-strong">{del ? o.addr : 'Sanpeggio’s ' + st.n}</p>
-        <p className="tk-dim">{del ? `From Sanpeggio’s ${st.n} · ${o.drop === 'door' ? 'leave it at the door' : 'hand it to me'}` : `${st.a}, ${st.c}`}</p>
+        <p className="tk-dim">{del ? `From Sanpeggio’s ${st.n} · ${o.drop === 'door' ? 'leave it at the door' : 'hand it to me'}` : `${st.a}, ${st.c}${o.curb ? ` · curbside: ${o.curb}` : ''}`}</p>
         {o.note ? <p className="tk-dim">Note: {o.note}</p> : null}
         {o.pay === 'Pay at pickup' ? <p className="tk-dim">Pay {money(t.total)} at the counter. Give the name “{o.name}”.</p> : del ? null : <p className="tk-dim">Give the name “{o.name}” at the counter.</p>}
         <div className="tk-btns">{del ? null : <a className="pill-btn red" href={dirs} target="_blank" rel="noopener"><I n="nav" />Directions</a>}<a className="pill-btn line" href={`tel:+1${digits(st.ph)}`}><I n="phone" />Call {st.n}</a><button className="pill-btn line" type="button" data-act="ics" data-id={o.id} onClick={() => calendar(o)}><I n="clock" />Add to calendar</button></div>

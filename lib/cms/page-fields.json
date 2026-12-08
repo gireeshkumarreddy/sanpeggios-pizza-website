@@ -47,7 +47,7 @@
 {
 "k": "tbd3d84b3c8",
 "type": "text",
-"v": "4 sizes, 3 crusts, 18 toppings. Watch every topping land, then order it.",
+"v": "4 sizes, 3 crusts, 20 toppings. Watch every topping land, then order it.",
 "part": "build-teaser",
 "tag": "p",
 "alt": ""
@@ -392,7 +392,7 @@
 "build": {
 "name": "Build Your Own",
 "title": "Build Your Own Pizza | Sanpeggio’s Pizza",
-"description": "Build your own Sanpeggio’s pizza: 4 sizes, 3 crusts and 18 toppings on hand-tossed New York-style dough.",
+"description": "Build your own Sanpeggio’s pizza: 4 sizes, 3 crusts and 20 toppings on hand-tossed New York-style dough.",
 "fields": [
 {
 "k": "ta4ad707649",

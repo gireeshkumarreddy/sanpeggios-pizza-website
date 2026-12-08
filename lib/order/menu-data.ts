@@ -4,7 +4,7 @@
 export function createMenu(cms?: any): any {
   const T = (k, n, byo = true) => ({ k, n, byo });
   const tops = [T('pepperoni', 'Pepperoni'), T('sausage', 'Sausage'), T('beef', 'Beef'), T('ham', 'Ham'), T('bacon', 'Bacon'), T('chicken', 'Chicken'),
-    T('meatballs', 'Meatballs'), T('mushrooms', 'Mushrooms'), T('onions', 'Onions'), T('green-peppers', 'Green peppers'), T('black-olives', 'Black olives'),
+    T('meatballs', 'Meatballs'), T('mushrooms', 'Mushrooms'), T('onions', 'Onions'), T('red-onions', 'Red onions'), T('white-onions', 'White onions'), T('green-peppers', 'Green peppers'), T('black-olives', 'Black olives'),
     T('green-olives', 'Green olives'), T('sun-dried-tomatoes', 'Sun-dried tomatoes'), T('spinach', 'Spinach'), T('pineapple', 'Pineapple'),
     T('jalapenos', 'Jalapeños'), T('banana-peppers', 'Banana peppers'), T('hot-peppers', 'Hot peppers'), T('tomatoes', 'Tomatoes', false)];
   const sizes = [{ in: '7”', n: 'Small' }, { in: '12”', n: 'Medium' }, { in: '14”', n: 'Large' }, { in: '16”', n: 'X-Large' }];
@@ -40,7 +40,7 @@ export function createMenu(cms?: any): any {
     P('alfredo', 'Spinach & Bacon Alfredo', 'Alfredo sauce, cheese medley, bacon & spinach.', 'alfredo', ['bacon', 'spinach'], { sec: 'Gourmet Pizzas', sauce: 'Alfredo' }),
     P('pesto', 'Pesto', 'Fresh pesto sauce and sun-dried tomatoes, topped with cheese medley.', 'pesto', ['sun-dried-tomatoes'], { sec: 'Gourmet Pizzas', sauce: 'Pesto' }),
     // build your own
-    { id: 'byo', cat: 'build', sec: 'Build Your Own', kind: 'byo', n: 'Build Your Own Pizza', d: 'Your size, your crust, your sauce and up to 18 toppings. Half-and-half welcome.', img: 'byo', preset: [] },
+    { id: 'byo', cat: 'build', sec: 'Build Your Own', kind: 'byo', n: 'Build Your Own Pizza', d: 'Your size, your crust, your sauce and up to 20 toppings. Half-and-half welcome.', img: 'byo', preset: [] },
     // wings & sides
     S('wings', 'wings', 'Wings', 'Traditional Wings', 'Mild or hot, enough to share. Served with Ranch.', 'wings-mild', [{ k: 'size', n: 'Size', one: true, ch: [{ n: '6 pcs', p: 9.99 }, { n: '12 pcs', p: 19.99 }] }, flavours]),
     S('boneless', 'wings', 'Wings', 'Boneless Wings', 'All the flavour, no bones. Served with Ranch.', 'boneless-mild', [{ k: 'size', n: 'Size', one: true, ch: [{ n: '6 pcs', p: 6.99 }, { n: '12 pcs', p: 12.99 }] }, flavours]),
@@ -82,7 +82,7 @@ export function createMenu(cms?: any): any {
     { id: 'bogopasta', ad: 'bogo-pasta', img: 'fettuccine', code: 'BOGOPASTA', title: '2nd Alfredo pasta 50% off', tag: 'Code BOGOPASTA', line: 'Buy 1 Alfredo pasta, get the 2nd at 50% off. Website orders only.', adds: ['alfredo-pasta', 2] },
     { id: 'bogowings', ad: 'bogo-wings', img: 'wings', code: 'BOGOWINGS', title: '2nd 12 pc wings 50% off', tag: 'Code BOGOWINGS', line: 'Buy 12 pc traditional wings, get the 2nd at 50% off. Website orders only.', adds: ['wings', 2, { size: 1 }] },
     { id: 'bogopizza', ad: 'bogo-pizza', img: 'cheese', code: 'BOGOPIZZA', title: '2nd large pizza 50% off', tag: 'Code BOGOPIZZA', line: 'Buy 1 14” large cheese pizza, get the 2nd at 50% off. Toppings at extra. Website orders only.', adds: ['cheese', 2] },
-    { id: 'freedel', ad: 'free-delivery', img: null, code: 'FREEDEL50', title: 'Free delivery over $40', tag: 'Code FREEDEL50', line: 'Free delivery on all orders above $40. Website orders only; cannot be combined with other offers.' },
+    { id: 'freedel', ad: 'free-delivery', img: null, code: 'FREEDEL40', title: 'Free delivery over $40', tag: 'Code FREEDEL40', line: 'Free delivery on all orders above $40. Website orders only; cannot be combined with other offers.' },
     { id: 'breadsticks', ad: 'free-breadsticks', img: 'breads', code: 'FREEBRDSTKS', title: 'Free breadsticks', tag: 'Code FREEBRDSTKS', line: 'Free breadsticks on your first website order.', adds: ['breadsticks', 1] },
     { id: 'lunch', ad: 'lunch', img: 'pepperoni', dine: true, title: 'Lunch under $7, in under 7 minutes', tag: 'Dine-in', line: '2 slices + a 16 oz fountain drink for $6.99, or it’s free. Add a salad for $2.99. Monday to Thursday, 11 AM to 2 PM, dine-in at Valleydale, Hoover, Highway 280 and Chelsea.' },
   ];
@@ -91,7 +91,7 @@ export function createMenu(cms?: any): any {
     BOGOPIZZA: { n: '2nd large pizza 50% off', kind: 'bogo', need: 'a second large pizza', test: large },
     BOGOWINGS: { n: '2nd 12 pc traditional wings 50% off', kind: 'bogo', need: 'a second 12 pc traditional wings', test: l => !l.free && l.id === 'wings' && l.cfg.sel && l.cfg.sel.size === 1 },
     BOGOPASTA: { n: '2nd Fettuccine Alfredo 50% off', kind: 'bogo', need: 'a second Fettuccine Alfredo', test: l => !l.free && l.id === 'alfredo-pasta' },
-    FREEDEL50: { n: 'Free delivery on orders over $40', kind: 'delivery' },
+    FREEDEL40: { n: 'Free delivery on orders over $40', kind: 'delivery' },
     FREEBRDSTKS: { n: 'Free breadsticks on your first website order', kind: 'free', item: 'breadsticks' },
   };
 
@@ -128,34 +128,55 @@ export function createMenu(cms?: any): any {
   const byo = { base: [8.49, 12.49, 14.49, 16.49], top: [1.50, 1.75, 2.25, 2.75], xcheese: [1.75, 2.00, 2.50, 3.00] };
   // crust names always say "crust" (Cauliflower crust, not Cauliflower, which reads like a topping), whatever the CMS calls them
   const crustN = (n: string) => /crust/i.test(n) ? n : n + ' crust';
-  const crusts: any[] = [{ k: 'ny', n: crustN('New York style'), add: 0 }, { k: 'thin', n: crustN('Thin & crispy'), add: 2, only: [2, 3], note: '14” & 16”' }, { k: 'cauli', n: crustN('Cauliflower'), add: 3, only: [1], note: '12”, gluten-free' }];
+  const crusts: any[] = [{ k: 'ny', n: crustN('New York style'), add: 0 }, { k: 'thin', n: crustN('Thin & crispy'), add: 2, only: [2, 3], note: '14” & 16”' }, { k: 'cauli', n: crustN('Cauliflower'), add: 3, only: [1], note: '12”, gluten-free', not: ['tikka', 'meatballs', 'nashville', 'paneer'], per: { superduper: 3.75 } }];
 
   // pricing, shared by the app and the brand pages (one bag everywhere)
   const ITEM = Object.fromEntries(items.map(i => [i.id, i])), DEAL = Object.fromEntries(deals.map(d => [d.id, d]));
   const r2 = n => Math.round(n * 100) / 100;
   const choiceP = (c, si) => c && c.p != null ? (Array.isArray(c.p) ? (c.p[si] ?? c.p[0]) : c.p) : 0;
+  // an answer offered only in some sizes (thin crust on the large vegan pizza): c.only = the size places it comes in
+  const choiceOK = (c, si) => !c || !c.only || !c.only.length || c.only.includes(si);
+  // the sizes a pizza is made in (a house pizza priced 0 in a size is not made in it: Nashville Hot is large and X-large only)
+  const sizesOf = it => [0, 1, 2, 3].filter(i => !it || it.kind !== 'pizza' || it.prices[i] > 0);
+  const sizeOK = (it, i) => sizesOf(it).includes(i);
+  // a crust in this size, on this dish; and what it adds on this dish
+  const crustOK = (cr, it, size) => !!cr && (!cr.only || size == null || cr.only.includes(size)) && !(it && (cr.not || []).includes(it.id));
+  const crustAdd = (cr, it) => cr ? (it && cr.per && cr.per[it.id] != null ? cr.per[it.id] : cr.add) : 0;
   function pizzaCfg(it, size = 2) {
+    if (!sizeOK(it, size)) { const ok = sizesOf(it); size = ok.reduce((b, x) => Math.abs(x - size) < Math.abs(b - size) ? x : b, ok[0] ?? 2); }
     const t = {}; (it.kind === 'pizza' ? it.tops : it.preset || []).forEach(k => { t[k] = { w: 'whole', x: 1 }; });
     return { size, crust: 'ny', sauce: it.sauce || 'Homemade red', cheese: 'Regular', tops: t };
   }
-  // a topping on the whole pizza costs the size's topping price; on one half, half of it (rounded up to the cent)
-  const topP = (sz, w = 'whole') => w === 'whole' ? byo.top[sz] : Math.ceil(byo.top[sz] * 50 - 1e-9) / 100;
+  // a topping on the whole pizza costs the size's topping price; on one half, half of it, the half cent dropped (as on Toast)
+  const topP = (sz, w = 'whole') => w === 'whole' ? byo.top[sz] : Math.floor(byo.top[sz] * 50 + 1e-9) / 100;
   // a deal's extra toppings (cfg.x: the pizza's place in the deal -> topping keys), each at the large pizza's price
   const dealExtras = l => Object.values<any>((l.cfg && l.cfg.x) || {}).reduce((a, v) => a + (Array.isArray(v) ? v.length : 0), 0);
+  // the side in a combo: breadsticks come with it, wings cost more; an extra dip cup is 75¢ (as on the stores' Toast site)
+  const SIDES = [{ k: 'breadsticks', n: 'Breadsticks', add: 0, dip: 'Extra marinara (2 oz)' }, { k: 'b6', n: 'Boneless wings, 6 pcs', add: 3.49, wings: true, dip: 'Ranch' },
+    { k: 't6', n: 'Traditional wings, 6 pcs', add: 4.99, wings: true, dip: 'Ranch' }, { k: 'b12', n: 'Boneless wings, 12 pcs', add: 6.49, wings: true, dip: 'Ranch' }, { k: 't12', n: 'Traditional wings, 12 pcs', add: 10, wings: true, dip: 'Ranch' }];
+  const DIP = .75;
+  const dealSize = d => d && d.size != null ? d.size : 2;
+  function dealPrice(l) {
+    const d = DEAL[l.id]; if (!d) return 0; const c = l.cfg || {}, sz = dealSize(d); let p = d.price + dealExtras(l) * byo.top[sz];
+    Object.values<any>(c.c || {}).forEach(k => { const cr = crusts.find(x => x.k === k); if (cr && crustOK(cr, null, sz)) p += crustAdd(cr, null); });
+    Object.values<any>(c.xc || {}).forEach(v => { if (v) p += byo.xcheese[sz]; });
+    (d.parts || []).forEach((pt, i) => { if (pt.kind !== 'side') return; const v = (c.p || [])[i] || {}, sd = SIDES.find(x => x.k === v.k) || SIDES[0]; p += sd.add + (+v.dip > 0 ? Math.min(+v.dip, 9) * DIP : 0); });
+    return r2(p);
+  }
   const simpleCfg = it => ({ sel: Object.fromEntries(it.groups.map(g => [g.k, g.one ? 0 : []])) });
   function unit(l) {
     if (l.free) return 0;
     if (l.kind === 'fixed') return l.unit;
-    if (l.kind === 'deal') return DEAL[l.id] ? r2(DEAL[l.id].price + dealExtras(l) * byo.top[2]) : 0;
+    if (l.kind === 'deal') return dealPrice(l);
     const it = ITEM[l.id]; if (!it) return 0;
     if (l.kind === 'simple') {
       const sel = l.cfg.sel || {}, si = sel.size || 0; let p = 0;
-      it.groups.forEach(g => { const v = sel[g.k]; if (g.one) p += choiceP(g.ch[v || 0], si); else (v || []).forEach(i => { p += choiceP(g.ch[i], si); }); });
+      it.groups.forEach(g => { const v = sel[g.k]; if (g.one) { const c = g.ch[v || 0]; if (choiceOK(c, si)) p += choiceP(c, si); } else (v || []).forEach(i => { if (choiceOK(g.ch[i], si)) p += choiceP(g.ch[i], si); }); });
       return r2(p);
     }
     const c = l.cfg, sz = c.size, house = it.kind === 'pizza';
-    let p = house ? it.prices[sz] : byo.base[sz];
-    const cr = crusts.find(x => x.k === c.crust); if (cr) p += cr.add;
+    let p = house ? it.prices[sz] || 0 : byo.base[sz];
+    const cr = crusts.find(x => x.k === c.crust); if (cr) p += crustAdd(cr, it);
     if (c.cheese === 'Extra') p += byo.xcheese[sz];
     const pre = new Set(house ? it.tops : []);
     for (const [k, v] of Object.entries<any>(c.tops || {})) p += (pre.has(k) ? v.x - 1 : v.x) * topP(sz, v.w);
@@ -163,7 +184,7 @@ export function createMenu(cms?: any): any {
   }
 
   const SP: any = {
-    items, tops, sizes, house, deals, codes, stores, cats, mcat, catering, byo, crusts, ITEM, DEAL, r2, choiceP, pizzaCfg, simpleCfg, unit, topP, dealExtras, crustN,
+    items, tops, sizes, house, deals, codes, stores, cats, mcat, catering, byo, crusts, ITEM, DEAL, r2, choiceP, choiceOK, sizesOf, sizeOK, crustOK, crustAdd, SIDES, DIP, dealSize, pizzaCfg, simpleCfg, unit, topP, dealExtras, crustN,
     sauces: ['Homemade red', 'Alfredo', 'BBQ', 'Pesto', 'Mild Buffalo', 'Tikka masala'],
     cheeses: ['Regular', 'Light', 'Extra', 'None'],
     addons: ['cheesebread', 'wings', 'two-litre', 'cookie', 'breadsticks', 'greek'],
@@ -201,6 +222,8 @@ export function createMenu(cms?: any): any {
   SP.today = (t = Date.now()) => ct.format(new Date(t));
   SP.wday = (t = Date.now()) => new Date(SP.today(t) + 'T12:00:00Z').getUTCDay();
   SP.soldOut = (x, store) => !!x && (x.out || []).some(o => o.day >= SP.today() && (o.store === 'all' || o.store === store));
+  // made only at some stores (x.only: store keys); with no store chosen yet it is shown, with the stores named
+  SP.here = (x, store) => !x || !x.only || !x.only.length || !store || x.only.includes(store);
   // opening hours of a store on a day, in hours (11, 22), or null when it is closed that day
   SP.hours = (store, t = Date.now()) => {
     const st = STORES[store] || null, d = { open: SP.rules.open, close: SP.rules.close }; if (!st) return d;
@@ -223,13 +246,13 @@ export function createMenu(cms?: any): any {
     const LEG = { wings: 'wings', breads: 'wings', salads: 'wings', extras: 'wings', pastas: 'pasta', calzones: 'pasta', subs: 'pasta', desserts: 'sweets', beverages: 'sweets' };
     const its = [...c.dishes].sort(by).filter(d => CAT[d.section]).map(d => {
       const i: any = { id: d.key, cat: d.kind === 'simple' ? LEG[d.section] || 'wings' : d.key === 'byo' ? 'build' : 'pizza', mc: d.section, sec: d.group || CAT[d.section].n, kind: d.kind, n: d.name, d: d.description || '', img: photo(d, d.image || 'cheese'), off: !!d.hidden || CAT[d.section].off, out: d.soldOut || [] };
-      if (d.photo && d.photo.opaque) i.flat = true; if (d.badge) i.tag = d.badge; if (d.small) i.small = true;
-      if (d.kind === 'pizza') { i.tops = d.toppings || []; i.prices = d.prices.map(Number); if (d.sauce && d.sauce !== 'Homemade red') i.sauce = d.sauce; if (i.prices.length !== 4 || !i.prices.every(p => p > 0)) return null; }
+      if (d.photo && d.photo.opaque) i.flat = true; if (d.badge) i.tag = d.badge; if (d.small) i.small = true; if (d.stores && d.stores.length) i.only = d.stores;
+      if (d.kind === 'pizza') { i.tops = d.toppings || []; i.prices = (d.prices || []).map(Number); if (d.sauce && d.sauce !== 'Homemade red') i.sauce = d.sauce; const pf = (d.prefs || []).map(x => x && typeof x === 'object' ? x.name : x).filter(Boolean); if (pf.length) i.prefs = pf; if (i.prices.length !== 4 || !i.prices.some(p => p > 0) || !i.prices.every(p => p >= 0)) return null; }
       else if (d.kind === 'byo') i.preset = d.toppings || [];
       else {
         const sz = (d.sizes || []).filter(x => x.name); i.groups = [];
         if (sz.length) i.groups.push({ k: 'size', n: 'Size', one: true, ch: sz.map(x => ({ n: x.name, p: num(x.price, 0) })) });
-        (d.choices || []).forEach((g, gi) => { const ch = (g.options || []).filter(o => o.name).map(o => ({ n: o.name, ...(o.prices && o.prices.length ? { p: o.prices.length === 1 ? +o.prices[0] : o.prices.map(Number) } : {}) })); if (ch.length) i.groups.push({ k: g.key || 'c' + gi, n: g.title, ...(g.pick === 'one' ? { one: true } : g.pick === 'upto1' ? { max: 1 } : {}), ch }); });
+        (d.choices || []).forEach((g, gi) => { const ch = (g.options || []).filter(o => o.name).map(o => ({ n: o.name, ...(o.prices && o.prices.length ? { p: o.prices.length === 1 ? +o.prices[0] : o.prices.map(Number) } : {}), ...(o.sizes && o.sizes.length ? { only: o.sizes.map(Number) } : {}) })); if (ch.length) i.groups.push({ k: g.key || 'c' + gi, n: g.title, ...(g.pick === 'one' ? { one: true } : g.pick === 'upto1' ? { max: 1 } : {}), ch }); });
         if (!i.groups.length || !i.groups[0].one || !i.groups[0].ch.some(x => choiceP(x, 0) > 0)) return null;
       }
       return i;
@@ -238,14 +261,16 @@ export function createMenu(cms?: any): any {
     const tp = [...c.toppings].sort(by).map(t => ({ k: t.key, n: t.name, byo: t.inBuilder !== false, off: !!t.hidden, out: t.soldOut || [], ...(t.photo && t.photo.url ? { img: 'u:' + t.photo.url } : {}) }));
     const b = c.builder; if (b.sizes.length !== 4) throw new Error('sizes');
     const sz = b.sizes.map(x => ({ in: x.inches, n: x.name }));
-    const cr = b.crusts.filter((x, n) => !n || !x.hidden).map(x => ({ k: x.key, n: crustN(x.name), add: num(x.add, 0), ...(x.only && x.only.length ? { only: x.only.map(Number) } : {}), ...(x.note ? { note: x.note } : {}) }));
+    const cr = b.crusts.filter((x, n) => !n || !x.hidden).map(x => ({ k: x.key, n: crustN(x.name), add: num(x.add, 0), ...(x.only && x.only.length ? { only: x.only.map(Number) } : {}), ...(x.note ? { note: x.note } : {}),
+      ...(x.notFor && x.notFor.length ? { not: x.notFor } : {}), ...(x.dishAdds && x.dishAdds.some(y => y && y.dish) ? { per: Object.fromEntries(x.dishAdds.filter(y => y && y.dish).map(y => [y.dish, num(y.add, 0)])) } : {}) }));
     const day = SP.today(), wd = SP.wday();
     const large = l => !l.free && (l.kind === 'pizza' || l.kind === 'byo') && l.cfg.size === 2, cd = {};
     const ds = [...c.deals].sort(by).map(d => {
       const live = !d.hidden && (!d.starts || d.starts <= day) && (!d.ends || d.ends >= day) && (d.kind === 'dine' || !(d.days || []).length || d.days.map(Number).includes(wd));
       const x: any = { id: d.key, ad: d.photo && d.photo.url ? 'u:' + d.photo.url : d.ad || null, img: d.image || (d.kind === 'code' ? (IT[d.dish] || {}).img || null : 'pepperoni'), title: d.title, tag: d.tag || '', line: d.line || '', off: !live };
       if (d.price != null && d.kind !== 'code') x.price = +d.price; if (d.was) x.was = +d.was;
-      if (d.kind === 'bundle') { x.parts = (d.parts || []).map(p => ({ n: p.name, kind: p.kind })); if (!(x.price > 0)) x.off = true; }
+      if (d.stores && d.stores.length) x.only = d.stores;
+      if (d.kind === 'bundle') { x.parts = (d.parts || []).map(p => ({ n: p.name, kind: p.kind })); x.size = d.pizzaSize >= 1 && d.pizzaSize <= 4 ? d.pizzaSize - 1 : 2; if (!(x.price > 0)) x.off = true; }
       if (d.kind === 'dine') { x.dine = true; x.days = (d.days || []).map(Number); }
       if (d.kind === 'code') {
         x.code = String(d.code || '').toUpperCase(); if (!x.code) x.off = true;
@@ -255,7 +280,8 @@ export function createMenu(cms?: any): any {
         if (x.code && !x.off) cd[x.code] = d.rule === 'bogo' ? { n: d.codeName || d.title, kind: 'bogo', off: num(d.percent, 50) / 100, need: d.needs || 'a second one', test: d.dish === '_large' ? large : l => !l.free && l.id === d.dish && (si == null || (l.cfg.sel && l.cfg.sel.size === si)) }
           : d.rule === 'free' ? { n: d.codeName || d.title, kind: 'free', item: d.dish }
             : d.rule === 'delivery' ? { n: d.codeName || d.title, kind: 'delivery', over: num(d.minimum, num(c.settings.freeDeliveryOver, 40)) }
-              : { n: d.codeName || d.title, kind: d.rule, amount: num(d.percent, 0), over: num(d.minimum, 0) };
+              : { n: d.codeName || d.title, kind: d.rule, amount: num(d.percent, 0), over: num(d.minimum, 0), ...(d.deliveryOnly ? { mode: 'delivery' } : {}), ...(d.newOnly ? { first: true } : {}) };
+        if (x.code && !x.off && x.only) cd[x.code].only = x.only;
       }
       return x;
     });

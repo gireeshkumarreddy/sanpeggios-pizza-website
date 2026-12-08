@@ -22,6 +22,7 @@ export default function ReviewSheet({ wallet, who, pay }: { wallet: string | nul
         <Row i={del ? 'moto' : 'store'} b={del ? 'Delivery to ' + addr : 'Pickup at Sanpeggio’s ' + st.n} sm={del ? 'From Sanpeggio’s ' + st.n : addr} />
         <Row i="clock" b={`${del ? 'Arrives' : 'Ready'} ${sch ? (fmtDay(r).toLowerCase() === 'today' ? 'today at ' : fmtDay(r) + ' at ') : 'about '}${fmtT(r)}`} sm={sch ? 'Scheduled' : 'As soon as possible'} />
         <Row i="user" b={who.name} sm={who.phone ? who.phone + ' · we’ll text you when it’s ' + (del ? 'on its way' : 'ready') : ''} />
+        {!del && S.curb ? <Row i="store" b="Curbside pickup" sm={S.car || ''} /> : null}
         {del ? <Row i="edit" b={S.drop === 'door' ? 'Leave it at the door' : 'Hand it to me'} sm={S.note || ''} /> : S.note ? <Row i="edit" b="Note for the kitchen" sm={S.note} /> : null}
         <Row i="card" b={pay} sm={LIVE ? '' : 'Preview: nothing is charged'} />
       </div>

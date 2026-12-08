@@ -99,8 +99,8 @@ function Field({ f, v, path, row }: { f: Doc; v: any; path: string; row?: Doc })
       return <fieldset className="f"><legend>{f.label}</legend><div className="cols">{l.map((n, i) => <label key={i} className="f"><span style={{ color: 'var(--mute)' }}>{n}</span><span className="cash" style={cashStyle}><NumBox value={(v || [])[i]} cash onValue={at(i)} /></span></label>)}</div><Help f={f} /></fieldset>;
     }
     case 'many': {
-      const o = options(D, f), sel: any[] = v || [];
-      if (['day', 'pizzaSizeIndex'].includes(f.from)) {
+      const sel: any[] = v || [], o: [any, string][] = f.from === 'dishSizeIndex' ? (E.val.sizes || []).map((s: Doc, i: number) => [i, s.name || 'Size ' + (i + 1)]) : options(D, f);
+      if (['day', 'pizzaSizeIndex', 'dishSizeIndex'].includes(f.from)) {
         const pick = (k: any) => C.upd(path, (cur) => { const s = new Set(cur || []); if (s.has(k)) s.delete(k); else s.add(k); return [...s]; });
         return <fieldset className="f"><legend>{f.label}</legend><div className="chips wrap" style={{ padding: 0 }}>{o.map(([k, n]) => <button key={String(k)} className={'chip' + (sel.includes(k) ? ' on' : '')} type="button" aria-pressed={sel.includes(k)} onClick={() => pick(k)}>{n}</button>)}</div><p className="hint">{sel.length ? '' : f.from === 'day' ? 'None chosen = every day.' : 'None chosen = every size.'}</p></fieldset>;
       }

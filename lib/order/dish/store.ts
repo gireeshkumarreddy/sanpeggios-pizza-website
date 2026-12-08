@@ -1,7 +1,7 @@
 // The store and time sheet's rules (the old SS object): find the phone's location, check a delivery address,
 // and confirm the choice (the bag is checked again when the store changes).
 import {
-  S, D, R, ITEM, STORE, persist, nearest, asapOK, nextSlot, track, liveOrders, whenTxt, soldLines, miles, prepOf, RECHECK, setRecheck,
+  S, D, R, ITEM, STORE, persist, nearest, asapOK, nextSlot, track, liveOrders, whenTxt, soldLines, miles, prepOf, RECHECK, setRecheck, outLine,
 } from '../engine';
 import { ui, closeSheet, toast, emitUI } from '../ui';
 import { openBag } from '../bag-actions';
@@ -56,7 +56,7 @@ export function confirmStore(SS: StoreSt, checked?: boolean) {
   track('store_confirmed', { first, how: S.locFrom || 'list', switched: !!(was && was !== S.store) });
   const then = SS.then; if (was && was !== S.store && S.cart.length) setRecheck({ from: was, fromN: STORE[was] ? STORE[was].n : '', to: S.store }); persist(); closeSheet(); emitUI();
   const lv = liveOrders()[0]; toast({ t: `${lv ? 'Next order: ' : ''}${S.mode === 'delivery' ? 'delivery from' : 'pickup at'} ${STORE[S.store].n}${S.mode === 'delivery' && SS.miles != null ? `, ${SS.miles.toFixed(1)} mi away` : ''}`.replace(/^./, c => c.toUpperCase()), s: lv ? `Order SP ${lv.id} stays at ${STORE[lv.store].n}.` : S.mode === 'delivery' ? `To ${S.addr}` : whenTxt(false), ms: lv ? 3600 : 3200 });
-  if (RECHECK && RECHECK.to === S.store && RECHECK.from === was) { const sold = soldLines(); setTimeout(() => toast({ t: `Your bag is checked for ${STORE[S.store].n}`, s: sold.length ? `${sold.map((l: any) => ITEM[l.id].n).join(', ')} ${sold.length > 1 ? 'are' : 'is'} sold out there today.` : `All ${S.cart.reduce((a: number, l: any) => a + l.qty, 0)} items are available, same prices.`, acts: view === 'bag' ? [] : [['View bag', openBag]], ms: 5200 }), 450); }
+  if (RECHECK && RECHECK.to === S.store && RECHECK.from === was) { const sold = soldLines(); setTimeout(() => toast({ t: `Your bag is checked for ${STORE[S.store].n}`, s: sold.length ? (sold.length > 1 ? `${sold.map((l: any) => ITEM[l.id].n).join(', ')} can’t be ordered there today.` : `${ITEM[sold[0].id].n} ${outLine(ITEM[sold[0].id])}.`) : `All ${S.cart.reduce((a: number, l: any) => a + l.qty, 0)} items are available, same prices.`, acts: view === 'bag' ? [] : [['View bag', openBag]], ms: 5200 }), 450); }
   if (view === 'menu' && first) scrollTo({ top: 0 });
   if (then) setTimeout(then, 350);
 }

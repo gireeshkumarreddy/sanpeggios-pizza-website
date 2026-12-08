@@ -76,6 +76,8 @@ const OPT: Record<string, (D: Data) => Opt[]> = {
   dishOrLarge: (D) => [['_large', 'Any large pizza'], ...OPT.dish(D)],
   day: () => [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [0, 'Sunday']],
   pizzaSizeIndex: (D) => D.content.builder.sizes.map((s: Doc, i: number) => [i, `${s.inches} ${s.name}`]),
+  store: (D) => sorted(D, 'store').map((s) => [s.key, s.name]),
+  dishSizeIndex: () => [0, 1, 2, 3, 4, 5].map((i) => [i, `Size ${i + 1}`]),
 };
 export const options = (D: Data, f: Doc): Opt[] => (Array.isArray(f.from) ? f.from : OPT[f.from](D)).filter((x: Opt) => !(f.not || []).includes(x[0]));
 export const dayName = (D: Data, day: number) => (OPT.day(D).find((x) => x[0] === day) || [])[1];

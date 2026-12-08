@@ -1,7 +1,7 @@
 // What the menu's buttons do: add with one tap, take one off, favourites, the diet filter, reorder, and the store check
 // that every add goes through. Dish sheets live in dish-actions.ts, the bag and checkout in bag-actions.ts.
 import {
-  S, D, ITEM, STORE, save, clone, addLine, sig, needs, out, outTxt, shutTxt, soldLines, simpleCfg, pizzaCfg, lineDesc, quickLine,
+  S, D, ITEM, STORE, save, clone, addLine, sig, needs, out, outTxt, outLine, shutTxt, soldLines, simpleCfg, pizzaCfg, lineDesc, quickLine,
   pairsOf, combosFor, sideName, pick, sideLine, favOf, lineTitle, lineImg, uid, shortName, liveOrders, orderWhere, digits,
 } from './engine';
 import { ui, emitUI, toast, go, closeSheet } from './ui';
@@ -18,7 +18,7 @@ export function needStore(fn: () => void, msg?: string) { if (S.store) return fn
 // checkout is only possible when the store takes orders and nothing in the bag is sold out
 export function blocked(): boolean {
   const m = shutTxt(); if (m) { toast({ t: 'Online orders are paused', s: m, ms: 6000 }); return true; }
-  const g = soldLines(); if (g.length) { toast({ t: `${ITEM[g[0].id].n} is sold out today`, s: 'Please take it out of your bag, or pick another store.', ms: 6000 }); if (ui.route.name !== 'bag') go('bag'); return true; }
+  const g = soldLines(); if (g.length) { toast({ t: `${ITEM[g[0].id].n} ${outLine(ITEM[g[0].id])}`, s: 'Please take it out of your bag, or pick another store.', ms: 6000 }); if (ui.route.name !== 'bag') go('bag'); return true; }
   return false;
 }
 
@@ -27,7 +27,7 @@ export function quickAdd(id: string, from?: Element | null) {
   const it = ITEM[id]; if (it.id === 'byo') return openBuilder(); if (needs(it).length) return openItem(it.id);
   const card = from && (from as Element).closest('.item, .addon, .res, .fav'), im = card && card.querySelector('img');
   needStore(() => {
-    if (out(it)) { toast({ img: it.img, t: it.n, s: outTxt() }); return; }
+    if (out(it)) { toast({ img: it.img, t: it.n, s: outTxt(it) }); return; }
     const l = it.kind === 'simple' ? { kind: 'simple', id: it.id, cfg: simpleCfg(it), qty: 1 } : { kind: it.kind, id: it.id, cfg: pizzaCfg(it), qty: 1 };
     const before = clone(S.cart); addLine(l); fly(im); markAdded(it.id); bump();
     const added = S.cart.find((x: any) => sig(x) === sig(l));
