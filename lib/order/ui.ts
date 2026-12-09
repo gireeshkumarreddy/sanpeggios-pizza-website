@@ -9,7 +9,7 @@ export type Sheet = { kind: string; props: any; opts: SheetOpts; key: number } |
 export type ToastAct = [string, () => void];
 export type Toast = { t: string; s?: string; img?: string | null; acts?: ToastAct[]; ms?: number; top?: boolean; key: number } | null;
 
-export const VIEWS = ['menu', 'deals', 'bag', 'checkout', 'order', 'confirmed', 'orders', 'more', 'build', 'search'];
+export const VIEWS = ['menu', 'deals', 'bag', 'checkout', 'order', 'confirmed', 'orders', 'more', 'build', 'search', 'account'];
 export const ui: { route: Route; prev: string; sheet: Sheet; toast: Toast; toastOn: boolean; mounted: boolean; diet: string; bagSheet: boolean } =
   { route: { name: 'menu' }, prev: '', sheet: null, toast: null, toastOn: false, mounted: false, diet: '', bagSheet: false };
 

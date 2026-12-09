@@ -118,7 +118,7 @@ export default function Checkout(_: { arg?: string }) {
           {LIVE ? null : <p className="note"><I n="card" /><span>Preview: nothing is charged and card details are never saved. Use 4242 4242 4242 4242 to try it, or 4000 0000 0000 0002 to see a declined card.</span></p>}
         </> : <p className="note"><I n="store" /><span>Pay at the counter when you pick it up at {st.n}.</span></p>}
         <TipBlock t={t} />
-        {S.profile ? <RwRow t={t} /> : <button className="reward-row" type="button" data-act="account" onClick={openAccount}>{COIN}<span className="grow">Earn <b>{Math.floor(t.sub - t.disc)} points</b> on this order. <u>Sign in or join</u> (optional)</span></button>}
+        {S.profile ? <RwRow t={t} /> : <button className="reward-row" type="button" data-act="account" onClick={() => openAccount()}>{COIN}<span className="grow">Earn <b>{Math.floor(t.sub - t.disc)} points</b> on this order. <u>Sign in or join</u> (optional)</span></button>}
         <div id="co-sum"><SumRows t={t} /></div>
       </form>
       <div className="foot-bar"><button className={'btn' + (busy ? ' busy' : '')} type="button" data-act="place" id="co-place" disabled={!!busy} aria-busy={busy ? 'true' : undefined} onClick={() => review(null)}>

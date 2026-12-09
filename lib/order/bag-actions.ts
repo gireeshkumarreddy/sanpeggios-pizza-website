@@ -9,10 +9,11 @@ import { ui, openSheet, closeSheet, go, isWide, emitUI, toast, reduce, subscribe
 import { bump } from './fx';
 import { needStore, blocked, toggleFav } from './actions';
 import { openItem, openDeal } from './dish-actions';
+import { JOIN_PTS, addPts, signOut } from './account';
 
 const smooth = (): ScrollBehavior => reduce() ? 'auto' : 'smooth';
-// as the stores' Toast rewards: 25 points just for signing up, then a point for every dollar
-export const JOIN_PTS = 25;
+// as the stores' Toast rewards: 25 points just for signing up, then a point for every dollar (kept with the accounts)
+export { JOIN_PTS } from './account';
 const later = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn));   // once the screen shows the change
 
 // ------------------------------------------------------------------ opening the bag, the account, checkout
@@ -22,10 +23,20 @@ export function openBag() {
   openSheet('bag', {}, { cls: 'bagsh', label: 'Your bag', onClose: () => { ui.bagSheet = false; emitUI(); } });
   ui.bagSheet = true; emitUI();
 }
-// the account sheet's field errors ("Add your name.")
-export const ACCT: { err: { name?: string; phone?: string } } = { err: {} };
-export function openAccount() { if (S.profile) { go('orders'); return; } ACCT.err = {}; openSheet('account', {}, { label: 'Sign in or join', focus: '#acct input' }); }
-export function checkout() { if (!S.store) return needStore(() => go('checkout')); if (!blocked()) go('checkout'); }
+// signed in: the account screen; otherwise sign in or join (a mobile number and a texted code). The props can fill in the
+// number and name (an order just placed) and add that order's points when a new account is made from it.
+export function openAccount(props?: { phone?: string; name?: string; fromOrder?: string | number } | Event | { nativeEvent: Event }) {
+  if (S.profile) { go('account'); return; }
+  const fill = props && !('target' in props) && !('nativeEvent' in props) ? props : {};   // used as a click handler too
+  openSheet('account', { mode: 'signin', ...fill }, { label: 'Sign in or join', focus: '#acct-phone' });
+}
+export const afterSignIn = () => redrawCheckout();
+export function checkout() { if (!S.store) return needStore(() => go('checkout')); if (!blocked()) { savedNote(); go('checkout'); } }
+// delivering to a saved address: its note for the driver fills the drop-off note (the customer can still change it)
+function savedNote() {
+  const a = S.mode === 'delivery' && S.addrId && S.profile && (S.profile.addresses || []).find((x: any) => x.id === S.addrId);
+  if (a && a.notes && !(S.note || '').trim()) { S.note = a.notes; persist(); }
+}
 
 // ------------------------------------------------------------------ the bag's buttons (every change can be undone from the toast)
 const line = (id: string) => S.cart.find((x: any) => x.uid === id);
@@ -179,7 +190,7 @@ export function place(wallet: string | null, who?: any) {
     const o = { id, placed: Date.now(), hold: Date.now() + HOLD, code: t.code, when: S.when, ready, mode: S.mode, store: S.store, addr: S.addr, lines: clone(S.cart), totals: t, name: who.name, phone: who.phone, pay: wallet || (!cardOn() ? 'Pay at pickup' : 'Card'), src: SRC, note: S.note || '', drop: S.mode === 'delivery' ? (S.drop || 'hand') : '', curb: S.mode !== 'delivery' && S.curb ? (S.car || '').trim() || 'Curbside' : '', skip: 0, scheduled: !!(S.when && S.when > Date.now()) };
     track('order_confirmed', { order_id: 'SP' + id, value: t.total, code: t.code || null, tip: t.tip, items: t.count, scheduled: o.scheduled, pay: o.pay });
     S.orders.unshift(o); S.orders = S.orders.slice(0, 20);
-    if (S.profile) { S.profile.points += Math.floor(t.sub - t.disc); if (S.cart.some((l: any) => l.free) || t.rw) S.profile.points -= R.reward; } S.redeem = false;
+    if (S.profile) { const e = Math.floor(t.sub - t.disc), used = S.cart.some((l: any) => l.free) || t.rw; S.profile.points += e; addPts(e, `Order SP ${id}`); if (used) { S.profile.points -= R.reward; addPts(-R.reward, `Reward used · ${rwGift()}`); } } S.redeem = false;
     S.guest = { name: who.name, phone: who.phone }; S.cart = []; upSeen(0); S.code = ''; S.tip = null; S.note = ''; S.when = null; persist(); PLACING = false; CK.busy = null; go('confirmed/' + id);
   }, wallet ? 1400 : 1100);
 }
@@ -218,7 +229,7 @@ export function cancelOrder(id: string | number) {
   const o = S.orders.find((x: any) => String(x.id) === String(id)); if (!o) return;
   if (!(o.hold > Date.now())) { toast({ t: 'It’s already in the kitchen', s: `Call ${STORE[o.store].n} to change it: ${STORE[o.store].ph}` }); return; }
   S.orders = S.orders.filter((x: any) => x !== o); S.cart = clone(o.lines); S.code = o.code || ''; S.when = o.when || null;
-  if (S.profile) { S.profile.points -= Math.floor(o.totals.sub - o.totals.disc); if (o.lines.some((l: any) => l.free) || o.totals.rw) S.profile.points += R.reward; }
+  if (S.profile) { const e = Math.floor(o.totals.sub - o.totals.disc), used = o.lines.some((l: any) => l.free) || o.totals.rw; S.profile.points -= e; addPts(-e, `Order SP ${o.id} cancelled`); if (used) { S.profile.points += R.reward; addPts(R.reward, 'Reward given back'); } }
   S.seq = Math.max(1041, S.seq - (S.seq === o.id ? 1 : 0)); save(); go('bag');
   toast({ t: 'Order cancelled', s: 'Nothing was sent or charged. Your bag is just as you left it.' });
 }
@@ -234,23 +245,12 @@ export function calendar(o: any) {
 }
 
 // ------------------------------------------------------------------ account
-export function acctOk() {
-  const f = document.getElementById('acct') as HTMLFormElement | null; if (!f) return;
-  const n = String(el(f, 'name')?.value || '').trim(), raw = String(el(f, 'phone')?.value || ''), p = digits(raw);
-  ACCT.err = {};
-  if (n.length < 2) ACCT.err.name = 'Add your name.';
-  if (!(p.length === 10 || (p.length === 11 && p[0] === '1'))) ACCT.err.phone = 'Enter a 10-digit US mobile number.';
-  if (ACCT.err.name || ACCT.err.phone) { emitUI(); return; }
-  S.profile = { name: n, phone: fmtPhone(raw.trim()), points: JOIN_PTS }; redrawCheckout(); save(); closeSheet();
-  toast({ t: `Welcome, ${n.split(' ')[0]}`, s: `${JOIN_PTS} points for joining. You’ll earn a point for every dollar from your next order.` });
-}
-// the confirmation's "Save": an account from the order's name and phone, with its points
+// the confirmation's "Join": sign in with the order's number (a texted code) and keep this order's points
 export function acctQuick(id: string | number) {
   const o = S.orders.find((x: any) => String(x.id) === String(id)); if (!o || S.profile) return;
-  const pts = JOIN_PTS + Math.floor(o.totals.sub - o.totals.disc); S.profile = { name: o.name, phone: o.phone, points: pts }; save();
-  toast({ t: `Welcome, ${String(o.name).split(' ')[0]}`, s: `${pts} points added. ${R.reward} points = ${rwGift()}.` });
+  openAccount({ phone: o.phone, name: o.name, fromOrder: o.id });
 }
-export function signout() { S.profile = null; save(); }
+export function signout() { void signOut().then(() => toast({ t: 'Signed out', s: 'Your bag and orders stay on this device. Sign in any time to earn points.' })); }
 export function resetAll() {
   if (!confirm('Clear your bag, orders and favorites in this browser?')) return;
   try { localStorage.removeItem(KEY); } catch (e) { /* private window */ }
