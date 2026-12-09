@@ -10,5 +10,6 @@ import AccountSheet from './AccountSheet';
 import UpsellSheet from './UpsellSheet';
 import CaterSheet from './CaterSheet';
 import ZoomSheet from './ZoomSheet';
+import { DetailsSheet, AddrSheet, DeleteSheet } from './AccountEdit';
 
-export const SHEETS: Record<string, ComponentType<any>> = { item: ItemSheet, simple: SimpleSheet, deal: DealSheet, store: StoreSheet, bag: BagSheet, review: ReviewSheet, account: AccountSheet, up: UpsellSheet, cater: CaterSheet, zoom: ZoomSheet };
+export const SHEETS: Record<string, ComponentType<any>> = { item: ItemSheet, simple: SimpleSheet, deal: DealSheet, store: StoreSheet, bag: BagSheet, review: ReviewSheet, account: AccountSheet, up: UpsellSheet, cater: CaterSheet, zoom: ZoomSheet, 'acct-details': DetailsSheet, 'acct-addr': AddrSheet, 'acct-del': DeleteSheet };

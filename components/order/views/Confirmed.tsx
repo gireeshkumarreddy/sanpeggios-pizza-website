@@ -56,7 +56,7 @@ export default function Confirmed({ arg }: { arg?: string }) {
         {o.lines.map((l: any) => <div className="tk-line" key={l.uid}><div><b>{l.qty} × {lineTitle(l)}</b><small>{lineDesc(l)}</small></div><span>{l.free ? 'Free' : money(unit(l) * l.qty)}</span></div>)}
         <OrderSum o={o} />
       </section>
-      {S.profile ? null : <section className="card cf-acct"><img className="rw-ic" src="/assets/img/app/rewards-coin.webp" alt="" width={44} height={44} /><div className="grow"><b>Save this order for one-tap reorder</b><small>One tap makes an account with {o.name}{o.phone ? ' and ' + o.phone : ''} and adds the {pts} points from this order.{LIVE ? '' : ' Preview: kept in this browser only.'}</small></div><button className="btn sm" type="button" data-act="acct-quick" data-id={o.id} onClick={() => acctQuick(o.id)}>Save</button></section>}
+      {S.profile ? null : <section className="card cf-acct"><img className="rw-ic" src="/assets/img/app/rewards-coin.webp" alt="" width={44} height={44} /><div className="grow"><b>Keep the {pts} points from this order</b><small>Join with {o.phone || 'your mobile number'}: we text you a code, that’s all. One-tap reorder and favorites on every device too.</small></div><button className="btn sm" type="button" data-act="acct-quick" data-id={o.id} onClick={() => acctQuick(o.id)}>Join</button></section>}
     </div>
   );
 }

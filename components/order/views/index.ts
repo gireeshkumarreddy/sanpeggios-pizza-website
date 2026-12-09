@@ -10,5 +10,6 @@ import Orders from './Orders';
 import More from './More';
 import Build from './Build';
 import Search from './Search';
+import Account from './Account';
 
-export const VIEW: Record<string, ComponentType<{ arg?: string }>> = { menu: Menu, deals: Deals, bag: Bag, checkout: Checkout, confirmed: Confirmed, order: Tracker, orders: Orders, more: More, build: Build, search: Search };
+export const VIEW: Record<string, ComponentType<{ arg?: string }>> = { menu: Menu, deals: Deals, bag: Bag, checkout: Checkout, confirmed: Confirmed, order: Tracker, orders: Orders, more: More, build: Build, search: Search, account: Account };

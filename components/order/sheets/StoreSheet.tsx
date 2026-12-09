@@ -8,6 +8,7 @@ import { emitUI, reduce } from '@/lib/order/ui';
 import { type StoreSt, storePrep, confirmStore, locate, checkAddr } from '@/lib/order/dish/store';
 import { esc, loadCSS, loadScript } from '@/lib/order/dish/util';
 import { I } from '../bits';
+import { addrText, type Addr } from '@/lib/order/account';
 import { Head } from '../dish/parts';
 
 // the store map: real Birmingham streets (Leaflet + OpenStreetMap tiles, warmed to the brand), loaded only when this sheet opens.
@@ -112,7 +113,13 @@ function Store({ SS }: { SS: StoreSt }) {
 
   const set = (f: () => void) => { f(); emitUI(); };
   const pick = (id: string) => set(() => { SS.store = id; });
-  const mode = (m: string) => { set(() => { SS.mode = m; SS.err = ''; SS.errRetry = false; if (m === 'delivery') SS.q = ''; }); if (m === 'delivery') setTimeout(() => { const a = document.getElementById('ss-addr'); a && a.focus(); }, 50); };
+  // a signed-in customer's saved addresses: one tap fills the address (the default one is there already)
+  const saved: Addr[] = (S.profile && S.profile.addresses) || [], pickAddr = (a: Addr) => set(() => { SS.addr = addrText(a); SS.addrId = a.id; SS.addrNote = a.notes || ''; SS.err = ''; SS.checking = ''; });
+  const mode = (m: string) => {
+    const def = saved.find(a => a.isDefault);
+    set(() => { SS.mode = m; SS.err = ''; SS.errRetry = false; if (m === 'delivery') { SS.q = ''; if (!SS.addr.trim() && def) { SS.addr = addrText(def); SS.addrId = def.id; SS.addrNote = def.notes || ''; } } });
+    if (m === 'delivery' && !SS.addr.trim()) setTimeout(() => { const a = document.getElementById('ss-addr'); a && a.focus(); }, 50);
+  };
   const onQ = (v: string) => {
     SS.q = v; const z = v.trim();
     if (/^\d{5}$/.test(z)) { const c = (ZIPS as any)[z]; if (c) { S.loc = { lat: c[0], lon: c[1] }; S.locFrom = 'zip'; S.locZip = z; persist(); SS.q = ''; SS.store = nearest(); emitUI(); qRef.current?.blur(); return; } }
@@ -127,7 +134,7 @@ function Store({ SS }: { SS: StoreSt }) {
       {SS.first && !S.loc ? <><button className="btn line near-btn" type="button" data-act="locate" onClick={() => locate()}><I n="loc" />Find the nearest store</button><p className="lede near-or">or type your ZIP code below. Prices, deals and ready times are set by each store.</p></>
         : SS.first && S.loc ? <p className="lede near-or">{S.locFrom === 'zip' ? `Nearest to ${S.locZip}` : 'Nearest to you'} is at the top. Prices, deals and ready times are set by each store.</p> : null}
       <div className="seg" role="radiogroup" aria-label="Pickup or delivery" style={{ '--at': SS.mode === 'delivery' ? 1 : 0 } as CSSProperties}><button type="button" role="radio" aria-checked={SS.mode === 'pickup'} data-act="ss-mode" data-mode="pickup" onClick={() => mode('pickup')}><I n="box" />Pickup</button><button type="button" role="radio" aria-checked={SS.mode === 'delivery'} data-act="ss-mode" data-mode="delivery" onClick={() => mode('delivery')}><I n="moto" />Delivery</button></div>
-      {SS.mode === 'delivery' ? <><label className="field" style={{ marginTop: 12 }}><span>Deliver to</span><input id="ss-addr" autoComplete="street-address" placeholder="House number, street, city" value={SS.addr} onChange={e => set(() => { SS.addr = e.target.value; SS.err = ''; SS.checking = ''; })} /></label>{SS.err ? <p className="addr-err" role="alert">{SS.err}{SS.errRetry ? <> <button type="button" className="link" data-act="ss-retry" onClick={() => checkAddr(SS)}>Try again</button></> : null}{SS.errPick ? <> <button type="button" className="link" data-act="ss-mode" data-mode="pickup" onClick={() => mode('pickup')}>Pick up instead</button></> : null}</p> : null}</> : null}
+      {SS.mode === 'delivery' ? <><label className="field" style={{ marginTop: 12 }}><span>Deliver to</span><input id="ss-addr" autoComplete="street-address" placeholder="House number, street, city" value={SS.addr} onChange={e => set(() => { SS.addr = e.target.value; SS.addrId = ''; SS.addrNote = ''; SS.err = ''; SS.checking = ''; })} /></label>{saved.length ? <div className="chips ss-saved" role="group" aria-label="Your saved addresses">{saved.map(a => <button key={a.id} type="button" className="chip" aria-pressed={SS.addrId === a.id} data-act="ss-saved" onClick={() => pickAddr(a)}><I n="pin" />{a.label}</button>)}</div> : null}{SS.err ? <p className="addr-err" role="alert">{SS.err}{SS.errRetry ? <> <button type="button" className="link" data-act="ss-retry" onClick={() => checkAddr(SS)}>Try again</button></> : null}{SS.errPick ? <> <button type="button" className="link" data-act="ss-mode" data-mode="pickup" onClick={() => mode('pickup')}>Pick up instead</button></> : null}</p> : null}</> : null}
       {SS.mode === 'delivery' ? null : <div className="search-row"><input id="ss-q" ref={qRef} type="search" placeholder="City, ZIP or store" aria-label="Find a store by city, ZIP or name" value={SS.q} onChange={e => onQ(e.target.value)} />{SS.first && !S.loc ? null : <button className={'locate' + (SS.busy ? ' busy' : '')} type="button" data-act="locate" aria-label="Use my location" onClick={() => locate()}><I n="loc" /></button>}</div>}
       {/* the map stays in view while the stores scroll under it (phones), and moves to the store chosen */}
       <div className="smap-pin">{mapBox}</div>

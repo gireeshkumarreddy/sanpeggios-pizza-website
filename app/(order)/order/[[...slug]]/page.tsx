@@ -8,7 +8,7 @@ export const revalidate = 10;
 export const dynamicParams = true;
 // the main screens are built ahead; any other address is built on its first visit and then cached the same way
 export function generateStaticParams() {
-  return [[], ['deals'], ['bag'], ['checkout'], ['orders'], ['more'], ['build'], ['search']].map(slug => ({ slug }));
+  return [[], ['deals'], ['bag'], ['checkout'], ['orders'], ['more'], ['build'], ['search'], ['account']].map(slug => ({ slug }));
 }
 
 export default async function OrderPage({ params }: { params: Promise<{ slug?: string[] }> }) {

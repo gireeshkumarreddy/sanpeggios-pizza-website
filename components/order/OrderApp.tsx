@@ -11,6 +11,7 @@ import { afterSplash, crew } from '@/lib/order/fx';
 import { startCrew } from '@/lib/order/crew';
 import { openStore, dealCfg, locateIfAllowed } from '@/lib/order/dish-actions';
 import { openBag } from '@/lib/order/bag-actions';
+import { fixProfile, refreshMe } from '@/lib/order/account';
 import { warmMap } from './sheets/StoreSheet';
 import Sprite from './Sprite';
 import { Header, Tabs, Rail, Pane, Toast } from './Frame';
@@ -38,11 +39,11 @@ export default function OrderApp({ cms, path }: { cms: any; path: string }) {
 
   useEffect(() => {
     if (started) return; started = true;
-    initSource(); loadState();
+    initSource(); loadState(); fixProfile(); refreshMe();
     const qs = new URLSearchParams(location.search);
     // an old style link (#menu, #bag, #order/1042) becomes the screen's address
     const h = location.hash.slice(1);
-    if (h && /^(menu|deals|bag|checkout|order|orders|more|build|search)\b/.test(h)) history.replaceState(null, '', P(h) + location.search);
+    if (h && /^(menu|deals|bag|checkout|order|orders|more|build|search|account)\b/.test(h)) history.replaceState(null, '', P(h) + location.search);
     // M1: a link can set the store, pickup or delivery and a deal: /order?store=chelsea&type=delivery&deal=family-night
     if (qs.get('store') && STORE[qs.get('store')!] && !STORE[qs.get('store')!].off) { S.store = qs.get('store'); S.storeAt = Date.now(); }
     const ty = qs.get('type') || qs.get('mode'); if (ty && S.store) S.mode = /deliver/.test(ty) && STORE[S.store].delivery !== false ? 'delivery' : 'pickup';
@@ -87,7 +88,7 @@ export default function OrderApp({ cms, path }: { cms: any; path: string }) {
       if (n === 'menu' && x && ui.route.name === 'menu') { e.preventDefault(); const s = document.getElementById('c-' + x); s && s.scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth' }); history.replaceState(null, '', u.pathname); return; }
       e.preventDefault(); if (location.pathname !== u.pathname) history.pushState(null, '', u.pathname); setRoute(routeOf(u.pathname));
     };
-    const storage = (e: StorageEvent) => { if (e.key === 'sp-app') loadState(); };
+    const storage = (e: StorageEvent) => { if (e.key === 'sp-app') { loadState(); fixProfile(); } };
     addEventListener('popstate', pop); document.addEventListener('click', click); addEventListener('storage', storage);
     // a new screen: scroll to the top (or keep the place), put focus on it for screen readers, hush the chefs
     setRouteHook((r: Route, keep: boolean) => {

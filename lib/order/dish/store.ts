@@ -9,7 +9,7 @@ import { openBag } from '../bag-actions';
 export type StoreSt = {
   first: boolean; mode: string; store: string | null; addr: string; when: number | null; q: string; day: number; later: boolean;
   then: (() => void) | null; msg: string; err: string; errPick: boolean; errRetry?: boolean; focusWhen?: boolean; closed?: boolean; busy?: boolean; checking?: string; miles?: number;
-  real?: boolean; lmap?: any;
+  real?: boolean; lmap?: any; addrId?: string; addrNote?: string;   // a saved address picked here; its driver note fills the drop-off note
 };
 // the store sheet that is open, if any
 export const openSS = (): StoreSt | null => ui.sheet && ui.sheet.kind === 'store' ? ui.sheet.props.st : null;
@@ -51,7 +51,7 @@ export function confirmStore(SS: StoreSt, checked?: boolean) {
   if (!SS || SS.closed || !SS.store || !STORE[SS.store]) return;
   if (SS.mode === 'delivery' && checked !== true) { checkAddr(SS); return; }
   const first = !S.store, was = S.store, view = ui.route.name;
-  S.mode = SS.mode; S.store = SS.store; S.addr = SS.addr.trim(); S.when = SS.when; S.storeAt = Date.now();
+  S.mode = SS.mode; S.store = SS.store; S.addr = SS.addr.trim(); S.addrId = SS.mode === 'delivery' ? SS.addrId || '' : ''; if (S.addrId && SS.addrNote && !(S.note || '').trim()) S.note = SS.addrNote; S.when = SS.when; S.storeAt = Date.now();
   if (!S.when && !asapOK()) S.when = nextSlot() || null;
   track('store_confirmed', { first, how: S.locFrom || 'list', switched: !!(was && was !== S.store) });
   const then = SS.then; if (was && was !== S.store && S.cart.length) setRecheck({ from: was, fromN: STORE[was] ? STORE[was].n : '', to: S.store }); persist(); closeSheet(); emitUI();
