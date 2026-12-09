@@ -2,10 +2,10 @@
 // K8, K11: the confirmation (/order/confirmed/1042): order number, where and when, what is in it, call the store, add it to
 // the calendar, a few seconds to cancel; the tracker is one tap away. Same as vConfirmed() in the old site/js/app.js.
 import { useEffect, useState } from 'react';
-import { S, STORE, LIVE, P, money, unit, lineTitle, lineDesc, fmtDay, fmtT, digits } from '@/lib/order/engine';
+import { S, STORE, LIVE, P, money, unit, lineTitle, fmtDay, fmtT, digits } from '@/lib/order/engine';
 import { ui, go } from '@/lib/order/ui';
 import { cancelOrder, calendar, acctQuick } from '@/lib/order/bag-actions';
-import { I } from '../bits';
+import { I, LineRows } from '../bits';
 
 // the bill as it was paid
 export function OrderSum({ o, t = o.totals }: { o: any; t?: any }) {
@@ -53,7 +53,7 @@ export default function Confirmed({ arg }: { arg?: string }) {
         <div className="tk-btns">{del ? null : <a className="pill-btn red" href={dirs} target="_blank" rel="noopener"><I n="nav" />Directions</a>}<a className="pill-btn line" href={`tel:+1${digits(st.ph)}`}><I n="phone" />Call {st.n}</a><button className="pill-btn line" type="button" data-act="ics" data-id={o.id} onClick={() => calendar(o)}><I n="clock" />Add to calendar</button></div>
       </section>
       <section className="card cf-card"><h2 className="disp">Your order</h2>
-        {o.lines.map((l: any) => <div className="tk-line" key={l.uid}><div><b>{l.qty} × {lineTitle(l)}</b><small>{lineDesc(l)}</small></div><span>{l.free ? 'Free' : money(unit(l) * l.qty)}</span></div>)}
+        {o.lines.map((l: any) => <div className="tk-line" key={l.uid}><div><b>{l.qty} × {lineTitle(l)}</b><small><LineRows l={l} /></small></div><span>{l.free ? 'Free' : money(unit(l) * l.qty)}</span></div>)}
         <OrderSum o={o} />
       </section>
       {S.profile ? null : <section className="card cf-acct"><img className="rw-ic" src="/assets/img/app/rewards-coin.webp" alt="" width={44} height={44} /><div className="grow"><b>Keep the {pts} points from this order</b><small>Join with {o.phone || 'your mobile number'}: we text you a code, that’s all. One-tap reorder and favorites on every device too.</small></div><button className="btn sm" type="button" data-act="acct-quick" data-id={o.id} onClick={() => acctQuick(o.id)}>Join</button></section>}

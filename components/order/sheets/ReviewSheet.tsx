@@ -2,10 +2,10 @@
 // "Is this your order?": the order once more, exactly as the store will get it, before anything is sent or charged.
 // Same as review() in the old site/js/app.js; while it is being sent the buttons lock and say where it is going.
 import { useRef, type ReactNode } from 'react';
-import { S, STORE, LIVE, HOLD, money, totals, unit, lineTitle, lineDesc, readyAt, asapOK, fmtDay, fmtT } from '@/lib/order/engine';
+import { S, STORE, LIVE, HOLD, money, totals, unit, lineTitle, readyAt, asapOK, fmtDay, fmtT } from '@/lib/order/engine';
 import { closeSheet } from '@/lib/order/ui';
 import { CK, confirmOrder } from '@/lib/order/bag-actions';
-import { I, SumRows } from '../bits';
+import { I, SumRows, LineRows } from '../bits';
 
 const Row = ({ i, b, sm }: { i: string; b: ReactNode; sm?: ReactNode }) => <div className="rv-row"><I n={i} /><span className="grow"><b>{b}</b>{sm ? <small>{sm}</small> : null}</span></div>;
 
@@ -27,7 +27,7 @@ export default function ReviewSheet({ wallet, who, pay }: { wallet: string | nul
         <Row i="card" b={pay} sm={LIVE ? '' : 'Preview: nothing is charged'} />
       </div>
       <p className="k" style={{ marginTop: 16 }}>Your order · {t.count} item{t.count > 1 ? 's' : ''}</p>
-      <div className="rv-lines">{S.cart.map((l: any) => <div className="rv-line" key={l.uid}><b className="q">{l.qty}×</b><span className="grow"><b>{lineTitle(l)}</b><small>{lineDesc(l)}</small></span><span className="money">{l.free ? 'Free' : money(unit(l) * l.qty)}</span></div>)}</div>
+      <div className="rv-lines">{S.cart.map((l: any) => <div className="rv-line" key={l.uid}><b className="q">{l.qty}×</b><span className="grow"><b>{lineTitle(l)}</b><small><LineRows l={l} /></small></span><span className="money">{l.free ? 'Free' : money(unit(l) * l.qty)}</span></div>)}</div>
       <div className="rv-sum"><SumRows t={t} /></div>
       <p className="note" style={{ marginTop: 12 }}><I n="check" /><span>After you place it you have {HOLD / 1000} seconds to cancel, before it reaches the kitchen.</span></p>
     </div>
