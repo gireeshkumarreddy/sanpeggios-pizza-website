@@ -1,5 +1,6 @@
 // The CMS content read into what the brand pages show: the same tables, in the same order and with the same wording as
 // site/api/_lib/pages.py use(), so the pages say exactly what they said before.
+import { normalDeal, offTxt } from '@/lib/cms/deal';
 import type { Content } from '@/lib/cms/store';
 import { ORDER, APP } from './links';
 
@@ -152,19 +153,23 @@ export function model(c: Content, today = '', wd = -1) {
   const pizzaNote: string = k.pizzaNote || '';
 
   // the deal wheel: each meal deal, all "second one cheaper" codes together, then the other codes
-  const live = order(c.deals).filter((d: any) => !today || dealLive(d, today, wd)).filter((d: any) => !d.hidden);
+  // (a deal that only works with codes given out one by one is not shown)
+  const live = order(c.deals).map(normalDeal).filter((d: any) => !today || dealLive(d, today, wd)).filter((d: any) => !d.hidden && (d.kind !== 'code' || d.code || d.auto));
   const imgOf = (d: any) => srcOf(d, '', 0).split('?')[0] || d.ad || '';
   const tones = ['red', 'cream', 'green', 'ink', 'red', 'cream', 'green', 'ink', 'red', 'cream'];
   const n2 = (v: any) => (+v === Math.trunc(+v) ? `$${fmtG(+v)}` : money(+v));
-  const bogo = live.filter((d: any) => d.kind === 'code' && d.rule === 'bogo');
-  const cname = (d: any) => d.dish === '_large' || ['pizza', 'byo'].includes((D[d.dish] || {}).kind) ? 'Pizza' : ((SC[(D[d.dish] || {}).section || ''] || {}).name || 'Code');
+  // the "second one cheaper" codes share a slice; every other "buy some, get some" deal has its own
+  const simple = (d: any) => d.kind === 'code' && d.rule === 'bogo' && d.code && d.buyCount === 1 && d.getCount === 1 && !d.getItems.length && d.getKind === 'percent';
+  const bogo = live.filter(simple);
+  const dishOf = (d: any): string => String(d.dish || (d.buyItems || [])[0] || '').split('@')[0];
+  const cname = (d: any) => dishOf(d)[0] === '_' || ['pizza', 'byo'].includes((D[dishOf(d)] || {}).kind) ? 'Pizza' : ((SC[dishOf(d).replace('cat:', '')] || SC[(D[dishOf(d)] || {}).section || ''] || {}).name || 'Code');
   const deals: Deal[] = [];
   for (const d of live) {
     const tone = tones[deals.length % tones.length], tag: string = d.tag || '';
     if (d.kind === 'bundle' && d.price) {
       const [big, small] = tag.startsWith('$') ? [...tag.split(/ (.*)/s).slice(0, 2), ''].slice(0, 2) : [n2(d.price), d.title.toLowerCase()];
       deals.push({ key: d.key, label: (tag || d.title).toUpperCase().slice(0, 14), title: tag.startsWith('$') ? d.title : `${d.title} for ${n2(d.price)}`, line: d.line || '', codes: [], big, small, tone });
-    } else if (d.kind === 'code' && d.rule === 'bogo') {
+    } else if (simple(d)) {
       if (d === bogo[0]) {
         const pc = `${fmtG(+(d.percent || 50))}%`;
         const std = [...new Set(bogo.map((x: any) => x.code))].sort().join('|') === 'BOGOPASTA|BOGOPIZZA|BOGOWINGS';
@@ -173,16 +178,17 @@ export function model(c: Content, today = '', wd = -1) {
           line: std ? `Buy a 14” large cheese pizza, 12 pc traditional wings or an Alfredo pasta, and get the 2nd at ${pc} off.` : bogo.map((x: any) => x.line || '').join(' '),
           codes: sorted.map((x: any) => [cname(x), x.code]), big: pc, small: 'off the 2nd', tone });
       }
-    } else if (d.kind === 'code' && d.code) {
-      const r = d.rule, pct = fmtG(+(d.percent || 0));
+    } else if (d.kind === 'code') {
+      const r = d.rule, pct = fmtG(+(d.percent || 0)), part = d.scope === 'order' ? 'off your order' : 'off chosen items', off = offTxt(d.getKind, +d.percent || 0);
       const L: Record<string, [string, string, string]> = { delivery: ['FREE DELIVERY', '$0', 'delivery'], free: [d.dish === 'breadsticks' ? 'FREE STICKS' : 'FREE DISH', 'Free', ((D[d.dish] || {}).name || 'dish').toLowerCase()],
-        percent: [`${pct}% OFF`, `${pct}%`, 'off your order'], amount: [`$${pct} OFF`, `$${pct}`, 'off your order'] };
+        percent: [`${pct}% OFF`, `${pct}%`, part], amount: [`$${pct} OFF`, `$${pct}`, part],
+        bogo: [`BUY ${d.buyCount} GET ${d.getCount}`, off === 'free' ? 'Free' : off.replace(' off', '').replace('for ', ''), off.endsWith(' off') ? `off when you buy ${d.buyCount}` : `when you buy ${d.buyCount}`] };
       const [label, big, small] = L[r] || ['DEAL', 'Deal', ''];
-      deals.push({ key: d.key, label, title: d.title, line: d.line || '', codes: [[r === 'delivery' ? 'Delivery' : r === 'free' && d.dish !== 'breadsticks' ? cname(d) : r === 'free' ? 'Breadsticks' : 'Code', d.code]], big, small, tone });
+      deals.push({ key: d.key, label, title: d.title, line: d.line || '', codes: !d.code ? [] : [[r === 'delivery' ? 'Delivery' : r === 'free' && d.dish !== 'breadsticks' ? cname(d) : r === 'free' ? 'Breadsticks' : 'Code', d.code]], big, small, tone });
     }
   }
   const tagLine = (d: any) => { const t: string = d.tag || ''; return t.toLowerCase().startsWith('save') ? `${t} on ${d.title.toLowerCase()}` : t ? `${d.title}, ${t}` : d.title; };
-  const ads: Ad[] = live.filter(imgOf).map((d: any) => ({ img: imgOf(d), caption: d.kind === 'code' ? `Code: ${d.code}` : d.kind === 'dine' ? 'Dine-in offer at select locations' : tagLine(d), cta: d.kind === 'code' ? 'Use the code' : d.kind === 'dine' ? 'Find a store' : 'Order the deal' }));
+  const ads: Ad[] = live.filter(imgOf).map((d: any) => ({ img: imgOf(d), caption: d.kind === 'code' ? (d.code ? `Code: ${d.code}` : tagLine(d)) : d.kind === 'dine' ? 'Dine-in offer at select locations' : tagLine(d), cta: d.kind === 'code' && d.code ? 'Use the code' : d.kind === 'dine' ? 'Find a store' : 'Order the deal' }));
 
   // the owner's contact details and footer words
   const mail = (k2: 'hrEmail' | 'franchiseEmail' | 'instagram', dflt: string) => { const v = String(SET[k2] || '').trim(); return v || dflt; };

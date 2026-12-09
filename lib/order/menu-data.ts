@@ -1,5 +1,8 @@
 /* Sanpeggio's ordering app: menu, stores and deals. Prices from the current sanpeggiopizza.com menu.
    Sample values (to be replaced by the store system): prep times, opening hours, delivery fee, tax rate, reward rules. */
+import { normalDeal, PIZZA_KEYS } from '@/lib/cms/deal';
+import { makeRule } from './deal-rules';
+
 // createMenu(cms): the built-in menu with the owner's CMS content applied (the same on the server and in the browser)
 export function createMenu(cms?: any): any {
   const T = (k, n, byo = true) => ({ k, n, byo });
@@ -79,21 +82,24 @@ export function createMenu(cms?: any): any {
       parts: [{ n: 'Large specialty pizza', kind: 'spec' }, { n: 'Large pizza', kind: 'top1' }, { n: '2-litre soda', kind: 'soda' }] },
     { id: 'duo', ad: 'duo', img: 'pepperoni', price: 24.00, title: '2 large 2-topping pizzas', tag: '$12 each', line: 'Get 2 large 2-topping pizzas at just $12 each. Website orders only.',
       parts: [{ n: 'Large pizza 1', kind: 'top2' }, { n: 'Large pizza 2', kind: 'top2' }] },
-    { id: 'bogopasta', ad: 'bogo-pasta', img: 'fettuccine', code: 'BOGOPASTA', title: '2nd Alfredo pasta 50% off', tag: 'Code BOGOPASTA', line: 'Buy 1 Alfredo pasta, get the 2nd at 50% off. Website orders only.', adds: ['alfredo-pasta', 2] },
-    { id: 'bogowings', ad: 'bogo-wings', img: 'wings', code: 'BOGOWINGS', title: '2nd 12 pc wings 50% off', tag: 'Code BOGOWINGS', line: 'Buy 12 pc traditional wings, get the 2nd at 50% off. Website orders only.', adds: ['wings', 2, { size: 1 }] },
-    { id: 'bogopizza', ad: 'bogo-pizza', img: 'cheese', code: 'BOGOPIZZA', title: '2nd large pizza 50% off', tag: 'Code BOGOPIZZA', line: 'Buy 1 14” large cheese pizza, get the 2nd at 50% off. Toppings at extra. Website orders only.', adds: ['cheese', 2] },
+    { id: 'bogopasta', ad: 'bogo-pasta', img: 'fettuccine', code: 'BOGOPASTA', title: '2nd Alfredo pasta 50% off', tag: 'Code BOGOPASTA', line: 'Buy 1 Alfredo pasta, get the 2nd at 50% off. Website orders only.', adds: [['alfredo-pasta', 2]] },
+    { id: 'bogowings', ad: 'bogo-wings', img: 'wings', code: 'BOGOWINGS', title: '2nd 12 pc wings 50% off', tag: 'Code BOGOWINGS', line: 'Buy 12 pc traditional wings, get the 2nd at 50% off. Website orders only.', adds: [['wings', 2, { size: 1 }]] },
+    { id: 'bogopizza', ad: 'bogo-pizza', img: 'cheese', code: 'BOGOPIZZA', title: '2nd large pizza 50% off', tag: 'Code BOGOPIZZA', line: 'Buy 1 14” large cheese pizza, get the 2nd at 50% off. Toppings at extra. Website orders only.', adds: [['cheese', 2]] },
     { id: 'freedel', ad: 'free-delivery', img: null, code: 'FREEDEL40', title: 'Free delivery over $40', tag: 'Code FREEDEL40', line: 'Free delivery on all orders above $40. Website orders only; cannot be combined with other offers.' },
-    { id: 'breadsticks', ad: 'free-breadsticks', img: 'breads', code: 'FREEBRDSTKS', title: 'Free breadsticks', tag: 'Code FREEBRDSTKS', line: 'Free breadsticks on your first website order.', adds: ['breadsticks', 1] },
+    { id: 'breadsticks', ad: 'free-breadsticks', img: 'breads', code: 'FREEBRDSTKS', title: 'Free breadsticks', tag: 'Code FREEBRDSTKS', line: 'Free breadsticks on your first website order.', adds: [['breadsticks', 1]] },
     { id: 'lunch', ad: 'lunch', img: 'pepperoni', dine: true, title: 'Lunch under $7, in under 7 minutes', tag: 'Dine-in', line: '2 slices + a 16 oz fountain drink for $6.99, or it’s free. Add a salad for $2.99. Monday to Thursday, 11 AM to 2 PM, dine-in at Valleydale, Hoover, Highway 280 and Chelsea.' },
   ];
-  const large = l => !l.free && (l.kind === 'pizza' || l.kind === 'byo') && l.cfg.size === 2;
-  const codes = {
-    BOGOPIZZA: { n: '2nd large pizza 50% off', kind: 'bogo', need: 'a second large pizza', test: large },
-    BOGOWINGS: { n: '2nd 12 pc traditional wings 50% off', kind: 'bogo', need: 'a second 12 pc traditional wings', test: l => !l.free && l.id === 'wings' && l.cfg.sel && l.cfg.sel.size === 1 },
-    BOGOPASTA: { n: '2nd Fettuccine Alfredo 50% off', kind: 'bogo', need: 'a second Fettuccine Alfredo', test: l => !l.free && l.id === 'alfredo-pasta' },
-    FREEDEL40: { n: 'Free delivery on orders over $40', kind: 'delivery' },
-    FREEBRDSTKS: { n: 'Free breadsticks on your first website order', kind: 'free', item: 'breadsticks' },
-  };
+  (deals as any[]).forEach(d => { if (d.code) d.promo = true; });
+  const base = (key, code, title, o) => ({ key, kind: 'code', code, title, ...o });
+  // every discount as a rule, by deal id (promos) and by the code a customer can type (codes)
+  const promos: Record<string, any> = {}, codes: Record<string, any> = {};
+  for (const d of [
+    base('bogopizza', 'BOGOPIZZA', '2nd large pizza 50% off', { rule: 'bogo', dish: '_large', percent: 50, needs: 'a second large pizza' }),
+    base('bogowings', 'BOGOWINGS', '2nd 12 pc traditional wings 50% off', { rule: 'bogo', dish: 'wings', dishSize: 2, percent: 50, needs: 'a second 12 pc traditional wings' }),
+    base('bogopasta', 'BOGOPASTA', '2nd Fettuccine Alfredo 50% off', { rule: 'bogo', dish: 'alfredo-pasta', percent: 50, needs: 'a second Fettuccine Alfredo' }),
+    base('freedel', 'FREEDEL40', 'Free delivery on orders over $40', { rule: 'delivery', minimum: 40 }),
+    base('breadsticks', 'FREEBRDSTKS', 'Free breadsticks on your first website order', { rule: 'free', dish: 'breadsticks' }),
+  ]) { const r = makeRule(d); if (r) { promos[d.key] = r; codes[d.code] = r; } }
 
   const stores: any[] = [
     ['valleydale', 'Valleydale', '2657 Valleydale Rd', 'Hoover, AL 35244', '(205) 437-8300', 33.392, -86.763, 18],
@@ -184,7 +190,7 @@ export function createMenu(cms?: any): any {
   }
 
   const SP: any = {
-    items, tops, sizes, house, deals, codes, stores, cats, mcat, catering, byo, crusts, ITEM, DEAL, r2, choiceP, choiceOK, sizesOf, sizeOK, crustOK, crustAdd, SIDES, DIP, dealSize, pizzaCfg, simpleCfg, unit, topP, dealExtras, crustN,
+    items, tops, sizes, house, deals, codes, promos, stores, cats, mcat, catering, byo, crusts, ITEM, DEAL, r2, choiceP, choiceOK, sizesOf, sizeOK, crustOK, crustAdd, SIDES, DIP, dealSize, pizzaCfg, simpleCfg, unit, topP, dealExtras, crustN,
     sauces: ['Homemade red', 'Alfredo', 'BBQ', 'Pesto', 'Mild Buffalo', 'Tikka masala'],
     cheeses: ['Regular', 'Light', 'Extra', 'None'],
     addons: ['cheesebread', 'wings', 'two-litre', 'cookie', 'breadsticks', 'greek'],
@@ -238,6 +244,15 @@ export function createMenu(cms?: any): any {
   // only then swapped in, so a half-filled or broken answer can never leave the menu half changed.
   const fill = (a, list) => { a.length = 0; a.push(...list); };
   const same = (o, n) => { Object.keys(o).forEach(k => delete o[k]); Object.assign(o, n); };
+  // the dish a deal's picture and "add it for me" button use: the first single dish, or a cheese pizza for "any large pizza"
+  const dishOf = k => k === '_pizza' || k[0] === '_' ? 'cheese' : k.startsWith('cat:') ? '' : k.split('@')[0];
+  const firstDish = d => d.dish && d.dish[0] !== '_' ? d.dish : dishOf((d.buyItems || [])[0] || (d.items || [])[0] || 'cat:');
+  // what the deal's button puts in the bag: [dish, how many, its size]; nothing when the customer has a whole section to choose from
+  const bagAdds = (d, IT) => {
+    const one = (k, n) => { const id = dishOf(k || 'cat:'), it = IT[id]; if (!it || it.off) return null; const sz = k.includes('@') ? +k.split('@')[1] : PIZZA_KEYS.indexOf(k); return [id, n, ...(sz >= 0 && !(it.kind !== 'simple' && sz === 2) ? [{ size: sz }] : [])]; };
+    const same = !d.getItems.length, a = one(d.buyItems[0], d.buyCount + (same ? d.getCount : 0)), b = same ? null : one(d.getItems[0], d.getCount);
+    return a && (same || b) ? [a, b].filter(Boolean) : null;
+  };
   SP.apply = c => {
     const num = (v, d) => v != null && isFinite(v) ? +v : d, by = (a, b) => (a.order ?? 999) - (b.order ?? 999);
     const photo = (x, k) => x.photo && x.photo.url ? 'u:' + x.photo.url : k;
@@ -264,24 +279,22 @@ export function createMenu(cms?: any): any {
     const cr = b.crusts.filter((x, n) => !n || !x.hidden).map(x => ({ k: x.key, n: crustN(x.name), add: num(x.add, 0), ...(x.only && x.only.length ? { only: x.only.map(Number) } : {}), ...(x.note ? { note: x.note } : {}),
       ...(x.notFor && x.notFor.length ? { not: x.notFor } : {}), ...(x.dishAdds && x.dishAdds.some(y => y && y.dish) ? { per: Object.fromEntries(x.dishAdds.filter(y => y && y.dish).map(y => [y.dish, num(y.add, 0)])) } : {}) }));
     const day = SP.today(), wd = SP.wday();
-    const large = l => !l.free && (l.kind === 'pizza' || l.kind === 'byo') && l.cfg.size === 2, cd = {};
-    const ds = [...c.deals].sort(by).map(d => {
-      const live = !d.hidden && (!d.starts || d.starts <= day) && (!d.ends || d.ends >= day) && (d.kind === 'dine' || !(d.days || []).length || d.days.map(Number).includes(wd));
-      const x: any = { id: d.key, ad: d.photo && d.photo.url ? 'u:' + d.photo.url : d.ad || null, img: d.image || (d.kind === 'code' ? (IT[d.dish] || {}).img || null : 'pepperoni'), title: d.title, tag: d.tag || '', line: d.line || '', off: !live };
+    const cd = {}, pm = {};
+    const ds = [...c.deals].sort(by).map(d0 => {
+      const d = normalDeal(d0), ended = d.hidden || (d.starts && d.starts > day) || (d.ends && d.ends < day), today = !d.days.length || d.days.map(Number).includes(wd), live = !ended && (d.kind === 'dine' || today);
+      const x: any = { id: d.key, ad: d.photo && d.photo.url ? 'u:' + d.photo.url : d.ad || null, img: d.image || (d.kind === 'code' ? (IT[firstDish(d)] || {}).img || null : 'pepperoni'), title: d.title, tag: d.tag || '', line: d.line || '', off: !live, days: d.days.map(Number), from: d.from || '', until: d.until || '', modes: d.modes };
       if (d.price != null && d.kind !== 'code') x.price = +d.price; if (d.was) x.was = +d.was;
-      if (d.stores && d.stores.length) x.only = d.stores;
+      if (d.stores.length) x.only = d.stores;
       if (d.kind === 'bundle') { x.parts = (d.parts || []).map(p => ({ n: p.name, kind: p.kind })); x.size = d.pizzaSize >= 1 && d.pizzaSize <= 4 ? d.pizzaSize - 1 : 2; if (!(x.price > 0)) x.off = true; }
-      if (d.kind === 'dine') { x.dine = true; x.days = (d.days || []).map(Number); }
+      if (d.modes.length === 1 && d.modes[0] === 'dinein') x.dine = true;   // at the counter only: shown, never ordered online
       if (d.kind === 'code') {
-        x.code = String(d.code || '').toUpperCase(); if (!x.code) x.off = true;
-        const si = d.dishSize ? d.dishSize - 1 : null, di = d.dish === '_large' ? 'cheese' : d.dish;
-        if (d.rule === 'bogo') x.adds = [di, 2, ...(si != null ? [{ size: si }] : [])]; else if (d.rule === 'free') x.adds = [di, 1];
-        if (x.adds && !IT[di]) x.off = true;
-        if (x.code && !x.off) cd[x.code] = d.rule === 'bogo' ? { n: d.codeName || d.title, kind: 'bogo', off: num(d.percent, 50) / 100, need: d.needs || 'a second one', test: d.dish === '_large' ? large : l => !l.free && l.id === d.dish && (si == null || (l.cfg.sel && l.cfg.sel.size === si)) }
-          : d.rule === 'free' ? { n: d.codeName || d.title, kind: 'free', item: d.dish }
-            : d.rule === 'delivery' ? { n: d.codeName || d.title, kind: 'delivery', over: num(d.minimum, num(c.settings.freeDeliveryOver, 40)) }
-              : { n: d.codeName || d.title, kind: d.rule, amount: num(d.percent, 0), over: num(d.minimum, 0), ...(d.deliveryOnly ? { mode: 'delivery' } : {}), ...(d.newOnly ? { first: true } : {}) };
-        if (x.code && !x.off && x.only) cd[x.code].only = x.only;
+        x.promo = true; x.code = String(d.code || '').toUpperCase();
+        const r = makeRule(d, { freeOver: num(c.settings.freeDeliveryOver, 40) });
+        x.adds = d.rule === 'bogo' ? bagAdds(d, IT) : d.rule === 'free' && IT[d.dish] ? [[d.dish, 1]] : null; if (!x.adds) delete x.adds;
+        if (!r || (d.rule === 'free' && !IT[d.dish])) x.off = true;
+        // a rule keeps its day and hours with it, so an order for Wednesday made on Tuesday gets Wednesday's deal
+        else if (!ended) { pm[d.key] = r; if (x.code) cd[x.code] = r; }
+        if (!x.code && !d.auto) x.quiet = true;   // only codes given out one by one: no card on the menu
       }
       return x;
     });
@@ -294,7 +307,7 @@ export function createMenu(cms?: any): any {
     fill(items, its.filter(i => !i.off)); same(ITEM, IT); fill(cats, cs.filter(x => !x.off && (x.k === 'build' || its.some(i => i.mc === x.k && !i.off)))); SP.CATS = CAT;
     fill(tops, tp.filter(t => !t.off)); same(SP.TOP, Object.fromEntries(tp.map(t => [t.k, t]))); fill(sizes, sz); fill(crusts, cr);
     byo.base = b.sizes.map(x => +x.price); byo.top = b.sizes.map(x => +x.topping); byo.xcheese = b.sizes.map(x => +x.extraCheese); fill(SP.sauces, b.sauces.filter(x => !x.hidden).map(x => x.name));
-    fill(deals, ds.filter(d => !d.off)); same(DEAL, Object.fromEntries(ds.map(d => [d.id, d]))); same(codes, cd);
+    fill(deals, ds.filter(d => !d.off && !d.quiet)); same(DEAL, Object.fromEntries(ds.map(d => [d.id, d]))); same(codes, cd); same(promos, pm);
     fill(stores, st.filter(x => !x.off)); same(SP.STORE, Object.fromEntries(st.map(x => [x.id, x]))); STORES = SP.STORE;
     same(SP.pairs, { ...dp, ...pr }); same(SP.side, sd); same(SP.flavImg, fi);
     fill(catering, k.tiers.map(x => ({ n: x.name, r: x.people + ' people', p: '$' + (+x.price).toFixed(2) }))); Object.assign(SP.cater, { kicker: k.kicker || '', line: k.line || '', popTitle: k.popTitle || 'Catering', note: k.note || '', photo: k.photo && k.photo.url || null });

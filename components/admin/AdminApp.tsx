@@ -103,7 +103,7 @@ export default function AdminApp() {
     },
     edit(type, key, o = {}) {
       const Dn = DRef.current!, T = Dn.types[type];
-      const doc = o.isNew ? { kind: type === 'deal' ? 'bundle' : 'simple', section: cat, ...(type === 'dish' ? { sizes: [{ name: 'Regular', price: null }], choices: [], pairs: [] } : {}), ...(type === 'deal' ? { parts: [], days: [] } : {}) } : get(Dn, type, key);
+      const doc = o.isNew ? { kind: type === 'deal' ? 'bundle' : 'simple', section: cat, ...(type === 'dish' ? { sizes: [{ name: 'Regular', price: null }], choices: [], pairs: [] } : {}), ...(type === 'deal' ? { parts: [], days: [], auto: false, combine: false } : {}) } : get(Dn, type, key);
       if (!doc) return;
       const secs: [string, string[]][] = T.sections ? T.sections.filter(([n]: [string]) => !o.sec || n === o.sec) : [['', Object.keys(T.fields)]];
       const keys = secs.flatMap((x) => x[1]), val = clone(doc);
@@ -133,7 +133,7 @@ export default function AdminApp() {
           const set = changed(E); if (!Object.keys(set).length && !E.isNew) { closeSheet(true); return; }
           if (E.isNew) {
             const F = Dn.types[E.type].fields;
-            const full: Doc = Object.fromEntries(E.keys.filter((k) => visible(F[k], E.val) && E.val[k] != null && E.val[k] !== '').map((k) => [k, pack(E.val[k])])); delete full.hidden;
+            const full: Doc = Object.fromEntries(E.keys.filter((k) => visible(F[k], E.val, F) && E.val[k] != null && E.val[k] !== '').map((k) => [k, pack(E.val[k])])); delete full.hidden;
             const r = await save({ op: 'new', type: E.type, set: full }), t = E.type;
             if (t === 'dish') setCat(E.val.section);
             closeSheet(true); await refresh(); toast('Added. It is switched off until you turn it on.');

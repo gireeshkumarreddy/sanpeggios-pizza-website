@@ -4,10 +4,20 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ReactNode, type TextareaHTMLAttributes, type InputHTMLAttributes } from 'react';
 import { EdCtx, useEd, type Actions, type Editor, type PageEditor, type DocEditor } from './context';
 import { Ic } from './Icons';
+import { CodesField } from './Codes';
+import { dealWords, dealProblem } from '@/lib/cms/deal';
 import { BUILT, thumb, options, labels, dayName, toNum, blank, setIn, getIn, spec, upload, type Data, type Doc } from './lib';
 
 // whether a field shows for this document: some only for one kind of dish, some only for one kind of deal
-export const visible = (f: Doc, val: Doc) => (!f.only || f.only.includes(val.kind)) && (!f.when || f.when[1].includes(val[f.when[0]]));
+// (when: another field has one of these answers, and shows itself; hide: all of these are so)
+export function visible(f: Doc, val: Doc, F: Doc): boolean {
+  const at = (k: string) => (val[k] == null || val[k] === '' ? (F[k] || {}).def : val[k]);
+  if (f.only && !f.only.includes(val.kind)) return false;
+  if (f.when && (!f.when[1].includes(at(f.when[0])) || (F[f.when[0]] && !visible(F[f.when[0]], val, F)))) return false;
+  return !(f.hide && f.hide.every(([k, v]: [string, string]) => v.split('|').includes(String(at(k)))));
+}
+// "How much" says what the number is: a % off, an amount off, or the price
+const naming = (f: Doc, k: string, val: Doc): Doc => (k !== 'percent' || val.kind !== 'code' ? f : { ...f, help: '', label: ({ percent: 'Percent off', amount: 'Dollars off', price: 'Price of each' } as Doc)[val.rule === 'bogo' ? val.getKind || 'percent' : val.rule] || f.label, money: (val.rule === 'bogo' ? val.getKind || 'percent' : val.rule) !== 'percent' });
 
 // ---------------------------------------------------------------- the sheet
 export function Sheet({ D, E, A }: { D: Data; E: Editor; A: Actions }) {
@@ -28,7 +38,7 @@ function Top({ title, extra }: { title: string; extra?: ReactNode }) {
 function SaveBtn({ label }: { label: string }) {
   const { A } = useEd();
   const [busy, setBusy] = useState(false), live = useRef(true);
-  useEffect(() => () => { live.current = false; }, []);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   return <button className="btn red" type="button" disabled={busy} onClick={async () => { setBusy(true); try { await A.saveEditor(); } finally { if (live.current) setBusy(false); } }}>{busy ? 'Saving…' : label}</button>;
 }
 
@@ -39,14 +49,24 @@ function DocSheet() {
     <>
       <Top title={e.title} />
       <form className="sh-in" noValidate onSubmit={(ev) => ev.preventDefault()}>
+        {T.words ? <Words /> : null}
         {e.secs.map(([n, keys]) => {
-          const shown = keys.filter((k) => visible(T.fields[k], e.val));
-          return shown.length ? <section key={n || 'all'} className="sec">{n && e.secs.length > 1 ? <h3>{n}</h3> : null}{shown.map((k) => <Field key={k} f={T.fields[k]} v={e.val[k]} path={k} />)}</section> : null;
+          const shown = keys.filter((k) => visible(T.fields[k], e.val, T.fields)), rows: string[][] = [];
+          shown.forEach((k) => { const last = rows[rows.length - 1]; if (T.fields[k].half && last && last.length === 1 && T.fields[last[0]].half) last.push(k); else rows.push([k]); });   // two short boxes share a line
+          const one = (k: string) => <Field key={k} f={naming(T.fields[k], k, e.val)} v={e.val[k]} path={k} />;
+          return shown.length ? <section key={n || 'all'} className="sec">{n && e.secs.length > 1 ? <h3>{n}</h3> : null}{rows.map((r) => (r.length > 1 ? <div key={r[0]} className="two">{r.map(one)}</div> : one(r[0])))}</section> : null;
         })}
       </form>
       <div className="sh-bot">{canRemove ? <button className="btn warn" type="button" onClick={() => A.remove()}>Remove</button> : null}<button className="btn" type="button" onClick={() => A.closeSheet()}>Cancel</button><SaveBtn label={e.isNew ? 'Add' : 'Save'} /></div>
     </>
   );
+}
+
+// the deal as a customer gets it, in one or two sentences, changing as the form is filled in
+function Words() {
+  const { D, E } = useEd(), e = E as DocEditor, names = Object.fromEntries(options(D, { from: 'dishOrGroup' }).map(([k, n, , say]) => [k, say || n])), n = (e.val.codes || []).length;
+  const todo = dealProblem(e.val, n), used = ((D.uses || {})[e.key || ''] || { total: 0 }).total;
+  return <div className="words" aria-live="polite"><b>What this deal does</b><p>{dealWords(e.val, (k) => names[k] || k, n)}</p>{used ? <p className="hint">Used {used} time{used > 1 ? 's' : ''} so far.</p> : null}{todo ? <p className="todo">{todo}</p> : null}</div>;
 }
 
 // ---------------------------------------------------------------- changing values
@@ -83,15 +103,15 @@ function Field({ f, v, path, row }: { f: Doc; v: any; path: string; row?: Doc })
   const { D, E } = useEd(), C = useChange();
   const req = f.required ? 'true' as const : undefined;
   switch (f.type) {
-    case 'text': return <label className="f"><span>{f.label}</span>{f.rows ? <Grow rows={f.rows} maxLength={f.max} value={v ?? ''} onChange={(e) => C.set(path, e.target.value)} /> : <input maxLength={f.max} value={v ?? ''} aria-required={req} autoCapitalize={f.upper ? 'characters' : undefined} spellCheck={f.upper ? false : undefined} onChange={(e) => C.set(path, e.target.value)} />}<Help f={f} /></label>;
+    case 'text': return <label className="f"><span>{f.label}</span>{f.rows ? <Grow rows={f.rows} maxLength={f.max} value={v ?? ''} onChange={(e) => C.set(path, e.target.value)} /> : <input maxLength={f.max} value={v ?? ''} aria-required={req} autoCapitalize={f.upper ? 'characters' : undefined} spellCheck={f.upper ? false : undefined} onChange={(e) => C.set(path, f.upper ? e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') : e.target.value)} />}<Help f={f} /></label>;
     case 'long': return <label className="f"><span>{f.label}</span><Grow rows={3} maxLength={f.max} value={v ?? ''} onChange={(e) => C.set(path, e.target.value)} /><Help f={f} /></label>;
-    case 'num': return <label className="f"><span>{f.label}</span><span className={f.money ? 'cash' : ''} style={cashStyle}><NumBox value={v} cash={f.money} aria-required={req} onValue={(n) => C.set(path, n)} /></span><Help f={f} /></label>;
+    case 'num': return <label className="f"><span>{f.label}</span><span className={f.money ? 'cash' : ''} style={cashStyle}><NumBox key={f.money ? 'cash' : 'num'} value={v === undefined ? f.def ?? null : v} cash={f.money} aria-required={req} onValue={(n) => C.set(path, n)} /></span><Help f={f} /></label>;
     case 'bool': return <div className="tog"><span><b>{f.label}</b>{f.help ? <small>{f.help}</small> : null}</span><label className="sw"><input type="checkbox" checked={!!v} aria-label={f.label} onChange={(e) => C.set(path, e.target.checked)} /><i /></label></div>;
     case 'date': return <label className="f"><span>{f.label}</span><input type="date" value={v ?? ''} onChange={(e) => C.set(path, e.target.value)} /><Help f={f} /></label>;
     case 'time': return <label className="f"><span>{f.label}</span><input type="time" value={v ?? ''} step={900} onChange={(e) => C.set(path, e.target.value)} /><Help f={f} /></label>;
     case 'select': {
       const o = options(D, f), num = typeof (o[0] || [])[0] === 'number';
-      return <label className="f"><span>{f.label}</span><select value={v == null ? '' : String(v)} onChange={(e) => C.set(path, num ? toNum(e.target.value) : e.target.value)}>{f.required && v ? null : <option value="">{f.required ? 'Choose' : 'None'}</option>}{o.map(([k, n]) => <option key={String(k)} value={String(k)}>{n}</option>)}</select><Help f={f} /></label>;
+      return <label className="f"><span>{f.label}</span><select value={v == null || v === '' ? String(f.def ?? '') : String(v)} onChange={(e) => C.set(path, num ? toNum(e.target.value) : e.target.value)}>{f.def || (f.required && v) ? null : <option value="">{f.required ? 'Choose' : 'None'}</option>}{o.map(([k, n]) => <option key={String(k)} value={String(k)}>{n}</option>)}</select><Help f={f} /></label>;
     }
     case 'nums': {
       const l = labels(D, f, E.val), at = (i: number) => (n: number | null) => C.upd(path, (cur) => { const a = Array.isArray(cur) ? [...cur] : []; a[i] = n; return a.every((x) => x == null) ? [] : Array.from(a, (x) => x ?? null); });
@@ -99,20 +119,20 @@ function Field({ f, v, path, row }: { f: Doc; v: any; path: string; row?: Doc })
       return <fieldset className="f"><legend>{f.label}</legend><div className="cols">{l.map((n, i) => <label key={i} className="f"><span style={{ color: 'var(--mute)' }}>{n}</span><span className="cash" style={cashStyle}><NumBox value={(v || [])[i]} cash onValue={at(i)} /></span></label>)}</div><Help f={f} /></fieldset>;
     }
     case 'many': {
-      const sel: any[] = v || [], o: [any, string][] = f.from === 'dishSizeIndex' ? (E.val.sizes || []).map((s: Doc, i: number) => [i, s.name || 'Size ' + (i + 1)]) : options(D, f);
-      if (['day', 'pizzaSizeIndex', 'dishSizeIndex'].includes(f.from)) {
+      const sel: any[] = v || [], o: [any, string, string?][] = f.from === 'dishSizeIndex' ? (E.val.sizes || []).map((s: Doc, i: number) => [i, s.name || 'Size ' + (i + 1)]) : options(D, f);
+      if (f.chips || ['day', 'pizzaSizeIndex', 'dishSizeIndex'].includes(f.from)) {
         const pick = (k: any) => C.upd(path, (cur) => { const s = new Set(cur || []); if (s.has(k)) s.delete(k); else s.add(k); return [...s]; });
-        return <fieldset className="f"><legend>{f.label}</legend><div className="chips wrap" style={{ padding: 0 }}>{o.map(([k, n]) => <button key={String(k)} className={'chip' + (sel.includes(k) ? ' on' : '')} type="button" aria-pressed={sel.includes(k)} onClick={() => pick(k)}>{n}</button>)}</div><p className="hint">{sel.length ? '' : f.from === 'day' ? 'None chosen = every day.' : 'None chosen = every size.'}</p></fieldset>;
+        return <fieldset className="f"><legend>{f.label}</legend><div className="chips wrap" style={{ padding: 0 }}>{o.map(([k, n]) => <button key={String(k)} className={'chip' + (sel.includes(k) ? ' on' : '')} type="button" aria-pressed={sel.includes(k)} onClick={() => pick(k)}>{n}</button>)}</div><p className="hint">{sel.length ? f.help || '' : f.none ? `${f.none} ${f.help || ''}` : f.from === 'day' ? 'None chosen = every day.' : 'None chosen = every size.'}</p></fieldset>;
       }
       return (
         <fieldset className="f"><legend>{f.label}</legend>
           <div className="pick">{sel.map((k) => <span key={k} className="tag">{(o.find((x) => x[0] === k) || [k, k])[1]}<button type="button" aria-label="Remove" onClick={() => C.upd(path, (cur) => (cur || []).filter((x: unknown) => x !== k))}><Ic n="x" /></button></span>)}</div>
-          {sel.length < (f.max || 30) ? <select value="" aria-label={'Add to ' + f.label} onChange={(e) => { const x = e.target.value; if (x) C.upd(path, (cur) => [...(cur || []), x]); }}><option value="">Add…</option>{o.filter((x) => !sel.includes(x[0])).map(([k, n]) => <option key={String(k)} value={String(k)}>{n}</option>)}</select> : null}
+          {sel.length < (f.max || 30) ? <select value="" aria-label={'Add to ' + f.label} onChange={(e) => { const x = e.target.value; if (x) C.upd(path, (cur) => [...(cur || []), x]); }}><option value="">Add…</option>{[...new Set(o.map((x) => x[2]))].map((g) => { const l = o.filter((x) => x[2] === g && !sel.includes(x[0])).map(([k, n]) => <option key={String(k)} value={String(k)}>{n}</option>); return g && l.length ? <optgroup key={g} label={g}>{l}</optgroup> : l; })}</select> : null}
           <Help f={f} /></fieldset>
       );
     }
     case 'image': return <ImageField f={f} v={v} path={path} row={row} />;
-    case 'list': return <ListField f={f} v={v || []} path={path} />;
+    case 'list': return f.codes ? <CodesField f={f} v={v || []} /> : <ListField f={f} v={v || []} path={path} />;
     default: return null;
   }
 }
@@ -142,7 +162,7 @@ function ImageField({ f, v, path, row }: { f: Doc; v: any; path: string; row?: D
 function useUpload(done: (r: { asset: string; url?: string; opaque?: boolean }) => void) {
   const { E, A } = useEd();
   const [busy, setBusy] = useState(false), live = useRef(true);
-  useEffect(() => () => { live.current = false; }, []);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   async function pick(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files && e.target.files[0]; e.target.value = '';
     if (!file) return;

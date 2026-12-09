@@ -4,12 +4,14 @@ import {
   S, D, R, ITEM, STORE, LIVE, KEY, save, persist, clone, fresh, totals, lineTitle, lineDesc, lineImg, money, r2, readyAt, fmtT,
   nearCode, simpleCfg, addLine, quickLine, swapCfg, setRecheck, track, upSeen, digits, fmtPhone, CHECK, FIELD, DECLINE, HOLD, CO,
   wallets, payAtOK, cardOn, asapOK, nextSlot, SRC, rwGift, miles, subscribe, tipProblem, tipAmount, QTY_MAX, setOnCap,
+  typedCodes, clearCodes, keepCode, ruleOf,
 } from './engine';
 import { ui, openSheet, closeSheet, go, isWide, emitUI, toast, reduce, subscribeUI } from './ui';
 import { bump } from './fx';
 import { needStore, blocked, toggleFav } from './actions';
 import { openItem, openDeal } from './dish-actions';
 import { JOIN_PTS, addPts, signOut } from './account';
+import { askPromo, countedDeals, spend, forgetSpent, findCode, type Refusal } from './promo';
 
 const smooth = (): ScrollBehavior => reduce() ? 'auto' : 'smooth';
 // as the stores' Toast rewards: 25 points just for signing up, then a point for every dollar (kept with the accounts)
@@ -65,7 +67,7 @@ export function edit(id: string) {
 // C2: "Add another" on the half-price hint
 export function bogoMore(id: string) {
   const l = line(id); if (!l) return; if (l.qty >= QTY_MAX) { maxToast(l); return; } const before = clone(S.cart); l.qty += 1; save(); bump(); const t = totals();
-  toast({ img: lineImg(l), t: `Added another ${lineTitle(l)}`, s: t.code ? `${t.code} applied, you save ${money(t.save)}` : lineDesc(l), acts: [['Undo', () => { S.cart = before; save(); }]], top: ui.bagSheet });
+  toast({ img: lineImg(l), t: `Added another ${lineTitle(l)}`, s: t.ok ? `${t.code} applied, you save ${money(t.save)}` : lineDesc(l), acts: [['Undo', () => { S.cart = before; save(); }]], top: ui.bagSheet });
 }
 // C7: the combo suggestions can be waved away for the visit
 export function comboNo() { try { sessionStorage.setItem('sp:no-combo', '1'); } catch (e) { /* private window */ } emitUI(); }
@@ -80,17 +82,28 @@ export function favLine(id: string) { const l = line(id); if (l) toggleFav({ ...
 // R5: points for the reward (money off, or the free dish in the bag)
 export function redeem() { if (R.rewardOff > 0) { S.redeem = true; save(); } else addLine({ kind: 'simple', id: R.rewardItem, cfg: simpleCfg(ITEM[R.rewardItem]), qty: 1, free: true }); }
 export function redeemTog() { S.redeem = !S.redeem; persist(); emitUI(); }
-// C1, C3: a typed code; a near miss offers the code it was probably meant to be
+// C1, C3: a typed code: one everybody can see, or one the server knows; a near miss offers the code it was probably meant to be
 export function applyCode(raw: string) {
-  const v = String(raw || '').trim().toUpperCase(), top = ui.bagSheet;
-  if (!v) { S.code = ''; save(); return; }
-  if (!D.codes[v]) {
+  const v = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24), top = ui.bagSheet;
+  if (!v) { clearCodes(); save(); return; }
+  if (ruleOf(v)) return useCode(v);
+  if (ASKED === v) return; ASKED = v;
+  void findCode(v).then(r => {
+    ASKED = '';
+    if (r && r.ok && ruleOf(v)) return useCode(v);
+    if (r && r.ok) { toast({ t: `${v} can’t be used today`, s: 'Its deal isn’t running right now.', top }); return; }
+    if (r && !r.unknown) { toast({ t: `${v} can’t be used`, s: /^Too/.test(r.msg || '') ? r.msg! : `It ${r.msg}.`, ms: 6000, top }); return; }
     const m = nearCode(v);
-    toast(m ? { t: `${v} isn’t a code. Did you mean ${m}?`, s: D.codes[m].n, acts: [[`Use ${m}`, () => { S.code = m; save(); }]], ms: 7000, top } : { t: 'That code isn’t valid', s: `This week: ${Object.keys(D.codes).join(', ')}.`, top });
-    return;
-  }
-  S.code = v; save(); const t = totals();
-  toast(t.code === v ? { t: `${v} applied`, s: `You save ${money(t.save)}`, top } : t.typed && !t.typed.ok ? { t: `${v} is saved on your bag`, s: `It ${t.typed.msg}.`, top } : { t: `${t.code} saves you more`, s: `We kept ${t.code}. Codes can’t be combined.`, top });
+    toast(m ? { t: `${v} isn’t a code. Did you mean ${m}?`, s: D.codes[m].n, acts: [[`Use ${m}`, () => useCode(m)]], ms: 7000, top }
+      : !r ? { t: 'We could not check that code', s: 'Please check your connection and try again.', top }
+        : { t: 'That code isn’t valid', s: Object.keys(D.codes).length ? `This week: ${Object.keys(D.codes).join(', ')}.` : 'Check it and type it again.', top });
+  });
+}
+let ASKED = '';
+function useCode(v: string) {
+  const top = ui.bagSheet; keepCode(v); save(); const t = totals(), r = ruleOf(v), on = t.deals.find((x: any) => x.id === (r && r.id)), bad = t.bad.find((x: any) => x.k === v);
+  toast(on ? { t: `${v} applied`, s: t.deals.length > 1 ? `You save ${money(t.save)} with ${t.deals.length} deals` : `You save ${money(t.save)}`, top } : bad ? { t: `${v} is saved on your bag`, s: `It ${bad.msg}.`, top }
+    : t.ok ? { t: `${t.code} saves you more`, s: `We kept ${t.code}. The two can’t be used together.`, top } : { t: `${v} is saved on your bag`, s: 'Add something to your bag to use it.', top });
 }
 // E5, E7: the order goes to another store; the bag is checked against it
 export function switchStore(id: string) {
@@ -121,7 +134,7 @@ export function markField(n: string, msg: string) {
   CK.fld[id] = { ...CK.fld[id], bad: !!msg, ok: !msg, err: msg, inv: !!msg }; emitUI();
 }
 // typing in a field takes its error away
-export function fieldTyped(id: string) { const x = CK.fld[id]; if (x && (x.bad || x.err)) { x.bad = false; x.err = ''; emitUI(); } }
+export function fieldTyped(id: string) { if (id === 'f-phone') forgetSpent(); const x = CK.fld[id]; if (x && (x.bad || x.err)) { x.bad = false; x.err = ''; emitUI(); } }
 export function cardTyped() { if (CK.alert && !CK.alert.hidden) { CK.alert.hidden = true; emitUI(); } }
 // K6: tips 15 / 20 / 22 % or another amount
 export function setTip(p: string) {
@@ -165,8 +178,17 @@ export function review(wallet: string | null) {
   const who = validate(wallet); if (!who) return;
   const f = coForm(), c = f && el(f, 'card'), card = c ? digits(c.value).slice(-4) : '';
   const pay = wallet || (!cardOn() ? 'Pay at the counter' : card ? 'Card ending ' + card : 'Card');
-  REV = { wallet, who };
-  openSheet('review', { wallet, who, pay }, { label: 'Check your order', onClose: () => {} });
+  const open = () => { REV = { wallet, who }; openSheet('review', { wallet, who, pay }, { label: 'Check your order', onClose: () => {} }); };
+  // a deal with a limit is checked for this customer first, so the total they are shown is the one they pay
+  const uses = countedDeals(); if (!uses.length) return open();
+  if (ASKING) return; ASKING = true;
+  void askPromo('check', { uses, phone: who.phone }).then(r => { ASKING = false; if (ui.route.name !== 'checkout') return; if (r && r.ok === false && r.refused) dealsGone(r.refused); else open(); });
+}
+let ASKING = false;
+// a deal that cannot be used any more (its limit is reached): nothing is sent, and the new total is said first
+function dealsGone(refused: Refusal[]) {
+  const said = spend(refused), t = totals(); track('deal_refused', { deals: refused.map(r => r.deal) });
+  coAlert('tag', said, `Nothing was sent or charged. Without it your total is ${money(t.total)}.`, [{ cls: 'btn sm', label: `Go on · ${money(t.total)}`, act: 'place', run: () => review(null) }]);
 }
 export function confirmOrder() { const r = REV; REV = null; if (!r) return; place(r.wallet, r.who); }
 // R1: the wallet's own sheet shows the store and total, so it pays in one tap
@@ -190,17 +212,29 @@ export function place(wallet: string | null, who?: any) {
   const st = STORE[S.store], f = coForm(), c = !wallet && cardOn() && f ? el(f, 'card') : null, card = c ? digits(c.value) : '';
   // K5: one tap only: the buttons lock and say where the order is going
   CK.busy = { wallet, st: st.n }; emitUI();
-  setTimeout(() => {
+  setTimeout(async () => {
     // K4: a declined card keeps the order and the details, and says what to do next
     if (!LIVE && (DECLINE as any)[card]) { PLACING = false; closeSheet(); declined((DECLINE as any)[card]); return; }
     // E5: the store system did not take the order (preview: card 4000 0000 0000 0119 shows it)
     if (!LIVE && card === '4000000000000119') { PLACING = false; closeSheet(); failed(); return; }
+    // a deal with a limit is counted now, once, so the last one cannot be used twice
+    const uses = countedDeals(); let claim = '';
+    if (uses.length) {
+      const r = await askPromo('claim', { uses, phone: who.phone });
+      if (!r || r.ok !== true) {
+        PLACING = false; closeSheet();
+        if (r && r.refused) dealsGone(r.refused);
+        else coAlert('tag', 'We could not check your deal, so nothing was sent or charged.', 'Your order and details are still here. Please try again.', [{ cls: 'btn sm', label: 'Try again', act: 'place', run: () => review(null) }]);
+        return;
+      }
+      claim = r.id || '';
+    }
     const t = totals(), ready = readyAt().getTime(), id = ++S.seq;
-    const o = { id, placed: Date.now(), hold: Date.now() + HOLD, code: t.code, when: S.when, ready, mode: S.mode, store: S.store, addr: S.addr, lines: clone(S.cart), totals: t, name: who.name, phone: who.phone, pay: wallet || (!cardOn() ? 'Pay at pickup' : 'Card'), src: SRC, note: S.note || '', drop: S.mode === 'delivery' ? (S.drop || 'hand') : '', curb: S.mode !== 'delivery' && S.curb ? (S.car || '').trim() || 'Curbside' : '', skip: 0, scheduled: !!(S.when && S.when > Date.now()) };
+    const o = { id, placed: Date.now(), hold: Date.now() + HOLD, code: t.code, typed: typedCodes(), promo: clone(S.promo || {}), ...(claim ? { claim } : {}), when: S.when, ready, mode: S.mode, store: S.store, addr: S.addr, lines: clone(S.cart), totals: t, name: who.name, phone: who.phone, pay: wallet || (!cardOn() ? 'Pay at pickup' : 'Card'), src: SRC, note: S.note || '', drop: S.mode === 'delivery' ? (S.drop || 'hand') : '', curb: S.mode !== 'delivery' && S.curb ? (S.car || '').trim() || 'Curbside' : '', skip: 0, scheduled: !!(S.when && S.when > Date.now()) };
     track('order_confirmed', { order_id: 'SP' + id, value: t.total, code: t.code || null, tip: t.tip, items: t.count, scheduled: o.scheduled, pay: o.pay });
     S.orders.unshift(o); S.orders = S.orders.slice(0, 20);
     if (S.profile) { const e = Math.floor(t.sub - t.disc), used = S.cart.some((l: any) => l.free) || t.rw; S.profile.points += e; addPts(e, `Order SP ${id}`); if (used) { S.profile.points -= R.reward; addPts(-R.reward, `Reward used · ${rwGift()}`); } } S.redeem = false;
-    S.guest = { name: who.name, phone: who.phone }; S.cart = []; upSeen(0); S.code = ''; S.tip = null; S.note = ''; S.when = null; persist(); PLACING = false; CK.busy = null; go('confirmed/' + id);
+    S.guest = { name: who.name, phone: who.phone }; S.cart = []; upSeen(0); clearCodes(); S.tip = null; S.note = ''; S.when = null; persist(); PLACING = false; CK.busy = null; go('confirmed/' + id);
   }, wallet ? 1400 : 1100);
 }
 // the box above the form: what went wrong and what to do now
@@ -237,7 +271,8 @@ export function cardAgain() {
 export function cancelOrder(id: string | number) {
   const o = S.orders.find((x: any) => String(x.id) === String(id)); if (!o) return;
   if (!(o.hold > Date.now())) { toast({ t: 'It’s already in the kitchen', s: `Call ${STORE[o.store].n} to change it: ${STORE[o.store].ph}` }); return; }
-  S.orders = S.orders.filter((x: any) => x !== o); S.cart = clone(o.lines); S.code = o.code || ''; S.when = o.when || null;
+  S.orders = S.orders.filter((x: any) => x !== o); S.cart = clone(o.lines); clearCodes(); const ks: string[] = o.typed || (D.codes[o.code] ? [o.code] : []); S.promo = clone(o.promo || {}); S.code = ks[0] || ''; S.codes = ks.slice(1); S.when = o.when || null;
+  if (o.claim) void askPromo('release', { id: o.claim });
   if (S.profile) { const e = Math.floor(o.totals.sub - o.totals.disc), used = o.lines.some((l: any) => l.free) || o.totals.rw; S.profile.points -= e; addPts(-e, `Order SP ${o.id} cancelled`); if (used) { S.profile.points += R.reward; addPts(R.reward, 'Reward given back'); } }
   S.seq = Math.max(1041, S.seq - (S.seq === o.id ? 1 : 0)); save(); go('bag');
   toast({ t: 'Order cancelled', s: 'Nothing was sent or charged. Your bag is just as you left it.' });

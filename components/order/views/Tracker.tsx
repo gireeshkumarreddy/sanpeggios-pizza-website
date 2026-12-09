@@ -12,7 +12,7 @@ import { confetti } from '@/lib/order/fx';
 import { reorder } from '@/lib/order/actions';
 import { openAccount, cancelOrder } from '@/lib/order/bag-actions';
 import { replay } from '@/lib/order/dish/util';
-import { I, LineRows } from '../bits';
+import { I, LineRows, dealRows } from '../bits';
 
 // which chef stands in each step's scene (a delivery has its own last two)
 const SC: { who: Record<number, string[]>; whoD: Record<number, string[]> } = { who: { 0: ['M'], 1: ['M'], 2: ['L'], 3: ['R'], 4: ['M'] }, whoD: { 3: ['M'], 4: ['M'] } };
@@ -104,7 +104,7 @@ export default function Tracker({ arg }: { arg?: string }) {
           : <><h2 className="disp">Pick up at</h2><p className="tk-strong">Sanpeggio’s {st.n}</p><p className="tk-dim">{st.a}, {st.c.split(',')[0]}</p><p className="tk-dim">Give the name “{o.name}”{o.pay === 'Pay at pickup' ? ' and pay at the counter' : ''}.</p><div className="tk-btns"><a className="pill-btn red" href={dirs} target="_blank" rel="noopener">Get directions</a><a className="pill-btn line" href={`tel:+1${digits(st.ph)}`}>Call the store</a></div></>}</section>
         <section className="card tk-card"><h2 className="disp">Your order</h2>
           {o.lines.map((l: any, i: number) => <div key={l.uid || i} className="tk-line"><div><b>{l.qty} × {lineTitle(l)}</b><small><LineRows l={l} /></small></div><span>{l.free ? 'Free' : money(unit(l) * l.qty)}</span></div>)}
-          <div className="tk-sum">{t.disc ? <p><span>{o.code || 'Deal'}</span><span>−{money(t.disc)}</span></p> : null}{del ? <p><span>Delivery</span><span>{t.fee ? money(t.fee) : 'Free'}</span></p> : null}{t.tip ? <p><span>Tip</span><span>{money(t.tip)}</span></p> : null}<p><span>Estimated tax</span><span>{money(t.tax)}</span></p><p className="tk-total"><span>Total paid</span><span>{money(t.total)}</span></p></div>
+          <div className="tk-sum">{dealRows(t, o.code).map(x => <p key={x.label}><span>{x.label}</span><span>−{money(x.disc)}</span></p>)}{del ? <p><span>Delivery</span><span>{t.fee ? money(t.fee) : 'Free'}</span></p> : null}{t.tip ? <p><span>Tip</span><span>{money(t.tip)}</span></p> : null}<p><span>Estimated tax</span><span>{money(t.tax)}</span></p><p className="tk-total"><span>Total paid</span><span>{money(t.total)}</span></p></div>
           <button className="tk-again" type="button" data-act="reorder" data-id={o.id} onClick={() => reorder(o.id)}>Order this again</button></section>
       </div>
       <div className="tk-more">

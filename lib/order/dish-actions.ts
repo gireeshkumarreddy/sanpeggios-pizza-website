@@ -3,7 +3,7 @@
 // openCater and openZoom in the old site/js/app.js. The open sheet's working state (the old IS, SI, DS, SS, UP and CB)
 // travels with the sheet as its "st" prop; the builder's (the old B) is kept in dish/build.ts.
 import {
-  S, D, ITEM, DEAL, pic, clone, track, combosFor, pizzaCfg, simpleCfg, needs, lineTitle, upSeen, save, addLine, totals, money, dealDesc, nearest,
+  S, D, ITEM, DEAL, keepCode, tryCode, lineFits, dealStop, pic, clone, track, combosFor, pizzaCfg, simpleCfg, needs, lineTitle, upSeen, save, addLine, totals, money, dealDesc, nearest,
 } from './engine';
 import { openSheet, closeSheet, go, toast, sheetOpen } from './ui';
 import { crew, fly } from './fx';
@@ -50,7 +50,7 @@ export function openDeal(id: string, editUid?: string | null, promo?: boolean) {
   if (!editUid) track('item_viewed', { item_id: id, item_kind: 'deal' });
   const d = DEAL[id]; if (!d) return;
   const l = editUid ? S.cart.find((x: any) => x.uid === editUid) : null;
-  const st = { d, cfg: l ? clone(l.cfg) : dealCfg(id), editUid: editUid || null, promo: !!promo, cb: (!editUid && !d.code && !d.dine && !promo ? { ids: combosFor([id]), sel: [] } : null) as Combo | null };
+  const st = { d, cfg: l ? clone(l.cfg) : dealCfg(id), editUid: editUid || null, promo: !!promo, cb: (!editUid && !d.promo && !d.dine && !promo ? { ids: combosFor([id]), sel: [] } : null) as Combo | null };
   W.DS = st;
   openSheet('deal', { st }, { full: !promo, label: d.title, ...(promo ? { cls: 'promo' } : {}), onClose: () => { if (W.DS === st) W.DS = null; } });
   if (st.cb) setTimeout(() => { if (sheetUp() && W.DS === st) comboSay(st.cb); }, 520);
@@ -60,16 +60,20 @@ export function addDeal(id: string, from?: Element | null) {
   if (d.dine) { openDeal(id); return; }
   const ds = W.DS && W.DS.d.id === id ? W.DS : null;
   needStore(() => {
-    if (d.code) {
-      if (d.adds) {
-        const [iid, n, sel] = d.adds, it = ITEM[iid], rule = D.codes[d.code];
-        const have = S.cart.filter((l: any) => rule.kind === 'bogo' ? rule.test(l) : l.id === iid).reduce((a: number, l: any) => a + l.qty, 0);
-        if (have < n) addLine(it.kind === 'simple' ? { kind: 'simple', id: iid, cfg: { sel: { ...simpleCfg(it).sel, ...(sel || {}) } }, qty: n - have } : { kind: it.kind, id: iid, cfg: pizzaCfg(it), qty: n - have });
-      }
-      S.code = d.code; save(); closeSheet(); fly(from); setTimeout(() => crew('deal', id), 420);
-      const t = totals();
-      const on = t.code === d.code;
-      toast({ img: d.img, t: on ? `${d.code} applied` : `${d.code} is saved on your bag`, s: on ? `${d.title} · you save ${money(t.save)}` : t.typed && !t.typed.ok ? `It ${t.typed.msg}.` : `${t.code} saves you more, so we kept it`, acts: (D.codes[d.code] || {}).kind === 'delivery' && S.mode !== 'delivery' ? [['Switch to delivery', () => openStore({ mode: 'delivery' })]] : [['View bag', openBag]] });
+    if (d.promo) {
+      const rule = D.promos[d.id];
+      // what is still missing in the bag for the deal goes in: what has to be bought, then what gets cheaper
+      (d.adds || []).forEach(([iid, n, sel]: [string, number, any], i: number) => {
+        const it = ITEM[iid], keys: string[] = rule && rule.kind === 'bogo' ? (i ? rule.get : rule.buy) : [iid];
+        const have = S.cart.filter((l: any) => !l.free && lineFits(l, keys)).reduce((a: number, l: any) => a + l.qty, 0);
+        if (have < n) addLine(it.kind === 'simple' ? { kind: 'simple', id: iid, cfg: { sel: { ...simpleCfg(it).sel, ...(sel || {}) } }, qty: n - have } : { kind: it.kind, id: iid, cfg: pizzaCfg(it, sel ? sel.size : undefined), qty: n - have });
+      });
+      if (d.code) keepCode(d.code);
+      save(); closeSheet(); fly(from); setTimeout(() => crew('deal', id), 420);
+      const t = totals(), on = t.deals.some((x: any) => x.id === d.id), x = tryCode(d.code || '#' + d.id), name = d.code || d.title;
+      const later = /^works/.test(x.msg), acts: any[] = !x.ok && rule && rule.kind === 'delivery' && S.mode !== 'delivery' ? [['Switch to delivery', () => openStore({ mode: 'delivery' })]]
+        : later ? [['Change time', () => openStore({ focusWhen: true })]] : !S.cart.length || (!x.ok && !d.adds) ? [['See the menu', () => go('menu')]] : [['View bag', openBag]];
+      toast({ img: d.img, t: on ? `${name} applied` : d.code ? `${name} is saved on your bag` : name, s: on ? (d.code ? `${d.title} · you save ${money(t.save)}` : `You save ${money(t.save)}`) : !x.ok ? `It ${x.msg}.${d.code || later ? '' : ' Your bag uses it by itself.'}` : `${t.code} saves you more, so we kept it`, acts });
       return;
     }
     if (ds && !ds.editUid && comboWaits(ds.cb)) return;
@@ -77,7 +81,8 @@ export function addDeal(id: string, from?: Element | null) {
     if (ds && ds.editUid) { const i = S.cart.findIndex((x: any) => x.uid === ds.editUid); if (i >= 0) S.cart[i] = { ...l, uid: ds.editUid }; save(); closeSheet(); return; }
     const dl = addLine(l), extra = ds ? addCombo(ds.cb) : []; fly(from || document.querySelector('#sheet .ad-big')); closeSheet();
     setTimeout(() => extra.length ? crew('react', 'Great combo! It’s all in your bag.') : crew('deal', id), 420);
-    toast({ img: d.img, t: `Added: ${comboName(d.title, extra)}`, s: dealDesc(l), acts: [['Customize', () => openDeal(id, dl.uid)]] });
+    const no = dealStop(d);
+    toast({ img: d.img, t: `Added: ${comboName(d.title, extra)}`, s: no ? `It ${no}.` : dealDesc(l), acts: [no ? ['Change time', () => openStore({ focusWhen: true })] : ['Customize', () => openDeal(id, dl.uid)]] });
   });
 }
 
@@ -108,7 +113,7 @@ export function openZoom(k: string, name: string) { showZoom(k, name); }
 
 // pictures and button words of a deal card (the ad artwork, or the dish photo when there is none)
 export const adSrc = (d: any, big?: boolean) => !d.ad ? pic(d.img) : d.ad.startsWith('u:') ? D.pic(d.ad, big ? '-l' : '') : `/assets/img/ads/${d.ad}${big ? '' : '-s'}.webp`;
-export const dealAct = (d: any) => d.dine ? 'Details' : d.code ? 'Use code' : 'Add deal';
+export const dealAct = (d: any) => d.dine ? 'Details' : d.promo ? (d.code ? 'Use code' : 'Use deal') : 'Add deal';
 
 // the parts a deal starts with (Family night: Super Duper, a pepperoni pizza and Coca-Cola), changed in the deal sheet
 // the 2-litre flavours are the 2-litre soda's own (so the CMS list is the one list)

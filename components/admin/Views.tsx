@@ -4,6 +4,7 @@ import { memo, useEffect, useState, type ReactNode } from 'react';
 import { useAdmin } from './context';
 import { Ic } from './Icons';
 import { Inbox } from './Inbox';
+import { whenTxt } from '@/lib/cms/deal';
 import { get, all, sorted, pic, thumb, BUILT, isOut, outCount, priceOf, money, options, today, toNum, type Doc } from './lib';
 
 // ---------------------------------------------------------------- small parts
@@ -119,14 +120,14 @@ function Menu() {
 
 // ---------------------------------------------------------------- Deals
 function Deals() {
-  const { D, pending, A } = useAdmin(), l = sorted(D, 'deal'), t = today();
+  const { D, pending, A } = useAdmin(), l = sorted(D, 'deal'), t = today(), usedOf = (k: string) => ((D.uses || {})[k] || { total: 0 }).total;
   return (
     <>
       <div className="bar"><p className="lead grow" style={{ margin: 0 }}>Deals and promo codes, in the order they show.</p><button className="btn red" type="button" onClick={() => A.edit('deal', null, { isNew: true })}><Ic n="plus" />New deal</button></div>
       <section className="card"><ul className="rows">{l.map((d, i) => {
         const ended = d.ends && d.ends < t, later = d.starts && d.starts > t;
         return (
-          <li key={d.key} className={cx('row', (d.hidden || ended) && 'off', rowBusy(pending, ['onmenu:deal:' + d.key]) && 'saving')}><button className="open" type="button" onClick={() => A.edit('deal', d.key)}><Th src={pic('deal', d)} cls="tall" /><span className="tx"><b>{d.title}</b><small>{d.hidden ? <Bad>Switched off</Bad> : ended ? <Bad>{'Ended ' + d.ends}</Bad> : later ? 'Starts ' + d.starts : d.kind === 'code' ? 'Code ' + d.code : d.kind === 'dine' ? 'Dine-in' : money(d.price || 0)}{d.ends && !ended ? ' · until ' + d.ends : ''}</small></span></button>
+          <li key={d.key} className={cx('row', (d.hidden || ended) && 'off', rowBusy(pending, ['onmenu:deal:' + d.key]) && 'saving')}><button className="open" type="button" onClick={() => A.edit('deal', d.key)}><Th src={pic('deal', d)} cls="tall" /><span className="tx"><b>{d.title}</b><small>{d.hidden ? <Bad>Switched off</Bad> : ended ? <Bad>{'Ended ' + d.ends}</Bad> : later ? 'Starts ' + d.starts : d.kind === 'code' ? (d.code ? 'Code ' + d.code : d.auto ? 'Applies by itself' : `${(d.codes || []).length} code${(d.codes || []).length === 1 ? '' : 's'}`) : d.kind === 'dine' ? 'Dine-in' : money(d.price || 0)}{whenTxt(d) ? ' · ' + whenTxt(d) : ''}{d.ends && !ended ? ' · until ' + d.ends : ''}{usedOf(d.key) ? ` · used ${usedOf(d.key)} time${usedOf(d.key) > 1 ? 's' : ''}` : ''}</small></span></button>
             <MoveBtns i={i} n={l.length} t="deal" k={d.key} /><OnSwitch t="deal" d={d} label={d.title + ' is on'} /></li>
         );
       })}</ul></section>

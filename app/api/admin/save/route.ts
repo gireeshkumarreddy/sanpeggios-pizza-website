@@ -9,6 +9,7 @@ import { everyMethod, send, jsonBody, fail } from '@/lib/admin/http';
 import { guard } from '@/lib/admin/session';
 import { query, mutate, patchDoc, key } from '@/lib/admin/sanity';
 import { check, context, whole, clean, types, PAGES, ASSET } from '@/lib/admin/check';
+import { codesOf, saveCodes, takenCode, type Code } from '@/lib/admin/promo';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +23,7 @@ const START: Record<string, Record<string, unknown>> = {
   dish: { kind: 'simple', description: '', group: '', badge: '', sizes: [], choices: [], pairs: [], sayAs: '', soldOut: [], hidden: true },
   topping: { inBuilder: true, hidden: false, soldOut: [] },
   category: { line: '', note: '', extras: [], hidden: true },
-  deal: { kind: 'bundle', tag: '', line: '', parts: [], days: [], hidden: true },
+  deal: { kind: 'bundle', tag: '', line: '', parts: [], days: [], auto: false, combine: false, hidden: true },
   store: { hours: HOURS, closedDates: [], paused: false, pausedText: '', minutes: 18, delivery: true, hidden: true },
 };
 
@@ -34,6 +35,18 @@ async function find(type: string, k: string) {
   return d;
 }
 
+// a deal's extra codes are kept apart from it (privately); here they are taken out of what is saved and checked
+async function dealCodes(set: Record<string, any>, next: Record<string, any>, deal: string, unset: string[] = []): Promise<{ codes: Code[]; changed: boolean }> {
+  const changed = 'codes' in set, codes: Code[] = changed ? set.codes : deal ? await codesOf(deal) : []; delete set.codes; delete next.codes;
+  if ('modes' in set) { set.deliveryOnly = false; next.deliveryOnly = false; }   // the older switch, now one of the order types
+  if ('buyItems' in set && next.rule === 'bogo') for (const k of ['dish', 'dishSize']) { delete set[k]; delete next[k]; unset.push(k); }   // the older single dish
+  const main = next.kind === 'code' ? String(next.code || '') : '', l = codes.map((c) => c.code), twice = l.find((c, i) => l.indexOf(c) !== i || c === main);
+  if (changed && twice) fail(400, `The code ${twice} is there twice.`);
+  if (changed) codes.forEach((c) => { if (c.starts && c.ends && c.ends < c.starts) fail(400, `The code ${c.code} ends before it starts.`); });
+  if (next.kind === 'code') { const t = await takenCode([...(main ? [main] : []), ...(changed ? l : [])], deal || '-'); if (t) fail(400, `Another deal already uses the code ${t}.`); }
+  return { codes, changed };
+}
+
 export const { GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS } = everyMethod(async (req) => {
   guard(req, 'POST');
   const b = await jsonBody(req), T = types[b.type];
@@ -42,12 +55,13 @@ export const { GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS } = everyMethod(asyn
     const doc = await find(b.type, b.key), { set, unset } = check(b.type, b.set, await context());
     if (!Object.keys(set).length && !unset.length) fail(400, 'Nothing to save.');
     const next = { ...doc, ...set }; unset.forEach((k) => delete next[k]);
-    whole(b.type, next);
-    if (b.type === 'deal' && next.kind === 'code' && next.code && await query('count(*[_type == "deal" && archived != true && code == $c && _id != $id && !(_id in path("drafts.**"))])', { c: next.code, id: doc._id })) fail(400, 'Another deal already uses that code.');
+    const pc = b.type === 'deal' ? await dealCodes(set, next, doc.key, unset) : null;
+    whole(b.type, next, pc ? pc.codes.length : 0);
     if (b.type === 'category' && next.hidden && doc.key === 'homestyle') fail(400, 'The first section has to stay.');
     if (b.type === 'dish' && next.hidden && doc.key === 'byo') fail(400, 'Build Your Own has to stay on the menu.');
     if (b.type === 'store' && next.hidden && !(await query('count(*[_type == "store" && archived != true && hidden != true && _id != $id && !(_id in path("drafts.**"))])', { id: doc._id }))) fail(400, 'Keep at least one store.');
-    await patchDoc(doc._id, set, unset);
+    if (pc && pc.changed) await saveCodes(doc.key, pc.codes);
+    if (Object.keys(set).length || unset.length) await patchDoc(doc._id, set, unset);
     return send(200, { ok: true });
   }
 
@@ -58,8 +72,11 @@ export const { GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS } = everyMethod(asyn
     if (b.type === 'dish' && !set.section) fail(400, 'Choose the menu section.');
     const taken = new Set(await query('*[_type == $t].key', { t: b.type })), base = slug(name); let k = base, n = 2;
     while (taken.has(k) || (b.type === 'category' && k === 'build')) k = `${base.slice(0, 36)}-${n++}`;
+    const pc = b.type === 'deal' ? await dealCodes(set, set, '') : null;
+    if (pc) whole('deal', { ...START.deal, ...set }, pc.codes.length);   // a deal is checked at once: the form says what is missing
     const max = await query('math::max(*[_type == $t && !(_id in path("drafts.**"))].order)', { t: b.type });
     const doc = { ...START[b.type], ...set, hidden: true, _id: idOf(b.type, k), _type: b.type, key: k, order: (max || 0) + 1 };   // stays off the site until it is switched on
+    if (pc && pc.codes.length) await saveCodes(k, pc.codes);
     await mutate([{ create: doc }]);
     return send(200, { ok: true, key: k });
   }

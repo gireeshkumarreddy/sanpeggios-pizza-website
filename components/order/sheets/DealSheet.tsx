@@ -2,7 +2,8 @@
 // A deal: the ad artwork, what it is, its parts to choose (the specialty pizza, toppings, the soda, the wings flavour),
 // the combo row and the Add deal button; a code deal adds its code, a dine-in deal only explains itself.
 // The old openDeal / dealFoot; addDeal is in lib/order/dish-actions.ts.
-import { D, ITEM, money, unit, here } from '@/lib/order/engine';
+import { D, ITEM, money, unit, here, dealStop } from '@/lib/order/engine';
+import { whenTxt, modesTxt } from '@/lib/cms/deal';
 import { closeSheet, emitUI } from '@/lib/order/ui';
 import { addDeal, adSrc, SODAS, FLAVS } from '@/lib/order/dish-actions';
 import { comboSum } from '@/lib/order/dish/combo';
@@ -54,16 +55,17 @@ export default function DealSheet({ st: DS }: { st: any }) {
   };
   const notNow = promo ? <button className="btn line" type="button" data-act="close" onClick={() => closeSheet()}>Not now</button> : null;
   const foot = d.dine ? <><a className="btn line" href="/locations">Find a store</a><button className="btn" type="button" data-act="close" onClick={() => closeSheet()}>Got it</button></>
-    : d.code ? <>{notNow}<button className="btn" type="button" data-act="deal-add" onClick={() => addDeal(d.id)}>Use code {d.code}</button></>
+    : d.promo ? <>{notNow}<button className="btn" type="button" data-act="deal-add" onClick={() => addDeal(d.id)}>{d.code ? `Use code ${d.code}` : 'Use this deal'}</button></>
     : <>{notNow}<button className="btn" type="button" data-act="deal-add" id="ds-add" onClick={() => addDeal(d.id)}>{editUid ? 'Update deal' : 'Add deal'} · {money(unit({ kind: 'deal', id: d.id, cfg: DS.cfg }) + comboSum(DS.cb))}</button></>;
-  const alt = `${d.title}. ${d.line}`;
+  const alt = `${d.title}. ${d.line}`, when = whenTxt(d), modes = d.dine ? '' : modesTxt(d.modes || []), stop = dealStop(d);
   return <>
-    <Head t={d.title} k={promo ? 'Today’s offer' : d.dine ? 'Dine-in offer' : d.code ? 'Online offer · code ' + d.code : 'Online deal · ' + money(d.price) + (d.was ? ' (was ' + money(d.was) + ')' : '')} />
+    <Head t={d.title} k={promo ? 'Today’s offer' : d.dine ? 'Dine-in offer' : d.promo ? (d.code ? 'Online offer · code ' + d.code : 'Online offer · no code needed') : 'Online deal · ' + money(d.price) + (d.was ? ' (was ' + money(d.was) + ')' : '')} />
     {promo ? null : <div className="sh-pic ad"><SharpImg className="ad-big" src={adSrc(d)} want={adSrc(d, true)} alt={alt} /></div>}
     <div className="sh-body">{promo ? <img className="ad-big" src={adSrc(d, true)} alt={alt} /> : null}<p className="it-d">{d.line}</p>
       {d.parts && !promo ? d.parts.map(field) : null}
       {d.parts && !promo ? <ReqNote cfg={DS.cfg} /> : null}
-      {d.code && d.adds ? <p className="note" style={{ marginTop: 12 }}><I n="tag" /><span>Adds {d.adds[1] > 1 ? d.adds[1] + ' × ' : ''}{ITEM[d.adds[0]].n} and the code to your bag. Change them in the bag any time.</span></p> : null}
+      {when || modes ? <p className="note" style={{ marginTop: 12 }} data-when><I n="clock" /><span>{when ? `${when}${d.from ? ', Central time' : ''}.` : ''}{modes ? `${when ? ' ' : ''}For ${modes} orders.` : ''}{stop ? <> <b>It {stop}.</b></> : null}</span></p> : null}
+      {d.promo && d.adds ? <p className="note" style={{ marginTop: 12 }}><I n="tag" /><span>Adds {d.adds.map(([id, n]: [string, number]) => `${n > 1 ? n + ' × ' : ''}${ITEM[id].n}`).join(' and ')}{d.code ? ' and the code' : ''} to your bag. Change them in the bag any time.</span></p> : null}
       {d.dine ? <p className="note" style={{ marginTop: 12 }}><I n="store" /><span>Dine-in only, so it isn’t ordered online. Show this at the counter.</span></p> : null}
     </div>
     {promo ? null : <div className="sh-dock" id="cb-row"><ComboRow cb={DS.cb} /></div>}
