@@ -5,12 +5,12 @@ import { useEffect, useState } from 'react';
 import { S, STORE, LIVE, P, money, unit, lineTitle, fmtDay, fmtT, digits } from '@/lib/order/engine';
 import { ui, go } from '@/lib/order/ui';
 import { cancelOrder, calendar, acctQuick } from '@/lib/order/bag-actions';
-import { I, LineRows } from '../bits';
+import { I, LineRows, dealRows } from '../bits';
 
 // the bill as it was paid
 export function OrderSum({ o, t = o.totals }: { o: any; t?: any }) {
   return <div className="tk-sum"><p><span>Subtotal</span><span>{money(t.sub)}</span></p>
-    {t.disc ? <p><span>{o.code || 'Deal'}</span><span>−{money(t.disc)}</span></p> : null}
+    {dealRows(t, o.code).map(x => <p key={x.label}><span>{x.label}</span><span>−{money(x.disc)}</span></p>)}
     {t.rw ? <p><span>Rewards</span><span>−{money(t.rw)}</span></p> : null}
     {o.mode === 'delivery' ? <p><span>Delivery fee</span><span>{t.fee ? money(t.fee) : 'Free'}</span></p> : null}
     {t.tip ? <p><span>Tip</span><span>{money(t.tip)}</span></p> : null}

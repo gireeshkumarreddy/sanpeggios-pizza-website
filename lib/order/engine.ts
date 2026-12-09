@@ -1,6 +1,7 @@
 // The ordering app's rules: prices, deals, totals, names, times, stores, search and the saved state.
 // No screen code here: the React screens read from it and call it. One menu (D) and one state (S) per browser.
 import { createMenu, ZIPS } from './menu-data';
+import { evaluate, together, nearly, ruleOff, timeProblem, modeProblem, matches, type Rule, type Bag, type Result } from './deal-rules';
 
 export let D: any = null, S: any = null, R: any = null, ITEM: any = null, TOP: any = null, STORE: any = null, DEAL: any = null, LIVE = false;
 export { ZIPS };
@@ -33,7 +34,7 @@ export const fromPath = (path = location.pathname) => { const p = path.replace(/
 
 // ------------------------------------------------------------------ state
 export const KEY = 'sp-app';
-export const fresh = (): any => ({ v: 1, mode: 'pickup', store: null, addr: '', when: null, cart: [], orders: [], favs: [], profile: null, guest: {}, code: '', loc: null, seq: 1041, redeem: false });
+export const fresh = (): any => ({ v: 1, mode: 'pickup', store: null, addr: '', when: null, cart: [], orders: [], favs: [], profile: null, guest: {}, code: '', codes: [], promo: {}, loc: null, seq: 1041, redeem: false });
 // a bag saved by an older version (or edited by hand) must never break a screen: repair what can be repaired, drop the rest
 export const okLine = l => { try {
   if (!l || typeof l !== 'object' || !(l.qty > 0)) return false;
@@ -50,7 +51,7 @@ export const okLine = l => { try {
 export let dropN = 0;   // dishes taken out of a saved bag because they left the menu
 export let RECHECK: any = null, bagOld = 0, cartSig = '[]';
 export const setRecheck = (v: any) => { RECHECK = v; };
-export const load = () => { try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}')); if (!Array.isArray(S.cart)) S.cart = []; { const n0 = S.cart.length; S.cart = S.cart.filter(okLine); dropN = n0 - S.cart.length; } if (!Array.isArray(S.orders)) S.orders = []; if (!Array.isArray(S.favs)) S.favs = []; } catch (e) { S = fresh(); } };
+export const load = () => { try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}')); if (!Array.isArray(S.cart)) S.cart = []; { const n0 = S.cart.length; S.cart = S.cart.filter(okLine); dropN = n0 - S.cart.length; } if (!Array.isArray(S.orders)) S.orders = []; if (!Array.isArray(S.favs)) S.favs = []; if (!Array.isArray(S.codes)) S.codes = []; if (!S.promo || typeof S.promo !== 'object') S.promo = {}; } catch (e) { S = fresh(); } };
 // an old order or favourite may hold a dish that was removed from the menu since: it stays in the list, by name only
 export const known = l => l.kind === 'fixed' || (l.kind === 'deal' ? !!DEAL[l.id] : !!ITEM[l.id] && (l.kind === 'simple' || (l.cfg && D.sizes[l.cfg.size] && D.crusts.some(x => x.k === l.cfg.crust) && Object.keys(l.cfg.tops || {}).every(k => TOP[k]))));
 export const keepKnown = o => { o.lines = (o.lines || []).map(l => known(l) ? l : { kind: 'fixed', id: 'gone', n: 'No longer on the menu', unit: 0, img: '/assets/img/app/cheese.webp', qty: l.qty || 1, uid: l.uid || uid() }); };
@@ -63,7 +64,7 @@ export function loadState() {
   if (S.store && !S.storeAt) S.storeAt = Date.now();
   if (S.store && Date.now() - S.storeAt > 90 * 864e5) { S.store = null; S.addr = ''; S.storeAt = 0; }
   if (S.cart.length && !S.bagAt) S.bagAt = Date.now();
-  if (S.cart.length && Date.now() - S.bagAt > 7 * 864e5) { S.cart = []; S.code = ''; S.bagAt = 0; cartSig = '[]'; persist(); }
+  if (S.cart.length && Date.now() - S.bagAt > 7 * 864e5) { S.cart = []; clearCodes(); S.bagAt = 0; cartSig = '[]'; persist(); }
   bagOld = S.cart.length ? S.bagAt : 0;
   emit();
 }
@@ -74,49 +75,76 @@ export const save = () => { const c = JSON.stringify(S.cart); if (c !== cartSig)
 // ------------------------------------------------------------------ prices
 export const pizzaCfg = (it: any, size?: number) => D.pizzaCfg(it, size), simpleCfg = (it: any) => D.simpleCfg(it), choiceP = (c: any, i: number) => D.choiceP(c, i), unit = (l: any) => D.unit(l);
 export const rwGift = () => R.rewardOff > 0 ? `${money(R.rewardOff)} off your order` : `a free ${ITEM[R.rewardItem] ? ITEM[R.rewardItem].n.toLowerCase() : 'cheese bread'}`;
-// one code per order (the offers say they cannot be combined): every code is tried and the one that saves the most is used (C1, C3)
 export const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
 export const nearCode = v => { let best: any = null, bd = 99; for (const k of Object.keys(D.codes)) { const x = lev(v, k); if (x < bd) { bd = x; best = k; } } return best && bd <= Math.max(2, Math.floor(best.length / 4)) ? best : null; };
-export function tryCode(k, sub) {
-  const rule = D.codes[k]; let disc = 0, ok = false, msg = '', free = false;
-  if (!rule) return { k, disc, ok, msg: 'isn’t a code we know', free, save: 0 };
-  if (rule.only && rule.only.length && !(S.store && rule.only.includes(S.store))) return { k, disc, ok, msg: `works at ${storeNames(rule.only)} only`, free, save: 0 };
-  if (rule.mode === 'delivery' && S.mode !== 'delivery') return { k, disc, ok, msg: 'is for delivery orders', free, save: 0 };
-  if (rule.first && S.orders.length) return { k, disc, ok, msg: 'only works on your first website order', free, save: 0 };
-  if (rule.kind === 'bogo') {
-    const u: any[] = []; S.cart.forEach(l => { if (rule.test(l)) for (let i = 0; i < l.qty; i++) u.push(unit(l)); });
-    u.sort((a, b) => b - a); for (let i = 1; i < u.length; i += 2) disc += u[i] * (rule.off ?? .5);
-    disc = r2(disc); ok = disc > 0; msg = ok ? rule.n : `needs ${rule.need}`;
-  } else if (rule.kind === 'free') {
-    const l = S.cart.find(x => x.id === rule.item && !x.free);
-    if (S.orders.length) msg = 'only works on your first website order';
-    else if (!l) msg = `needs ${ITEM[rule.item] ? ITEM[rule.item].n.toLowerCase() : 'its dish'} in your bag`;
-    else { disc = unit(l); ok = true; msg = rule.n; }
-  } else if (rule.kind === 'percent' || rule.kind === 'amount') {
-    if (sub < (rule.over || 0)) msg = `needs ${money(rule.over - sub)} more in your bag`;
-    else { disc = Math.min(sub, r2(rule.kind === 'percent' ? sub * rule.amount / 100 : rule.amount)); ok = disc > 0; msg = rule.n; }
-  } else if (rule.kind === 'delivery') {
-    const over = rule.over ?? R.freeOver;
-    if (S.mode !== 'delivery') msg = 'is for delivery orders';
-    else if (sub < over) msg = `needs ${money(over - sub)} more for free delivery`;
-    else if (R.fee > 0) { ok = true; free = true; msg = rule.n; }
-    else msg = 'isn’t needed: delivery is already free';
-  }
-  return { k, disc, ok, msg, free, save: r2(disc + (free ? R.fee : 0)) };
+// ------------------------------------------------------------------ deals: every deal that may be used is tried, and the best one (or the best set that may be combined) is used (C1, C3)
+// codes the customer typed: S.code is the last one, S.codes the ones before it that can be used with it
+export const typedCodes = (): string[] => [...new Set<string>([S.code, ...(S.codes || [])].filter(Boolean))];
+export const clearCodes = () => { S.code = ''; S.codes = []; S.promo = {}; };
+// a code as a rule: one everybody can see, or one given to a customer (the server said which deal it belongs to)
+export const ruleOf = (k: string): Rule | null => D.codes[k] || (S.promo && S.promo[k] && D.promos[S.promo[k].deal]) || null;
+// deals the server said are used up, for this visit: key -> what to say
+export const SPENT: Record<string, string> = {};
+// the time an order would be for: the one picked, now, or the first slot after opening when the store is closed
+let slotMemo = { k: '', t: 0 };
+export function orderAt(): number {
+  const now = Date.now(); if (S.when && S.when > now) return S.when; if (!S.store || asapOK()) return now;
+  const k = S.store + Math.floor(now / 6e4); if (slotMemo.k !== k) slotMemo = { k, t: nextSlot() || now }; return slotMemo.t;
 }
+// a typed code goes on the order; the ones typed before it stay when they can all be used together
+export function keepCode(v: string) {
+  const r = ruleOf(v), was = typedCodes().filter(k => k !== v); S.codes = r && r.combine ? was.filter(k => { const x = ruleOf(k); return x && x.combine; }) : []; S.code = v;
+}
+export function dropCode(v: string) { const l = typedCodes().filter(k => k !== v); S.code = l[0] || ''; S.codes = l.slice(1); save(); }
+const catOf = (id: string) => id.startsWith('cat:') ? (D.CATS && D.CATS[id.slice(4)]) || D.cats.find((c: any) => c.k === id.slice(4)) || null : ITEM[id];
+export const theBag = (): Bag => ({ lines: S.cart, unit, item: catOf, sub: r2(S.cart.reduce((a, l) => a + unit(l) * l.qty, 0)), mode: S.mode, store: S.store || null, storeNames, at: orderAt(), first: !S.orders.length, fee: R.fee, freeOver: R.freeOver });
+type Try = Result & { k: string; rule: Rule; typed: boolean };
+export function tryCode(k: string, b: Bag = theBag()): Try {
+  const rule = ruleOf(k) || (k[0] === '#' ? D.promos[k.slice(1)] : null), typed = typedCodes().includes(k), no = (msg: string) => ({ k, rule, typed, ok: false, disc: 0, free: false, save: 0, msg, hits: [] });
+  if (!rule) return no('isn’t a code we know') as Try;
+  if (SPENT[k]) return no(SPENT[k]) as Try;
+  return { k, rule, typed, ...evaluate(rule, b) };
+}
+// why a meal deal in the bag (or on its card) cannot be ordered for this time or this kind of order, or ''
+export const dealStop = (d: any): string => !d || d.dine ? '' : modeProblem(d.modes, S.mode) || timeProblem(d, orderAt());
+export const stoppedDeals = () => S.cart.filter(l => l.kind === 'deal' && dealStop(DEAL[l.id]));
+export const lineFits = (l: any, keys: string[]) => keys.some(k => matches(l, k, catOf));
+export const dealLabel = (x: Try) => x.k[0] === '#' ? x.rule.label : x.k;
 export function totals() {
-  const sub = r2(S.cart.reduce((a, l) => a + unit(l) * l.qty, 0)), count = S.cart.reduce((a, l) => a + l.qty, 0);
-  const tries = S.cart.length ? Object.keys(D.codes).filter(k => k === S.code || D.codes[k].auto !== false).map(k => tryCode(k, sub)) : [];
-  const good = tries.filter(x => x.ok).sort((a, b) => b.save - a.save || (+(b.k === S.code)) - (+(a.k === S.code)));
-  const use = good[0] || null, typed = S.code ? tries.find(x => x.k === S.code) || tryCode(S.code, sub) : null;
-  const disc = use ? use.disc : 0;
+  const b = theBag(), sub = b.sub, count = S.cart.reduce((a, l) => a + l.qty, 0);
+  const typed = typedCodes().map(k => tryCode(k, b)), seen = new Set(typed.filter(x => x.rule).map(x => x.rule.id));
+  const tries = S.cart.length ? [...typed, ...Object.values<Rule>(D.promos).filter(r => r.auto && !seen.has(r.id)).map(r => tryCode(r.key, b))] : [];
+  const good = tries.filter(x => x.ok && x.save > 0).sort((x, y) => y.save - x.save || (+y.typed) - (+x.typed));
+  const mix = together(good.filter(x => x.rule.combine), b), sum = (a: Try[]) => r2(a.reduce((n, x) => n + x.save, 0));
+  const use: Try[] = good[0] && good[0].save > sum(mix) + .004 ? [good[0]] : mix, has = (x: Try) => use.some(u => u.rule.id === x.rule.id);
+  const deals = use.map(x => ({ k: x.k, id: x.rule.id, label: dealLabel(x), n: x.rule.n, disc: x.disc, free: x.free, save: x.save, auto: !x.typed, limited: x.rule.limited || !!(S.promo && S.promo[x.k]) }));
+  const last = S.code ? typed.find(x => x.k === S.code) || tryCode(S.code, b) : null, lost = typed.find(x => x.ok && !has(x)) || good.find(x => !has(x)) || null;
+  const disc = r2(Math.min(sub, use.reduce((a, x) => a + x.disc, 0))), free = use.some(x => x.free);
   const rw = S.redeem && R.rewardOff > 0 && S.profile && S.profile.points >= R.reward ? Math.min(r2(sub - disc), R.rewardOff) : 0;
   const base = r2(sub - disc - rw);
-  const fee = S.mode === 'delivery' && S.cart.length && !(use && use.free) ? R.fee : 0;
+  const fee = S.mode === 'delivery' && S.cart.length && !free ? R.fee : 0;
   const tip = S.cart.length && S.tip ? r2(S.tip.amt != null ? Math.max(0, +S.tip.amt || 0) : base * (+S.tip.p || 0) / 100) : 0;
   const tax = r2(base * R.tax), svc = S.cart.length ? r2(base * (R.service || 0)) : 0;
-  return { sub, disc, code: use ? use.k : '', dn: use ? D.codes[use.k].n : '', ok: !!use, save: use ? use.save : 0, auto: !!use && use.k !== S.code, typed, runner: good[1] || null,
-    msg: typed && !typed.ok ? typed.msg : '', fee, feeSaved: use && use.free ? R.fee : 0, tax, svc, rw, tip, total: r2(base + fee + svc + tax + tip), count };
+  return { sub, disc, deals, code: deals.map(x => x.label).join(' + '), dn: deals.map(x => x.n).join(' + '), ok: !!use.length, save: sum(use), auto: !!use.length && !use.some(x => x.typed), typed: last, bad: typed.filter(x => !x.ok),
+    runner: use.length && lost && lost.save > 0 ? { k: dealLabel(lost), save: lost.save } : null,
+    msg: last && !last.ok ? last.msg : '', fee, feeSaved: free && S.mode === 'delivery' ? R.fee : 0, tax, svc, rw, tip, total: r2(base + fee + svc + tax + tip), count };
+}
+// C2: the next step that would save more than the deal already on: one more of a "buy some, get some" deal, or enough for free delivery
+export type Hint = { key: string; uid?: string; text?: string; more?: number; over?: number; sub?: number };
+export function dealHints(t: any): Hint[] {
+  const b = theBag(), out: Hint[] = [], rules = Object.values<Rule>(D.promos).filter(r => (r.auto || typedCodes().some(k => (ruleOf(k) || {} as any).id === r.id)) && !SPENT[r.key]);
+  const mixes = t.deals.every((d: any) => (D.promos[d.id] || {}).combine), better = (r: Rule, gain: number) => r.combine && mixes ? gain > 0 : gain > t.save;
+  for (const r of rules) {
+    if (t.deals.some((d: any) => d.id === r.id)) continue;
+    if (r.kind === 'delivery' && r.over > b.sub && b.fee > 0 && S.mode === 'delivery' && better(r, b.fee) && evaluate(r, { ...b, sub: r.over }).ok) out.unshift({ key: r.id, more: r2(r.over - b.sub), over: r.over, sub: b.sub });
+  }
+  for (const r of rules) {
+    const n = nearly(r, b); if (!n || !better(r, n.gain) || (t.deals.some((d: any) => d.id === r.id) && !r.combine && n.gain <= 0)) continue;
+    if (t.deals.some((d: any) => d.id === r.id)) continue;
+    const l = S.cart.find(x => x.uid === n.uid), off = ruleOff(r);
+    out.push({ key: r.id, uid: n.uid, text: r.need && r.buyN === 1 && r.getN === 1 ? `Add ${r.need} and get it ${off}` : `Add one more ${lineTitle(l)} and one is ${off}` });
+  }
+  return out.slice(0, 2);
 }
 // T1: one event layer, read by whichever analytics tool is added (Google Tag Manager, GA4, Meta and others read window.dataLayer)
 // C4: every line of the bill, the same on every screen: subtotal, deal, rewards, delivery fee, tip, tax, total

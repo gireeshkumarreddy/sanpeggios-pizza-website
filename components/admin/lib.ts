@@ -2,7 +2,7 @@
 // pictures, prices and the small lookups every screen uses.
 
 export type Doc = Record<string, any>;
-export type Data = { content: Record<string, any>; types: Record<string, any>; pages: Record<string, { name: string; title: string; description: string; fields: PageField[] }>; images: Record<string, unknown> };
+export type Data = { content: Record<string, any>; types: Record<string, any>; pages: Record<string, { name: string; title: string; description: string; fields: PageField[] }>; images: Record<string, unknown>; uses?: Record<string, { total: number; codes: Record<string, number> }> };
 export type PageField = { k: string; type: 'text' | 'image'; v: string; part: string; tag: string; alt: string };
 export type Pic = { asset: string; url?: string; opaque?: boolean; width?: number; height?: number };
 
@@ -67,13 +67,18 @@ export const outCount = (d: Doc) => new Set((d.soldOut || []).filter((x: Doc) =>
 export const priceOf = (d: Doc) => (d.kind === 'pizza' ? `from ${money(Math.min(...(d.prices || [0])))}` : d.kind === 'byo' ? 'by size' : (d.sizes || []).length ? (d.sizes.length > 1 ? 'from ' : '') + money(Math.min(...d.sizes.map((x: Doc) => x.price || 0))) : ((d.choices || [])[0] || { options: [] }).options.length ? money(((d.choices[0].options[0] || {}).prices || [0])[0] || 0) : '');
 
 // the choices a select or a picker offers
-type Opt = [string | number, string];
+type Opt = [string | number, string, string?, string?];   // value, name, its group in the list, its name in a sentence
 const OPT: Record<string, (D: Data) => Opt[]> = {
   category: (D) => sorted(D, 'category').map((c) => [c.key, c.name]),
   dish: (D) => sorted(D, 'category').flatMap((c) => sorted(D, 'dish').filter((d) => d.section === c.key).map((d) => [d.key, d.name] as Opt)),
   topping: (D) => sorted(D, 'topping').map((t) => [t.key, t.name]),
   sauce: (D) => D.content.builder.sauces.map((s: Doc) => [s.name, s.name]),
-  dishOrLarge: (D) => [['_large', 'Any large pizza'], ...OPT.dish(D)],
+  // whole sections, pizzas by size, and every dish (with each of its sizes)
+  dishOrGroup: (D) => {
+    const C = sorted(D, 'category').filter((c) => c.key !== 'build'), G = 'Whole menu sections', Z = 'Pizzas by size', SZ = ['small', 'medium', 'large', 'X-large'];
+    return [...C.map((c) => ['cat:' + c.key, `Everything in ${c.name}`, G, `anything in ${c.name}`] as Opt), ['_pizza', 'Any pizza', Z, 'any pizza'], ...['_small', '_medium', '_large', '_xlarge'].map((k, i) => [k, `Any ${SZ[i]} pizza`, Z, `any ${SZ[i]} pizza`] as Opt),
+      ...sorted(D, 'category').flatMap((c) => sorted(D, 'dish').filter((d) => d.section === c.key).flatMap((d) => { const z = d.kind === 'simple' ? d.sizes || [] : []; return [[d.key, z.length > 1 ? `${d.name}, any size` : d.name, c.name, d.name] as Opt, ...(z.length > 1 ? z.map((s: Doc, i: number) => [`${d.key}@${i}`, `${d.name}, ${s.name}`, c.name, `${s.name} ${d.name}`] as Opt) : [])]; }))];
+  },
   day: () => [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [0, 'Sunday']],
   pizzaSizeIndex: (D) => D.content.builder.sizes.map((s: Doc, i: number) => [i, `${s.inches} ${s.name}`]),
   store: (D) => sorted(D, 'store').map((s) => [s.key, s.name]),

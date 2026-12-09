@@ -4,6 +4,7 @@ import { types as TYPES_JS } from '@/lib/cms/schema';
 import PAGES_JSON from '@/lib/cms/page-fields.json';
 import { fail } from './http';
 import { query, key } from './sanity';
+import { dealProblem, PIZZA_KEYS } from '@/lib/cms/deal';
 
 export type PageField = { k: string; type: 'text' | 'image'; v: string; part: string; tag: string; alt: string };
 export type PageDef = { name: string; title: string; description: string; fields: PageField[] };
@@ -29,14 +30,14 @@ function value(f: any, v: any, name: string, ctx: Ctx): any {
     }
     case 'nums': { if (v == null) return []; if (!Array.isArray(v) || v.length > 8) bad('bad prices.'); return v.map((x: any) => { const n = Number(x); if (x === '' || x == null || !isFinite(n) || n < 0 || n > 999.99) bad('every price must be a number.'); return Math.round(n * 100) / 100; }); }
     case 'date': { if (!v) return null; if (!/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) bad('pick a date.'); return v; }
-    case 'time': { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v || '')) bad('times look like 11:00 or 22:30.'); return v; }
+    case 'time': { if (f.optional && !v) return null; if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v || '')) bad('times look like 11:00 or 22:30.'); return v; }
     case 'select': {
       if (v === '' || v == null) { if (f.required) bad('please choose one.'); return Array.isArray(f.from) && typeof (f.from[0] || [])[0] === 'number' ? fail(400, 'Bad choice.') : ''; }
       const okList: any = Array.isArray(f.from) ? f.from.map((x: any) => x[0]) : ctx.lists[f.from];
       if (!okList || !(okList.has ? okList.has(v) : okList.includes(v)) || (f.not || []).includes(v)) bad('please choose one from the list.');
       return v;
     }
-    case 'many': { if (v == null) return []; if (!Array.isArray(v) || v.length > (f.max || 60)) bad('too many.'); const ok = ctx.lists[f.from]; const out = [...new Set(v.map((x: any) => (['day', 'pizzaSizeIndex', 'dishSizeIndex'].includes(f.from) ? Number(x) : x)))]; if (out.some((x) => !ok || !ok.has(x))) bad('please choose from the list.'); return out; }
+    case 'many': { if (v == null) return []; if (!Array.isArray(v) || v.length > (f.max || 60)) bad('too many.'); const ok = Array.isArray(f.from) ? new Set(f.from.map((x: any) => x[0])) : ctx.lists[f.from]; const out = [...new Set(v.map((x: any) => (['day', 'pizzaSizeIndex', 'dishSizeIndex'].includes(f.from) ? Number(x) : x)))]; if (out.some((x) => !ok || !ok.has(x))) bad('please choose from the list.'); return out; }
     case 'image': { if (v == null) return null; const a = v.asset; if (!ASSET.test(a || '')) bad('please upload the picture again.'); return { _type: 'image', asset: { _type: 'reference', _ref: a } }; }
     case 'list': {
       if (v == null) return []; if (!Array.isArray(v) || v.length > f.max) bad('too many lines.');
@@ -66,14 +67,14 @@ export function check(type: string, set: Record<string, any> | undefined, ctx: C
 
 // what the choices in a form may be: the dishes, sections, toppings, stores and sauces there are now
 export async function context(): Promise<Ctx> {
-  const r = await query(`{"dish": *[_type == "dish" && !(_id in path("drafts.**")) && archived != true].key, "category": *[_type == "category" && !(_id in path("drafts.**")) && archived != true].key, "topping": *[_type == "topping" && !(_id in path("drafts.**")) && archived != true].key, "store": *[_type == "store" && !(_id in path("drafts.**")) && archived != true].key, "sauce": *[_id == "builder"][0].sauces[].name}`);
+  const r = await query(`{"dish": *[_type == "dish" && !(_id in path("drafts.**")) && archived != true].key, "category": *[_type == "category" && !(_id in path("drafts.**")) && archived != true].key, "topping": *[_type == "topping" && !(_id in path("drafts.**")) && archived != true].key, "store": *[_type == "store" && !(_id in path("drafts.**")) && archived != true].key, "sauce": *[_id == "builder"][0].sauces[].name, "sized": *[_type == "dish" && !(_id in path("drafts.**")) && archived != true && count(sizes) > 1]{key, "n": count(sizes)}}`);
   const L: Record<string, Set<any>> = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, new Set((v as any[]) || [])]));
-  L.dishOrLarge = new Set([...L.dish, '_large']); L.day = new Set([0, 1, 2, 3, 4, 5, 6]); L.pizzaSizeIndex = new Set([0, 1, 2, 3]); L.dishSizeIndex = new Set([0, 1, 2, 3, 4, 5]); L.pizzaSizes = new Set();
+  L.dishOrGroup = new Set([...L.dish, '_pizza', ...PIZZA_KEYS, ...[...L.category].map((k) => 'cat:' + k), ...[...L.sized].flatMap((x: any) => Array.from({ length: x.n }, (_, i) => `${x.key}@${i}`))]); delete L.sized; L.day = new Set([0, 1, 2, 3, 4, 5, 6]); L.pizzaSizeIndex = new Set([0, 1, 2, 3]); L.dishSizeIndex = new Set([0, 1, 2, 3, 4, 5]); L.pizzaSizes = new Set();
   return { lists: L };
 }
 
 // what must be true of a whole document, so no edit can break the menu
-export function whole(type: string, d: any) {
+export function whole(type: string, d: any, codes = 0) {
   if (type === 'dish') {
     if (d.kind === 'pizza' && (!Array.isArray(d.prices) || d.prices.length !== 4 || d.prices.some((p: any) => !(p > 0)))) fail(400, 'Give the pizza a price for each of the four sizes.');
     if (d.kind === 'simple') {
@@ -83,15 +84,7 @@ export function whole(type: string, d: any) {
       ch.forEach((g: any) => { if (!(g.options || []).length) fail(400, `Add answers to “${g.title}”, or remove it.`); });
     }
   }
-  if (type === 'deal') {
-    if (d.kind === 'bundle' && !(d.price > 0)) fail(400, 'Give the deal a price.');
-    if (d.kind === 'code') {
-      if (!d.code) fail(400, 'Give the code its word, for example PIZZA10.'); if (!d.rule) fail(400, 'Choose what the code does.');
-      if (['bogo', 'free'].includes(d.rule) && !d.dish) fail(400, 'Choose the dish the code is for.');
-      if (['percent', 'amount'].includes(d.rule) && !(d.percent > 0)) fail(400, 'Write how much the code takes off.');
-    }
-    if (d.starts && d.ends && d.ends < d.starts) fail(400, 'The deal ends before it starts.');
-  }
+  if (type === 'deal') { const m = dealProblem(d, codes); if (m) fail(400, m); }
   if (type === 'builder') { if ((d.sizes || []).length !== 4 || d.sizes.some((x: any) => !(x.price > 0))) fail(400, 'All four pizza sizes need a price.'); if (!(d.sauces || []).some((x: any) => !x.hidden)) fail(400, 'Keep at least one sauce.'); }
   if (type === 'catering' && ((d.tiers || []).length !== 3 || d.tiers.some((x: any) => !(x.price > 0)))) fail(400, 'All three group sizes need a price.');
   if (type === 'store') { if (!(Math.abs(d.lat) > 0) || !(Math.abs(d.lon) > 0)) fail(400, 'The store needs its place on the map (latitude and longitude).'); (d.hours || []).forEach((h: any) => { if (!h.closed && h.open === h.close) fail(400, 'Opening and closing time cannot be the same.'); }); }

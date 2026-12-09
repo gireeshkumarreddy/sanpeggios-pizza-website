@@ -3,9 +3,10 @@
 // The markup and class names are the ones the app's CSS (styles/app.css) is written for.
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  S, D, R, ITEM, STORE, LIVE, P, money, pic, readyAt, asapOK, liveOrders, fmtT, fmtDay, opensLbl, busyNow, prep, verb, shutTxt,
+  S, D, R, ITEM, STORE, LIVE, P, money, dealStop, pic, readyAt, asapOK, liveOrders, fmtT, fmtDay, opensLbl, busyNow, prep, verb, shutTxt,
   out, needs, quickLine, quickQty, sig, favOf, fromPrice, metaTxt, rwGift, unit, lineImg, shortName, lsrc, dietOf, wall, here, onlyTxt, lineRows, QTY_MAX,
 } from '@/lib/order/engine';
+import { hoursTxt } from '@/lib/cms/deal';
 import { ui } from '@/lib/order/ui';
 import { quickAdd, quickDec, heart, reorder, setDiet, addFav } from '@/lib/order/actions';
 import { openItem, openBuilder, openDeal, addDeal, adSrc, dealAct } from '@/lib/order/dish-actions';
@@ -47,10 +48,12 @@ export function PromiseCard() {
 }
 
 // ------------------------------------------------------------------ C4: every line of the bill, the same on every screen
+// each deal's own line on the bill (orders placed before deals could be combined have one)
+export const dealRows = (t: any, code?: string): { label: string; disc: number }[] => Array.isArray(t.deals) ? t.deals.filter((x: any) => x.disc > 0) : t.disc ? [{ label: code || t.code || 'Deal', disc: t.disc }] : [];
 export function SumRows({ t, tipLater }: { t: any; tipLater?: boolean }) {
   return <>
     <div className="sum"><span>Subtotal</span><span className="money">{money(t.sub)}</span></div>
-    {t.disc ? <div className="sum g"><span>{t.code || 'Deal'}</span><span className="money">−{money(t.disc)}</span></div> : null}
+    {dealRows(t).map(x => <div className="sum g" key={x.label}><span>{x.label}</span><span className="money">−{money(x.disc)}</span></div>)}
     {t.rw ? <div className="sum g"><span>Rewards</span><span className="money">−{money(t.rw)}</span></div> : null}
     {S.mode === 'delivery' ? <div className={'sum' + (t.feeSaved ? ' g' : '')}><span>Delivery fee</span><span className="money">{t.fee ? money(t.fee) : t.feeSaved ? <><s>{money(t.feeSaved)}</s>Free</> : 'Free'}</span></div> : null}
     {t.tip ? <div className="sum"><span>Tip</span><span className="money">{money(t.tip)}</span></div> : tipLater ? <div className="sum"><span>Tip</span><span>Choose at checkout</span></div> : null}
@@ -107,7 +110,7 @@ export function AdCard({ d, i }: { d: any; i: number }) {
     <article className="adcard fx" style={{ '--d': `${(i % 4) * 60}ms` } as CSSProperties} data-id={d.id}>
       <button className="ad-hit" type="button" data-act="deal-open" data-id={d.id} aria-label={`${d.title}: see the offer`} onClick={() => openDeal(d.id)} />
       <img src={adSrc(d)} alt={`${d.title}. ${d.line}`} width={360} height={450} {...(i < 2 ? {} : { loading: 'lazy' as const, fetchPriority: 'low' as const })} decoding="async" />
-      <div className="ad-foot"><span className="ad-tag">{d.tag}</span><button className="chip add" type="button" data-act="deal" data-id={d.id} onClick={e => { const c = e.currentTarget.closest('.adcard'); punch(c); addDeal(d.id, c?.querySelector('img')); }}>{dealAct(d)}</button></div>
+      <div className="ad-foot"><span className="ad-tag">{ui.mounted && !d.dine && hoursTxt(d) && dealStop({ ...d, modes: [] }) ? hoursTxt(d) : d.tag}</span><button className="chip add" type="button" data-act="deal" data-id={d.id} onClick={e => { const c = e.currentTarget.closest('.adcard'); punch(c); addDeal(d.id, c?.querySelector('img')); }}>{dealAct(d)}</button></div>
     </article>
   );
 }
