@@ -2,7 +2,7 @@
 // A pizza: the size rings around the photo (tap a ring to change size), sizes, crusts (cauliflower is 12 inch only),
 // the toppings row that opens the builder, the combo row, quantity and Add. The old openItem / renderItem / itemCommit.
 import type { CSSProperties } from 'react';
-import { S, D, money, unit, clone, addLine, save, lineDesc, out, outTxt, sizeLabel, topImg, pic, crustKey } from '@/lib/order/engine';
+import { S, D, money, unit, clone, addLine, save, lineDesc, out, outTxt, sizeLabel, topImg, pic, crustKey, QTY_MAX } from '@/lib/order/engine';
 import { emitUI, toast, closeSheet } from '@/lib/order/ui';
 import { crew, fly } from '@/lib/order/fx';
 import { needStore, markAdded } from '@/lib/order/actions';
@@ -51,7 +51,7 @@ export default function ItemSheet({ st: IS }: { st: any }) {
       <ReqNote cfg={cfg} />
     </div>
     <div className="sh-dock" id="cb-row"><ComboRow cb={IS.cb} /></div>
-    <div className="sh-foot" id="is-foot"><Qty n={IS.qty} act="is-qty" set={d => { IS.qty = Math.max(1, Math.min(20, IS.qty + d)); paint(); }} /><button className="btn" type="button" data-act="is-add" disabled={so} onClick={() => itemCommit(IS)}>{so ? outTxt(it) : `${IS.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * IS.qty + comboSum(IS.cb))}`}</button></div>
+    <div className="sh-foot" id="is-foot"><Qty n={IS.qty} act="is-qty" set={d => { IS.qty = Math.max(1, Math.min(QTY_MAX, IS.qty + d)); paint(); }} /><button className="btn" type="button" data-act="is-add" disabled={so} onClick={() => itemCommit(IS)}>{so ? outTxt(it) : `${IS.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * IS.qty + comboSum(IS.cb))}`}</button></div>
   </>;
 }
 

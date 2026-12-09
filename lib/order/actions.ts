@@ -2,12 +2,12 @@
 // that every add goes through. Dish sheets live in dish-actions.ts, the bag and checkout in bag-actions.ts.
 import {
   S, D, ITEM, STORE, save, clone, addLine, sig, needs, out, outTxt, outLine, shutTxt, soldLines, simpleCfg, pizzaCfg, lineDesc, quickLine,
-  pairsOf, combosFor, sideName, pick, sideLine, favOf, lineTitle, lineImg, uid, shortName, liveOrders, orderWhere, digits,
+  pairsOf, combosFor, sideName, pick, sideLine, favOf, lineTitle, lineImg, uid, shortName, liveOrders, orderWhere, digits, QTY_MAX,
 } from './engine';
 import { ui, emitUI, toast, go, closeSheet } from './ui';
 import { fly, bump, crew } from './fx';
 import { openItem, openBuilder, openStore } from './dish-actions';
-import { openBag } from './bag-actions';
+import { openBag, maxToast } from './bag-actions';
 
 // a dish that was just added shows a tick for a moment on its card
 export function markAdded(id: string) { document.dispatchEvent(new CustomEvent('sp:added', { detail: id })); }
@@ -18,6 +18,8 @@ export function needStore(fn: () => void, msg?: string) { if (S.store) return fn
 // checkout is only possible when the store takes orders and nothing in the bag is sold out
 export function blocked(): boolean {
   const m = shutTxt(); if (m) { toast({ t: 'Online orders are paused', s: m, ms: 6000 }); return true; }
+  // K7: a bag kept from before the limit (or edited by hand) is checked again before it goes to the store
+  const big = S.cart.find((x: any) => !x.free && x.qty > QTY_MAX); if (big) { maxToast(big); if (ui.route.name !== 'bag') go('bag'); return true; }
   const g = soldLines(); if (g.length) { toast({ t: `${ITEM[g[0].id].n} ${outLine(ITEM[g[0].id])}`, s: 'Please take it out of your bag, or pick another store.', ms: 6000 }); if (ui.route.name !== 'bag') go('bag'); return true; }
   return false;
 }
@@ -29,6 +31,7 @@ export function quickAdd(id: string, from?: Element | null) {
   needStore(() => {
     if (out(it)) { toast({ img: it.img, t: it.n, s: outTxt(it) }); return; }
     const l = it.kind === 'simple' ? { kind: 'simple', id: it.id, cfg: simpleCfg(it), qty: 1 } : { kind: it.kind, id: it.id, cfg: pizzaCfg(it), qty: 1 };
+    const has = S.cart.find((x: any) => !x.free && sig(x) === sig(l)); if (has && has.qty >= QTY_MAX) { maxToast(has); return; }
     const before = clone(S.cart); addLine(l); fly(im); markAdded(it.id); bump();
     const added = S.cart.find((x: any) => sig(x) === sig(l));
     toast({ img: it.img, t: `Added: ${it.kind === 'simple' ? it.n : 'Large ' + it.n}`, s: lineDesc(l), acts: [['Customize', () => openItem(it.id, added && added.uid)], ['Undo', () => { S.cart = before; save(); }]] });

@@ -4,7 +4,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   S, D, R, ITEM, STORE, LIVE, P, money, pic, readyAt, asapOK, liveOrders, fmtT, fmtDay, opensLbl, busyNow, prep, verb, shutTxt,
-  out, needs, quickLine, quickQty, sig, favOf, fromPrice, metaTxt, rwGift, unit, lineImg, shortName, lsrc, dietOf, wall, here, onlyTxt,
+  out, needs, quickLine, quickQty, sig, favOf, fromPrice, metaTxt, rwGift, unit, lineImg, shortName, lsrc, dietOf, wall, here, onlyTxt, lineRows, QTY_MAX,
 } from '@/lib/order/engine';
 import { ui } from '@/lib/order/ui';
 import { quickAdd, quickDec, heart, reorder, setDiet, addFav } from '@/lib/order/actions';
@@ -74,7 +74,7 @@ export function AddCtl({ it }: { it: any }) {
   if (out(it)) return null;
   const n = ui.mounted ? quickQty(it) : 0;
   if (!n) return <button className={'plus' + (done ? ' done' : '')} type="button" data-act="quick" data-id={it.id} aria-label={`Add ${what} to your bag`} onClick={e => quickAdd(it.id, e.currentTarget)}><I n={done ? 'check' : 'plus'} /></button>;
-  return <span className="qstep" role="group" aria-label={`${it.n} in your bag`}><button type="button" data-act="q-dec" data-id={it.id} aria-label={`One less ${it.n}`} onClick={() => quickDec(it.id)}><I n={n > 1 ? 'minus' : 'trash'} /></button><b aria-live="polite">{n}</b><button type="button" data-act="quick" data-id={it.id} aria-label={`One more ${it.n}`} onClick={e => quickAdd(it.id, e.currentTarget)}><I n="plus" /></button></span>;
+  return <span className="qstep" role="group" aria-label={`${it.n} in your bag`}><button type="button" data-act="q-dec" data-id={it.id} aria-label={`One less ${it.n}`} onClick={() => quickDec(it.id)}><I n={n > 1 ? 'minus' : 'trash'} /></button><b aria-live="polite">{n}</b><button type="button" className={n >= QTY_MAX ? 'at-max' : undefined} data-act="quick" data-id={it.id} aria-label={n >= QTY_MAX ? `${it.n}: ${QTY_MAX} is the most online` : `One more ${it.n}`} aria-disabled={n >= QTY_MAX || undefined} onClick={e => quickAdd(it.id, e.currentTarget)}><I n="plus" /></button></span>;
 }
 // R7: the heart on a card (the large, as it comes)
 export function HeartBtn({ it }: { it: any }) {
@@ -156,3 +156,8 @@ export function DietRow({ count }: { count: number | null }) {
 export const dietOn = (it: any) => !ui.diet || (it && dietOf(it)[ui.diet]);
 export type Kids = { children?: ReactNode };
 export { LIVE, ITEM };
+
+// a line's details, one row each: size and crust, then the Whole / Left / Right toppings, then what was left off and the note
+export function LineRows({ l }: { l: any }) {
+  return <>{lineRows(l).map((r, i) => { const m = /^(Whole|Left|Right): /.exec(r); return <span className="ds-r" key={i}>{m ? <><span className="ds-k">{m[1]}:</span> {r.slice(m[0].length)}</> : r}</span>; })}</>;
+}

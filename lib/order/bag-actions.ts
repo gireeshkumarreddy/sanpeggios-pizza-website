@@ -3,7 +3,7 @@
 import {
   S, D, R, ITEM, STORE, LIVE, KEY, save, persist, clone, fresh, totals, lineTitle, lineDesc, lineImg, money, r2, readyAt, fmtT,
   nearCode, simpleCfg, addLine, quickLine, swapCfg, setRecheck, track, upSeen, digits, fmtPhone, CHECK, FIELD, DECLINE, HOLD, CO,
-  wallets, payAtOK, cardOn, asapOK, nextSlot, SRC, rwGift, miles, subscribe, tipProblem,
+  wallets, payAtOK, cardOn, asapOK, nextSlot, SRC, rwGift, miles, subscribe, tipProblem, tipAmount, QTY_MAX, setOnCap,
 } from './engine';
 import { ui, openSheet, closeSheet, go, isWide, emitUI, toast, reduce, subscribeUI } from './ui';
 import { bump } from './fx';
@@ -40,8 +40,17 @@ function savedNote() {
 
 // ------------------------------------------------------------------ the bag's buttons (every change can be undone from the toast)
 const line = (id: string) => S.cart.find((x: any) => x.uid === id);
+// K7: 20 of one dish is the most online (as in the item window); past that, a call to the store
+export const MAX_MSG = `Max ${QTY_MAX} per item. Call the store for larger orders.`;
+export function maxToast(l: any) {
+  const st = S.store && STORE[S.store];
+  toast({ img: lineImg(l), t: `Max ${QTY_MAX} per item`, s: 'Call the store for larger orders.', acts: st ? [[`Call ${st.n}`, () => { location.href = `tel:+1${digits(st.ph)}`; }]] : [], ms: 6000, top: ui.bagSheet });
+}
+setOnCap(l => setTimeout(() => maxToast(l), 0));   // more of a dish than fits on its line: said after the "Added" note, so it is the one left showing
 export function qty(id: string, d: number) {
-  const l = line(id); if (!l) return; const before = clone(S.cart); l.qty += d; const gone = l.qty < 1;
+  const l = line(id); if (!l) return;
+  if (d > 0 && l.qty + d > QTY_MAX) { maxToast(l); return; }
+  const before = clone(S.cart); l.qty += d; const gone = l.qty < 1;
   if (gone) S.cart = S.cart.filter((x: any) => x !== l); save();
   if (gone) toast({ t: `Removed: ${lineTitle(l)}`, acts: [['Undo', () => { S.cart = before; save(); }]], ms: 5000, top: ui.bagSheet });
 }
@@ -55,7 +64,7 @@ export function edit(id: string) {
 }
 // C2: "Add another" on the half-price hint
 export function bogoMore(id: string) {
-  const l = line(id); if (!l) return; const before = clone(S.cart); l.qty += 1; save(); bump(); const t = totals();
+  const l = line(id); if (!l) return; if (l.qty >= QTY_MAX) { maxToast(l); return; } const before = clone(S.cart); l.qty += 1; save(); bump(); const t = totals();
   toast({ img: lineImg(l), t: `Added another ${lineTitle(l)}`, s: t.code ? `${t.code} applied, you save ${money(t.save)}` : lineDesc(l), acts: [['Undo', () => { S.cart = before; save(); }]], top: ui.bagSheet });
 }
 // C7: the combo suggestions can be waved away for the visit
@@ -120,7 +129,7 @@ export function setTip(p: string) {
   persist(); emitUI();
   if (p === 'other') later(() => { const i = document.querySelector('#co input[name="tipamt"]') as HTMLInputElement | null; i && i.focus(); });
 }
-export function tipTyped(v: string) { const m = tipProblem(v); S.tip = { amt: m ? 0 : r2(+v.trim().replace(/^\$\s*/, '') || 0), ...(m ? { err: m } : {}) }; persist(); emitUI(); }
+export function tipTyped(v: string) { const m = tipProblem(v); S.tip = { amt: tipAmount(v), ...(m ? { err: m } : {}) }; persist(); emitUI(); }
 export function noteTyped(v: string) { S.note = v.slice(0, 140); persist(); }
 export function setDrop(d: string) { S.drop = d; persist(); emitUI(); }
 // curbside pickup (as on the stores' Toast site): the car, so the order can be brought out to it

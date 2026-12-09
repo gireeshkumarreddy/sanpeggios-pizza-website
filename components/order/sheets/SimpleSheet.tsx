@@ -2,7 +2,7 @@
 // A dish with choices (wings flavour, salad dressing, sub size, extras): the photo follows the flavour, a choice that has
 // to be made says so, the combo row, quantity and Add. The old openSimple / renderSimple / simpleCommit.
 import { useEffect, useRef } from 'react';
-import { S, D, money, unit, clone, addLine, save, lineDesc, out, outTxt, choiceP, flavKey, pic } from '@/lib/order/engine';
+import { S, D, money, unit, clone, addLine, save, lineDesc, out, outTxt, choiceP, flavKey, pic, QTY_MAX } from '@/lib/order/engine';
 import { emitUI, toast, closeSheet, reduce } from '@/lib/order/ui';
 import { crew, fly } from '@/lib/order/fx';
 import { needStore, markAdded } from '@/lib/order/actions';
@@ -50,7 +50,7 @@ function Simple({ SI }: { SI: any }) {
       <ReqNote cfg={cfg} />
     </div>
     <div className="sh-dock" id="cb-row"><ComboRow cb={SI.cb} /></div>
-    <div className="sh-foot" id="si-foot"><Qty n={SI.qty} act="si-qty" set={d => { SI.qty = Math.max(1, Math.min(20, SI.qty + d)); emitUI(); }} /><button className="btn" type="button" data-act="si-add" disabled={so} onClick={() => simpleCommit(SI)}>{so ? outTxt(it) : need ? `Choose a ${need.n.toLowerCase()}` : `${SI.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * SI.qty + comboSum(SI.cb))}`}</button></div>
+    <div className="sh-foot" id="si-foot"><Qty n={SI.qty} act="si-qty" set={d => { SI.qty = Math.max(1, Math.min(QTY_MAX, SI.qty + d)); emitUI(); }} /><button className="btn" type="button" data-act="si-add" disabled={so} onClick={() => simpleCommit(SI)}>{so ? outTxt(it) : need ? `Choose a ${need.n.toLowerCase()}` : `${SI.editUid ? 'Update' : 'Add to bag'} · ${money(unit(l) * SI.qty + comboSum(SI.cb))}`}</button></div>
   </>;
 }
 

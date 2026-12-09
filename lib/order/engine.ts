@@ -162,8 +162,36 @@ export function lineTitle(l) {
   if (l.free) return ITEM[l.id].n + ' (reward)';
   return ITEM[l.id].n;
 }
-export const topTxt = (k, v) => TOP[k].n + (v.x > 1 ? ' ×2' : '') + ` (${v.w === 'whole' ? 'Whole' : v.w === 'left' ? 'Left' : 'Right'})`;
-export function lineDesc(l) {
+export const topTxt = (k, v) => TOP[k].n + (v.x > 1 ? ' ×2' : '');
+// toppings by where they go, as the kitchen reads them: Whole, then Left, then Right; a side with nothing on it is left out
+const SIDES: [string, string][] = [['whole', 'Whole'], ['left', 'Left'], ['right', 'Right']];
+export function topGroups(tops: Record<string, any>, keep: (k: string, v: any) => boolean = () => true) {
+  return SIDES.map(([w, n]) => { const t = Object.entries<any>(tops || {}).filter(([k, v]) => TOP[k] && (v.w || 'whole') === w && keep(k, v)).map(([k, v]) => topTxt(k, v)); return t.length ? `${n}: ${t.join(', ')}` : ''; }).filter(Boolean);
+}
+const cap1 = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+// a line in the bag, the order check and the ticket, one row each: size and crust, then each side's toppings, then what was left off and the note
+export function lineRows(l): string[] {
+  if (l.kind === 'fixed' || l.kind === 'deal' || l.kind === 'simple') { const d = lineText(l); return d ? [d] : []; }
+  const it = ITEM[l.id], c = l.cfg, head = [sizeLabel(c.size), D.crusts.find(x => x.k === c.crust).n];
+  if (c.sauce !== (it.sauce || 'Homemade red')) head.push(c.sauce + ' sauce');
+  if (c.cheese !== 'Regular') head.push(c.cheese === 'None' ? 'No cheese' : c.cheese + ' cheese');
+  const rows = [head.join(' · ')];
+  if (it.kind === 'pizza') {
+    // a specialty pizza lists only what changed: a topping added, doubled or moved to one side, and the ones taken off
+    const pre = new Set(it.tops);
+    rows.push(...topGroups(c.tops, (k, v) => !pre.has(k) || v.x > 1 || v.w !== 'whole'));
+    const off = it.tops.filter(k => !c.tops[k]).map(k => 'no ' + TOP[k].n.toLowerCase());
+    if (off.length) rows.push(cap1(off.join(', ')));
+    const pr = (c.no || []).filter((n: string) => (it.prefs || []).includes(n));
+    if (pr.length) rows.push(pr.join(' · '));
+  } else {
+    const g = topGroups(c.tops); rows.push(...(g.length ? g : ['Cheese']));
+  }
+  if (c.note) rows.push(`Note: “${c.note}”`);
+  return rows;
+}
+export const lineDesc = l => lineRows(l).join(' · ');
+function lineText(l) {
   if (l.kind === 'fixed') return l.d || '';
   if (l.kind === 'deal') return dealDesc(l);
   const it = ITEM[l.id];
@@ -174,20 +202,7 @@ export function lineDesc(l) {
     if (l.cfg.note) out.push(`Note: “${l.cfg.note}”`);
     return out.join(' · ');
   }
-  const c = l.cfg, parts = [sizeLabel(c.size), D.crusts.find(x => x.k === c.crust).n];
-  if (c.sauce !== (it.sauce || 'Homemade red')) parts.push(c.sauce + ' sauce');
-  if (c.cheese !== 'Regular') parts.push(c.cheese === 'None' ? 'No cheese' : c.cheese + ' cheese');
-  if (it.kind === 'pizza') {
-    const pre = new Set(it.tops);
-    Object.entries<any>(c.tops).forEach(([k, v]) => { if (!pre.has(k) || v.x > 1 || v.w !== 'whole') parts.push('+ ' + topTxt(k, v)); });
-    it.tops.forEach(k => { if (!c.tops[k]) parts.push('no ' + TOP[k].n.toLowerCase()); });
-    (c.no || []).forEach((n: string) => { if ((it.prefs || []).includes(n)) parts.push(n); });
-  } else {
-    const t = Object.entries<any>(c.tops).map(([k, v]) => topTxt(k, v));
-    parts.push(t.length ? t.join(', ') : 'Cheese');
-  }
-  if (c.note) parts.push(`Note: “${c.note}”`);
-  return parts.join(' · ');
+  return '';
 }
 export function dealDesc(l) {
   const d = DEAL[l.id], v = l.cfg.p || [];
@@ -200,9 +215,14 @@ export function dealDesc(l) {
     : `${sz === 2 ? p.n.replace('Large p', 'P') : p.n}: ${(v[i] || ['']).filter(Boolean).join(' & ') || 'Cheese'}${extra(i)}`).join(' · ') + (d.id === 'family' ? ' · Breadsticks' : '') + (c.note ? ` · Note: “${c.note}”` : '');
 }
 export const sig = l => l.kind + '|' + l.id + '|' + JSON.stringify(l.cfg || {}) + (l.free ? '|f' : '') + (l.kind === 'fixed' ? l.n + l.unit : '');
+// K7: at most 20 of one dish on a line, the same as the item window; for more, the store takes the order by phone
+export const QTY_MAX = 20;
+let onCap: (l: any) => void = () => {};
+export const setOnCap = (f: (l: any) => void) => { onCap = f; };
 export function addLine(l: any) {
-  const k = sig(l), ex = S.cart.find((x: any) => sig(x) === k && !x.free);
-  if (ex && !l.free) ex.qty += l.qty || 1; else S.cart.push({ ...l, qty: l.qty || 1, uid: uid() });
+  const k = sig(l), ex = S.cart.find((x: any) => sig(x) === k && !x.free), n = l.qty || 1;
+  if (ex && !l.free) { const want = ex.qty + n; ex.qty = Math.max(ex.qty, Math.min(QTY_MAX, want)); if (want > ex.qty) onCap(ex); }
+  else { S.cart.push({ ...l, qty: l.free ? n : Math.min(QTY_MAX, n), uid: uid() }); if (!l.free && n > QTY_MAX) onCap(S.cart[S.cart.length - 1]); }
   track('item_added', { item_id: l.id, item_kind: l.kind, qty: l.qty || 1, price: l.kind === 'fixed' ? l.unit : unit(l) });
   save(); return ex || S.cart[S.cart.length - 1];
 }
@@ -311,9 +331,10 @@ export function phoneProblem(v: string) {
 }
 // (205) 555-0142, written as it is typed
 export const phoneTyping = (v: string) => { let d = digits(v); if (d.length === 11 && d[0] === '1') d = d.slice(1); d = d.slice(0, 10); return d.length < 4 ? d : d.length < 7 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`; };
-// K6: a typed tip is charged exactly as typed: plain numbers (5, 5.5, 5.50) up to $200; anything else is pointed out, never guessed
-export const TIP_MAX = 200;
-export function tipProblem(v: string) { const s = v.trim().replace(/^\$\s*/, ''); if (!s) return ''; if (!/^(\d{1,4}(\.\d{1,2})?|\.\d{1,2})$/.test(s)) return 'Use numbers only, like 5 or 5.50.'; if (+s > TIP_MAX) return `Tips online go up to $${TIP_MAX}.`; return ''; }
+// K6: a typed tip is charged exactly as typed, any amount: plain numbers (5, 5.5, 5.50, 1,000); anything else is pointed out, never guessed
+const tipText = (v: string) => v.trim().replace(/^\$\s*/, '');
+export function tipProblem(v: string) { const s = tipText(v); if (!s) return ''; if (!/^((\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?|\.\d{1,2})$/.test(s)) return 'Use numbers only, like 5 or 5.50.'; return ''; }
+export const tipAmount = (v: string) => tipProblem(v) ? 0 : r2(+tipText(v).replace(/,/g, '') || 0);
 export const CHECK = {
   name: v => v.length < 2 ? 'Add a name so the store knows whose order it is.' : '',
   phone: v => phoneProblem(v),

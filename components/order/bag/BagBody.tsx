@@ -4,13 +4,13 @@
 // the code box, the deal that is on, and the bill. Markup and class names as bagBody() in the old site/js/app.js.
 import type { MouseEvent, ReactNode } from 'react';
 import {
-  S, D, R, ITEM, STORE, P, money, totals, unit, lineTitle, lineDesc, lsrc, lineMark, sig, favOf, combosFor, fromPrice, comboOff,
-  soldLines, outLine, subFor, quickLine, swapCfg, bagDay, dropN, RECHECK, asapOK, readyAt, fmtT, rwGift,
+  S, D, R, ITEM, STORE, P, money, totals, unit, lineTitle, lsrc, lineMark, sig, favOf, combosFor, fromPrice, comboOff,
+  soldLines, outLine, subFor, quickLine, swapCfg, bagDay, dropN, RECHECK, asapOK, readyAt, fmtT, rwGift, QTY_MAX,
 } from '@/lib/order/engine';
 import { ui } from '@/lib/order/ui';
 import { quickAdd } from '@/lib/order/actions';
-import { checkout, qty, remove, edit, favLine, bogoMore, comboNo, swap, redeem, applyCode } from '@/lib/order/bag-actions';
-import { I, PromiseCard, SumRows, Bar, img } from '../bits';
+import { checkout, qty, remove, edit, favLine, bogoMore, comboNo, swap, redeem, applyCode, MAX_MSG } from '@/lib/order/bag-actions';
+import { I, PromiseCard, SumRows, Bar, img, LineRows } from '../bits';
 
 // C2: what is one step away, only when it would beat the deal already on: free delivery, a second dish at half price
 function BagHints({ t }: { t: any }) {
@@ -59,7 +59,7 @@ function Line({ l }: { l: any }) {
   return (
     <div className="line" data-uid={l.uid}>
       {mark ? <span className="mark">{mark}</span> : <img src={lsrc(l)} alt="" />}
-      <div className="grow"><b>{title}</b><span className="ds">{lineDesc(l)}</span>
+      <div className="grow"><b>{title}</b><span className="ds"><LineRows l={l} /></span>{!l.free && l.qty >= QTY_MAX ? <span className="l-max">{MAX_MSG}</span> : null}
         <span className="acts">
           {l.free ? null : <button className="link" type="button" data-act="edit" data-uid={l.uid} onClick={() => edit(l.uid)}>Edit</button>}
           <button className="link" type="button" data-act="remove" data-uid={l.uid} style={{ color: 'var(--mute)' }} onClick={() => remove(l.uid)}>Remove</button>
@@ -67,7 +67,7 @@ function Line({ l }: { l: any }) {
         </span>
       </div>
       <div className="r"><span className="price money" style={{ fontSize: 19 }}>{l.free ? 'Free' : money(unit(l) * l.qty)}</span>
-        {l.free ? null : <span className="mini-q"><button type="button" data-act="qty" data-uid={l.uid} data-d="-1" aria-label={`One less ${title}`} onClick={() => qty(l.uid, -1)}><I n={l.qty > 1 ? 'minus' : 'trash'} /></button><b>{l.qty}</b><button type="button" data-act="qty" data-uid={l.uid} data-d="1" aria-label={`One more ${title}`} onClick={() => qty(l.uid, 1)}><I n="plus" /></button></span>}
+        {l.free ? null : <span className="mini-q"><button type="button" data-act="qty" data-uid={l.uid} data-d="-1" aria-label={`One less ${title}`} onClick={() => qty(l.uid, -1)}><I n={l.qty > 1 ? 'minus' : 'trash'} /></button><b>{l.qty}</b><button type="button" data-act="qty" data-uid={l.uid} data-d="1" className={l.qty >= QTY_MAX ? 'at-max' : undefined} aria-disabled={l.qty >= QTY_MAX || undefined} aria-label={l.qty >= QTY_MAX ? `${title}: ${QTY_MAX} is the most online` : `One more ${title}`} onClick={() => qty(l.uid, 1)}><I n="plus" /></button></span>}
       </div>
     </div>
   );
