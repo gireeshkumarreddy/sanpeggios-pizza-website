@@ -104,14 +104,15 @@ export function createMenu(cms?: any): any {
     base('breadsticks', 'FREEBRDSTKS', 'Free breadsticks on your first website order', { rule: 'free', dish: 'breadsticks' }),
   ]) { const r = makeRule(d); if (r) { promos[d.key] = r; codes[d.code] = r; } }
 
+  // each store's place on the map, from its street address (US Census address finder, 18 Dec)
   const stores: any[] = [
-    ['valleydale', 'Valleydale', '2657 Valleydale Rd', 'Hoover, AL 35244', '(205) 437-8300', 33.392, -86.763, 18],
-    ['trussville', 'Trussville', '7270 Gadsden Hwy #100', 'Trussville, AL 35173', '(205) 655-3399', 33.612, -86.6, 20],
-    ['chelsea', 'Chelsea', '50 Chelsea Rd', 'Chelsea, AL 35043', '(205) 678-6710', 33.34, -86.63, 15],
-    ['five-points', 'Five Points South', '1024 20th St S #102', 'Birmingham, AL 35205', '(205) 623-2777', 33.5, -86.795, 22],
-    ['hwy-150', 'Highway 150', '5250 Medford Dr', 'Hoover, AL 35244', '(205) 701-7920', 33.367, -86.836, 18],
-    ['hwy-280', 'Highway 280', '1401 Doug Baker Blvd', 'Birmingham, AL 35242', '(205) 709-8585', 33.424, -86.68, 15],
-    ['pelham', 'Pelham', '1948 Montgomery Hwy', 'Pelham, AL 35244', '(205) 354-6661', 33.33, -86.8, 17],
+    ['valleydale', 'Valleydale', '2657 Valleydale Rd', 'Hoover, AL 35244', '(205) 437-8300', 33.3836, -86.7397, 18],
+    ['trussville', 'Trussville', '7270 Gadsden Hwy #100', 'Trussville, AL 35173', '(205) 655-3399', 33.6408, -86.5782, 20],
+    ['chelsea', 'Chelsea', '50 Chelsea Rd', 'Chelsea, AL 35043', '(205) 678-6710', 33.3444, -86.6323, 15],
+    ['five-points', 'Five Points South', '1024 20th St S #102', 'Birmingham, AL 35205', '(205) 623-2777', 33.5017, -86.7971, 22],
+    ['hwy-150', 'Highway 150', '5250 Medford Dr', 'Hoover, AL 35244', '(205) 701-7920', 33.3563, -86.8561, 18],
+    ['hwy-280', 'Highway 280', '1401 Doug Baker Blvd', 'Birmingham, AL 35242', '(205) 709-8585', 33.4101, -86.67, 15],
+    ['pelham', 'Pelham', '1948 Montgomery Hwy', 'Pelham, AL 35244', '(205) 354-6661', 33.3462, -86.796, 17],
   ].map(([id, n, a, c, ph, lat, lon, prep]) => ({ id, n, a, c, ph, lat, lon, prep }));
 
   // the sections of the sanpeggiopizza.com menu, in its order, with its own lines

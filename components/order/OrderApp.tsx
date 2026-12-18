@@ -9,7 +9,7 @@ import { bagSugg } from './bag/BagBody';
 import { ui, useApp, routeOf, setRoute, setRouteHook, onPopForSheet, go, toast, emitUI, reduce, sheetOpen, toastAge, hideToast, type Route } from '@/lib/order/ui';
 import { afterSplash, crew } from '@/lib/order/fx';
 import { startCrew } from '@/lib/order/crew';
-import { openStore, openDeal, dealCfg, dealNeeds, locateIfAllowed } from '@/lib/order/dish-actions';
+import { openStore, openDeal, dealCfg, dealNeeds, locateIfAllowed, askLocation } from '@/lib/order/dish-actions';
 import { openBag } from '@/lib/order/bag-actions';
 import { fixProfile, refreshMe } from '@/lib/order/account';
 import { warmMap } from './sheets/StoreSheet';
@@ -60,6 +60,8 @@ export default function OrderApp({ cms, path }: { cms: any; path: string }) {
     if (!S.store) locateIfAllowed();
     // a first visit opens the store sheet straight away, so its map is fetched first, ahead of the menu photos
     if (!S.store) warmMap().catch(() => {});
+    // the app asks for the phone's location as it opens, once the opening has played (with the store sheet on a first visit)
+    afterSplash(askLocation, S.store ? 500 : 160);
     // B3: a first visit chooses its store before anything else; C8: a bag from an earlier day says so once per visit
     if (!S.store) afterSplash(() => { if (!S.store && !sheetOpen() && ui.route.name === 'menu') openStore({ first: true }); }, 120);
     else if (bagDay()) afterSplash(() => {

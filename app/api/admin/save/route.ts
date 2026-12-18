@@ -18,6 +18,7 @@ import { presetGroup, defaultDealSetup } from '@/lib/cms/presets';
 import { query, mutate, patchDoc, key } from '@/lib/admin/sanity';
 import { check, context, whole, clean, types, PAGES, ASSET } from '@/lib/admin/check';
 import { codesOf, saveCodes, takenCode, type Code } from '@/lib/admin/promo';
+import { findAddress } from '@/lib/geo';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +35,14 @@ const START: Record<string, Record<string, unknown>> = {
   deal: { kind: 'bundle', tag: '', line: '', parts: [], days: [], auto: false, combine: false, hidden: true },
   store: { hours: HOURS, closedDates: [], paused: false, pausedText: '', minutes: 18, delivery: true, hidden: true },
 };
+
+// a store's place on the map follows its street: when the street or city is saved (and the map numbers were not typed in by
+// hand), the address is looked up; if it cannot be found, the place it had stays
+async function placeStore(set: Record<string, any>, next: Record<string, any>) {
+  if (!('address' in set || 'city' in set) || 'lat' in set || 'lon' in set || !next.address) return;
+  const r = await findAddress(`${next.address}, ${next.city || ''}`, 5000);
+  if (r && r !== 'down') { set.lat = next.lat = r.lat; set.lon = next.lon = r.lon; }
+}
 
 async function find(type: string, k: string) {
   if (!types[type]) fail(400, 'Unknown kind.');
@@ -94,6 +103,7 @@ export const { GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS } = everyMethod(asyn
     const doc = await find(b.type, b.key), { set, unset } = check(b.type, b.set, await context());
     if (!Object.keys(set).length && !unset.length) fail(400, 'Nothing to save.');
     const next = { ...doc, ...set }; unset.forEach((k) => delete next[k]);
+    if (b.type === 'store') await placeStore(set, next);
     const pc = b.type === 'deal' ? await dealCodes(set, next, doc.key, unset) : null;
     whole(b.type, next, pc ? pc.codes.length : 0);
     if (b.type === 'category' && next.hidden && doc.key === 'homestyle') fail(400, 'The first section has to stay.');
@@ -108,6 +118,7 @@ export const { GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS } = everyMethod(asyn
     if (!T || !T.add) fail(400, 'Unknown kind.');
     const { set } = check(b.type, b.set, await context()), name = set[T.label];
     if (!name) fail(400, 'Give it a name.');
+    if (b.type === 'store') await placeStore(set, { ...set });
     if (b.type === 'dish' && !set.section) fail(400, 'Choose the menu section.');
     const taken = new Set(await query('*[_type == $t].key', { t: b.type })), base = slug(name); let k = base, n = 2;
     while (taken.has(k) || (b.type === 'category' && k === 'build')) k = `${base.slice(0, 36)}-${n++}`;

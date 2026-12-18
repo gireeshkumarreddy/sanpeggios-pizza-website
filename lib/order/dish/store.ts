@@ -16,13 +16,20 @@ export type StoreSt = {
 export const openSS = (): StoreSt | null => ui.sheet && ui.sheet.kind === 'store' ? ui.sheet.props.st : null;
 export const storePrep = (SS: StoreSt, st: any) => prepOf(st) + (SS.mode === 'delivery' ? R.deliveryExtra : 0);
 
-export function locate(cb?: () => void) {
-  if (!navigator.geolocation) { toast({ t: W('Location isn’t available'), s: W('Search by city or ZIP instead.') }); return; }
+// The phone's location (the precise one: the nearest store can be a mile or two away from the next). An ask made while one is
+// out waits for that one. quiet = the app asked by itself as it opened: a "no" says nothing (the sheet offers ZIP and city),
+// and a store already being chosen in the sheet is left alone.
+let asking: { cbs: (() => void)[]; loud: boolean } | null = null;
+export function locate(cb?: () => void, o: { quiet?: boolean } = {}) {
+  if (!navigator.geolocation) { if (!o.quiet) toast({ t: W('Location isn’t available'), s: W('Search by city or ZIP instead.') }); return; }
   const SS0 = openSS(); if (SS0) { SS0.busy = true; emitUI(); }
+  if (asking) { if (cb) asking.cbs.push(cb); if (!o.quiet) asking.loud = true; return; }
+  const me = asking = { cbs: cb ? [cb] : [], loud: !o.quiet };
   navigator.geolocation.getCurrentPosition(p => {
-    S.loc = { lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3) }; S.locFrom = 'gps'; persist();
-    const SS = openSS(); if (SS) { SS.busy = false; SS.store = nearest(); } emitUI(); cb && cb();
-  }, () => { const SS = openSS(); if (SS) { SS.busy = false; emitUI(); } toast({ t: W('Location is off'), s: W('Search by city, ZIP or store name instead.') }); }, { timeout: 9000, maximumAge: 6e5 });
+    asking = null;
+    S.loc = { lat: +p.coords.latitude.toFixed(4), lon: +p.coords.longitude.toFixed(4) }; S.locFrom = 'gps'; S.locRough = p.coords.accuracy > 1000; persist();
+    const SS = openSS(); if (SS) { SS.busy = false; if (me.loud || SS.first) SS.store = nearest(); } emitUI(); me.cbs.forEach(f => f());
+  }, () => { asking = null; const SS = openSS(); if (SS) { SS.busy = false; emitUI(); } if (me.loud) toast({ t: W('Location is off'), s: W('Search by city, ZIP or store name instead.') }); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 }
 
 // a delivery address is looked up first: there has to be such an address, inside the delivery distance of a kitchen;
