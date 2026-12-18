@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { content, BUILT_IN, type Content } from '@/lib/cms/store';
 import { setEdits } from './texts';
+import { setWords } from '@/lib/cms/words';
 import { model, nowCentral, type Site } from './model';
 
 export const SITE_URL = 'https://sanpeggios-pizza.vercel.app';
@@ -23,6 +24,7 @@ export async function pageData(slug: string): Promise<Site> {
   const c = await read();
   if (c.pages && c.pages[slug] && c.pages[slug].hidden) redirect('/');
   const [today, wd] = nowCentral();
+  setWords(c.words);
   try {
     const site = model(c, today, wd);
     setEdits(c.pages, slug);

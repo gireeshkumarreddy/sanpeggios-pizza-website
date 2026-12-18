@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { startScene, TOPPINGS } from '@/lib/site/scene';
 import { startReel, type ReelApi } from '@/lib/site/reel';
+import { W } from '@/lib/cms/words';
 
 export function SceneFx() {
   useEffect(() => startScene(), []);
@@ -41,7 +42,7 @@ export function Reel({ clips, hintD, hintM, customize }: { clips: Clip[]; hintD:
       </div>
       <div className="r-foot rv">
         <p className="r-hint"><span className="r-hint-d">{hintD}</span><span className="r-hint-m">{hintM}</span></p>
-        <p className="pills"><button type="button" className="pill pill-ink" id="r-play" aria-pressed={paused} onClick={() => api.current && api.current.toggle()}>{paused ? 'Play' : 'Pause'}</button><a className="pill pill-red" href="#build">{customize} <b></b></a></p>
+        <p className="pills"><button type="button" className="pill pill-ink" id="r-play" aria-pressed={paused} onClick={() => api.current && api.current.toggle()}>{paused ? W("Play") : W("Pause")}</button><a className="pill pill-red" href="#build">{customize} <b></b></a></p>
       </div>
     </>
   );

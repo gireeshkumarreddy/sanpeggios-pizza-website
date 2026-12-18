@@ -6,6 +6,7 @@ import { S, D, ITEM, LIVE, P, pic, here } from '@/lib/order/engine';
 import { offerDishes } from '@/lib/order/offers';
 import { ui, reduce } from '@/lib/order/ui';
 import { Notice, PtsStrip, ReorderCard, FavRow, AdCard, OfferCard, ItemCard, DietRow, dietOn, CatCard, I } from '../bits';
+import { W } from '@/lib/cms/words';
 
 const SECTION_OF: Record<string, string> = { pizza: 'favorites', pasta: 'pastas', sweets: 'desserts', drinks: 'beverages' };
 
@@ -41,7 +42,7 @@ export default function Menu({ arg }: { arg?: string }) {
   return (
     <div className="home" id="home-rest" ref={root}>
       {offers ? <section className="msec offers-sec" id="c-offers" data-cat="offers" aria-label="Offers">
-        <div className="sec-h"><h2>Offers</h2><a className="link" href={P('deals')}>See all {offers}</a></div>
+        <div className="sec-h"><h2>{W("Offers")}</h2><a className="link" href={P('deals')}>{W("See all")}{" "}{offers}</a></div>
         <div className="strip ads">{deals.map((d: any, i: number) => <AdCard key={d.id} d={d} i={i} />)}{offerIts.map((it: any, i: number) => <OfferCard key={'o-' + it.id} it={it} i={deals.length + i} />)}</div>
       </section> : null}
       <div className="me-top" ref={top}>
@@ -52,7 +53,7 @@ export default function Menu({ arg }: { arg?: string }) {
       </div>
       <section className="msec byo-sec" id="c-build" data-cat="build" aria-label="Build your own pizza" hidden={!dietOn(ITEM.byo)}><ItemCard it={ITEM.byo} i={0} /></section>
       <DietRow count={shown} />
-      <nav className="cats" id="cats" aria-label="Menu categories">{offers ? <a className="cat offers" href={P('menu/offers')} data-cat="offers"><span className="cat-ic" aria-hidden="true"><I n="tag" /></span>Offers</a> : null}{D.cats.map((c: any, i: number) => <a key={c.k} className={'cat' + (i || offers ? '' : ' on')} href={P('menu/' + c.k)} data-cat={c.k}><img src={pic(c.img)} alt="" loading="lazy" fetchPriority="low" decoding="async" />{c.n}</a>)}</nav>
+      <nav className="cats" id="cats" aria-label="Menu categories">{offers ? <a className="cat offers" href={P('menu/offers')} data-cat="offers"><span className="cat-ic" aria-hidden="true"><I n="tag" /></span>{W("Offers")}</a> : null}{D.cats.map((c: any, i: number) => <a key={c.k} className={'cat' + (i || offers ? '' : ' on')} href={P('menu/' + c.k)} data-cat={c.k}><img src={pic(c.img)} alt="" loading="lazy" fetchPriority="low" decoding="async" />{c.n}</a>)}</nav>
       {cats.map((c: any) => {
         const its = D.items.filter((i: any) => D.mcat(i) === c.k && here(i)); if (!its.length) return null;
         const subs = [...new Set(its.map((i: any) => i.sec))] as string[];
@@ -60,7 +61,7 @@ export default function Menu({ arg }: { arg?: string }) {
         return (
           <section className="msec" id={'c-' + c.k} data-cat={c.k} aria-label={c.n} key={c.k} hidden={!visible}>
             <div className="sec-h"><h2>{c.n}</h2></div><p className="sec-d">{c.d}</p>
-            {its.some((i: any) => i.cat === 'pizza') ? <p className="sec-n">Tap + to add a 14 inch Large. Tap the pizza for other sizes.</p> : null}
+            {its.some((i: any) => i.cat === 'pizza') ? <p className="sec-n">{W("Tap + to add a")}{" "}{D.sizes[D.PZ.size].in} {D.sizes[D.PZ.size].n}. Tap the pizza for other sizes.</p> : null}
             {subs.map(s => { const g = its.filter((i: any) => i.sec === s); const any = g.some(dietOn); return (
               <Fragment key={s}>
                 {subs.length > 1 ? <p className="sub-h" hidden={!any}>{s}</p> : null}
@@ -69,11 +70,11 @@ export default function Menu({ arg }: { arg?: string }) {
           </section>
         );
       })}
-      <section className="brand fx" aria-label="More from Sanpeggio’s"><p className="k" style={{ marginBottom: 10 }}>Handmade is happiness</p><CatCard /><div className="brand-grid">
-        <a className="bcard c2" href="/our-story"><img src={pic('superduper')} alt="" loading="lazy" fetchPriority="low" decoding="async" /><b>Our story</b><small>Since 2000, in Chelsea</small></a>
-        <a className="bcard c3" href="/inside"><img src={pic('pepperoni')} alt="" loading="lazy" fetchPriority="low" decoding="async" /><b>Inside the kitchen</b><small>How every pie is made</small></a>
-        <a className="bcard c4" href="/franchise"><img src={pic('cheese')} alt="" loading="lazy" fetchPriority="low" decoding="async" /><b>Franchise</b><small>Open a Sanpeggio’s</small></a></div></section>
-      <footer className="foot"><nav aria-label="Footer"><a href="/locations">Locations</a><a href="/gift-cards">Gift cards</a><a href="/loyalty">Rewards</a><a href="/join-team">Careers</a><a href="/contact-us">Contact</a><a href="/menu">Full menu</a></nav><p>© 2026 Sanpeggio’s Pizza{LIVE ? '' : ' · Preview build: orders are not sent to a store and no card is charged.'}</p></footer>
+      <section className="brand fx" aria-label="More from Sanpeggio’s"><p className="k" style={{ marginBottom: 10 }}>{W("Handmade is happiness")}</p><CatCard /><div className="brand-grid">
+        <a className="bcard c2" href="/our-story"><img src={pic('superduper')} alt="" loading="lazy" fetchPriority="low" decoding="async" /><b>{W("Our story")}</b><small>{W("Since 2000, in Chelsea")}</small></a>
+        <a className="bcard c3" href="/inside"><img src={pic('pepperoni')} alt="" loading="lazy" fetchPriority="low" decoding="async" /><b>{W("Inside the kitchen")}</b><small>{W("How every pie is made")}</small></a>
+        <a className="bcard c4" href="/franchise"><img src={pic('cheese')} alt="" loading="lazy" fetchPriority="low" decoding="async" /><b>{W("Franchise")}</b><small>{W("Open a Sanpeggio’s")}</small></a></div></section>
+      <footer className="foot"><nav aria-label="Footer"><a href="/locations">{W("Locations")}</a><a href="/gift-cards">{W("Gift cards")}</a><a href="/loyalty">{W("Rewards")}</a><a href="/join-team">{W("Careers")}</a><a href="/contact-us">{W("Contact")}</a><a href="/menu">{W("Full menu")}</a></nav><p>{W("© 2026 Sanpeggio’s Pizza{value}", { value: LIVE ? '' : (" " + W("· Preview build: orders are not sent to a store and no card is charged.")) })}</p></footer>
     </div>
   );
 }

@@ -18,6 +18,7 @@ import { Header, Tabs, Rail, Pane, Toast } from './Frame';
 import SheetHost from './SheetHost';
 import NetBar from './NetBar';
 import { VIEW } from './views';
+import { W } from '@/lib/cms/words';
 
 let started = false;
 // the photos at the top of the bag, kept on this phone so a later visit straight to the bag or checkout can start
@@ -48,7 +49,7 @@ export default function OrderApp({ cms, path }: { cms: any; path: string }) {
     if (qs.get('store') && STORE[qs.get('store')!] && !STORE[qs.get('store')!].off) { S.store = qs.get('store'); S.storeAt = Date.now(); }
     const ty = qs.get('type') || qs.get('mode'); if (ty && S.store) S.mode = /deliver/.test(ty) && STORE[S.store].delivery !== false ? 'delivery' : 'pickup';
     const ld = linkDeal(qs.get('deal'));
-    if (qs.get('deal') && !ld && D.deals[0]) setTimeout(() => toast({ t: 'That deal has ended', s: `This week: ${D.deals[0].title}`, acts: [['See deals', () => go('deals')]], ms: 7000 }), 1400);
+    if (qs.get('deal') && !ld && D.deals[0]) setTimeout(() => toast({ t: W("That deal has ended"), s: W("This week: {deal}", { deal: D.deals[0].title }), acts: [[W("See deals"), () => go('deals')]], ms: 7000 }), 1400);
     if (ld && S.store) { if (ld.dine) setTimeout(() => openDeal(ld.id), 1200); else if (ld.promo) { if (ld.code) keepCode(ld.code); } else if (!S.cart.some((l: any) => l.kind === 'deal' && l.id === ld.id)) { if (dealNeeds(ld, dealCfg(ld.id))) setTimeout(() => openDeal(ld.id), 1200); else addLine({ kind: 'deal', id: ld.id, cfg: dealCfg(ld.id), qty: 1 }); } }
     if (qs.get('store') || ty || qs.get('deal')) { persist(); const keep = [...qs].filter(([k]) => /^utm_|^gclid$|^fbclid$/.test(k)); history.replaceState(null, '', location.pathname + (keep.length ? '?' + new URLSearchParams(keep) : '')); }
     keepBagPics(); subscribe(keepBagPics);   // for the life of the page
@@ -64,7 +65,7 @@ export default function OrderApp({ cms, path }: { cms: any; path: string }) {
     else if (bagDay()) afterSplash(() => {
       if (!bagDay() || sheetOpen() || !['menu', 'deals'].includes(ui.route.name)) return;
       try { if (sessionStorage.getItem('sp:bag-old')) return; sessionStorage.setItem('sp:bag-old', '1'); } catch (e) { /* */ }
-      const t = totals(); toast({ t: `Your bag from ${bagDay()} is still here`, s: `${t.count} item${t.count > 1 ? 's' : ''} · checked against today’s menu and prices`, acts: [['View bag', openBag]], ms: 6500 });
+      const t = totals(); toast({ t: W("Your bag from {day} is still here", { day: bagDay() }), s: W("{count} item{s} · checked against today’s menu and prices", { count: t.count, s: t.count > 1 ? 's' : '' }), acts: [[W("View bag"), openBag]], ms: 6500 });
     }, 900);
     // the chefs, once the page is quiet and the food photos on screen are in (their drawings must not slow those down on a weak connection)
     const go2 = () => { try { startCrew(); } catch (e) { /* only decoration */ } try { warmMap().catch(() => {}); } catch (e) { /* the map loads when the sheet opens */ } };
@@ -111,7 +112,7 @@ export default function OrderApp({ cms, path }: { cms: any; path: string }) {
   const View = VIEW[ui.route.name] || VIEW.menu;
   return <>
     <Sprite />
-    <a className="skip" href="#view">Skip to the menu</a>
+    <a className="skip" href="#view">{W("Skip to the menu")}</a>
     <Header />
     <div className="shell">
       <Rail />

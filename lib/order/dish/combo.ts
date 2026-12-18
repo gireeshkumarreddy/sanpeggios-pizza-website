@@ -3,6 +3,7 @@
 import { ITEM, needs, sideName, sideLine, sidePrice, addLine, pick } from '../engine';
 import { emitUI, toast, reduce } from '../ui';
 import { crew } from '../fx';
+import { W } from '@/lib/cms/words';
 
 export type Combo = { ids: string[]; sel: string[]; pick?: Record<string, Record<string, number>>; ask?: string | null; askN?: number };
 
@@ -15,7 +16,7 @@ export function toggleCombo(cb: Combo | null | undefined, id: string, on?: boole
   const was = cb.sel.includes(id), now = on == null ? !was : on;
   cb.sel = now ? [...new Set([...cb.sel, id])] : cb.sel.filter(x => x !== id); if (!now && cb.ask && cb.ask.startsWith(id + '|')) cb.ask = null;
   emitUI();
-  if (now && !was && !needs(ITEM[id]).length) crew('react', pick(GREAT), { ms: 1800 });
+  if (now && !was && !needs(ITEM[id]).length) crew('react', W(pick(GREAT)), { ms: 1800 });
 }
 // a choice for a ticked add-on (the wings flavour, the dressing)
 export function pickCombo(cb: Combo | null | undefined, id: string, g: string, i: number) {
@@ -29,14 +30,15 @@ export function comboWaits(cb: Combo | null | undefined) {
   for (const id of cb.sel) for (const g of needs(ITEM[id])) if ((pk[id] || {})[g.k] == null) {
     cb.ask = id + '|' + g.k; cb.askN = (cb.askN || 0) + 1; emitUI();
     requestAnimationFrame(() => { const el = document.querySelector(`.cb-pick[data-id="${id}"][data-g="${g.k}"]`); if (el) el.scrollIntoView({ block: 'nearest', behavior: reduce() ? 'auto' : 'smooth' }); });
-    toast({ img: ITEM[id].img, t: `Choose a ${g.n.toLowerCase()}`, s: `for your ${sideName(id)}`, ms: 2600, top: true }); return true;
+    toast({ img: ITEM[id].img, t: W("Choose a {item}", { item: g.n.toLowerCase() }), s: W("for your {item}", { item: sideName(id) }), ms: 2600, top: true }); return true;
   }
   return false;
 }
 // the chef on an open sheet suggests the first add-on; tapping the bubble ticks it
-export function comboSay(cb: Combo | null | undefined) {
+// own: the dish's own line from the CMS, said first ("The classic. Respect! Add breadsticks?")
+export function comboSay(cb: Combo | null | undefined, own = '') {
   const a = cb && cb.ids.find(x => !cb.sel.includes(x)); if (!a) return false;
-  crew('react', `Add ${sideName(a)}? Great combo!`, { onTap: () => toggleCombo(cb, a, true), ms: 4500 }); return true;
+  crew('react', own ? W("{line} Add {item}?", { line: own, item: sideName(a) }) : W("Add {item}? Great combo!", { item: sideName(a) }), { onTap: () => toggleCombo(cb, a, true), ms: 4500 }); return true;
 }
 // the ticked add-ons into the bag (their cards show they are in it)
 export function addCombo(cb: Combo | null | undefined): string[] { const ids = cb ? [...cb.sel] : []; ids.forEach(id => addLine(sideLine(id, cb && cb.pick))); return ids; }

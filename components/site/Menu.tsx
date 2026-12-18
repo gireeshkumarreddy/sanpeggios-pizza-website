@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { scope, cl, reduced } from '@/lib/site/scope';
 import { add as addToBag } from '@/lib/site/bag';
+import { W } from '@/lib/cms/words';
 
 export type WheelItem = { ring: string; kick: string; title: string; desc: string; price: string; img: string; href: string; cta: string };
 export type PieData = { n: string; d: string; x: number; g: string; img: string; shown: string };
@@ -145,7 +146,7 @@ export function MenuWheel({ wheel, kick, title, desc, spin, go, dish }: WheelPro
           </div>
           <div className="mw-arrows">
             <button type="button" className="mw-prev" aria-label="Previous category" onClick={() => { const a = A(); if (a) { const c = a.cur(); a.goTo(c < 0 ? N - 1 : c - 1); } }}><span aria-hidden="true">‹</span></button>
-            <span className="mw-count" aria-hidden="true">{w ? `${cur + 1} of ${N}` : 'Spin me'}</span>
+            <span className="mw-count" aria-hidden="true">{w ? `${cur + 1} of ${N}` : W("Spin me")}</span>
             <button type="button" className="mw-next" aria-label="Next category" onClick={() => { const a = A(); if (a) { const c = a.cur(); a.goTo(c < 0 ? 1 : c + 1); } }}><span aria-hidden="true">›</span></button>
           </div>
         </div>
@@ -235,12 +236,12 @@ function WatchItBuild({ open, onClose }: { open: Wib | null; onClose: () => void
       <button type="button" className="wib-x" aria-label="Close" onClick={onClose}><span aria-hidden="true">×</span></button>
       <div className="wib-grid">
         <div className="wib-copy"><p className="kicker wib-kick">{p ? p.g + (p.x ? ` · +$${p.x}` : '') : ''}</p>
-          <h2 id="wib-title">{p ? <>{words.slice(0, -1).join(' ') || p.n}{p.n.includes(' ') ? <> <em>{words[words.length - 1]}</em></> : null}</> : <>Watch it <em>build.</em></>}</h2>
+          <h2 id="wib-title">{p ? <>{words.slice(0, -1).join(' ') || p.n}{p.n.includes(' ') ? <> <em>{words[words.length - 1]}</em></> : null}</> : <>Watch it <em>{W("build.")}</em></>}</h2>
           <ol className="wib-steps">{steps.map((s, i) => <li key={(p ? p.n : '') + run + '-' + i} className={[s.on ? 'on' : '', s.done ? 'done' : ''].filter(Boolean).join(' ') || undefined}>{s.t}</li>)}</ol></div>
         <div className="wib-stage" ref={stage}><img className="wib-base" src="/assets/img/cheese-pie.webp" alt="" /><canvas className="wib-canvas" width={900} height={900} ref={cv}></canvas><div className="wib-drop" ref={drop}></div></div>
         <div className="wib-side"><p className="wib-price">{open ? money(open.price) : ''}</p><p className="wib-size">{open ? open.sizeLabel : ''}</p>
-          <p className="pills"><button type="button" className={'pill pill-red wib-add' + (added ? ' added' : '')} onClick={() => { if (!open) return; pick(`${open.pie.n} · ${open.sizeLabel}`, open.price, open.pie.img, stage.current); flash(); }}>Add to my picks <span aria-hidden="true">+</span></button>
-            <button type="button" className="pill pill-line wib-replay" onClick={() => setRun(r => r + 1)}>Replay <span aria-hidden="true">↻</span></button></p></div>
+          <p className="pills"><button type="button" className={'pill pill-red wib-add' + (added ? ' added' : '')} onClick={() => { if (!open) return; pick(`${open.pie.n} · ${open.sizeLabel}`, open.price, open.pie.img, stage.current); flash(); }}>{W("Add to my picks")}{' '}<span aria-hidden="true">+</span></button>
+            <button type="button" className="pill pill-line wib-replay" onClick={() => setRun(r => r + 1)}>{W("Replay")}{' '}<span aria-hidden="true">↻</span></button></p></div>
       </div>
     </dialog>
   );
@@ -323,8 +324,8 @@ export function PizzaLineup({ pies, sizes, specialty, gourmet, watch, addLabel, 
           <p className="kicker mpz-kick">{`${p.g} · ${cur + 1} of ${N}${p.x ? ` · +$${p.x}` : ''}`}</p>
           <h2 className="mpz-name" key={cur}><Flip text={p.n} /></h2>
           <div className="mpz-groups" role="group" aria-label="Jump to">
-            <button type="button" className="chip" data-go="0" aria-pressed={p.g === 'Specialty'} onClick={() => api.current && api.current.goTo(0)}>Specialty Pizzas · {specialty}</button>
-            <button type="button" className="chip" data-go={specialty} aria-pressed={p.g !== 'Specialty'} onClick={() => api.current && api.current.goTo(specialty)}>Gourmet Pizzas · {gourmet}</button>
+            <button type="button" className="chip" data-go="0" aria-pressed={p.g === 'Specialty'} onClick={() => api.current && api.current.goTo(0)}>{W("Specialty Pizzas · {count}", { count: specialty })}</button>
+            <button type="button" className="chip" data-go={specialty} aria-pressed={p.g !== 'Specialty'} onClick={() => api.current && api.current.goTo(specialty)}>{W("Gourmet Pizzas · {count}", { count: gourmet })}</button>
           </div>
         </div>
         <div className="mpz-track" tabIndex={0} aria-roledescription="carousel" aria-label="Specialty and gourmet pizzas. Use the arrow keys to roll them." ref={track}>

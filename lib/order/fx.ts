@@ -7,7 +7,12 @@ const $ = (s: string) => document.querySelector(s) as HTMLElement | null;
 // the chefs (lib/order/crew.ts) are decoration: nothing breaks if they are off or not started yet
 export const crew = (fn: string, ...a: any[]) => {
   if (!D || (!D.set.chefs && fn !== 'hush' && fn !== 'make')) return;
-  try { const C = (window as any).Crew; if (C) C[fn](...a); } catch (e) { /* the chefs are only decoration */ }
+  try {
+    const C = (window as any).Crew; if (!C) return;
+    // a dish or deal with its own line in the CMS: the chefs say that
+    const own = fn === 'choose' ? (D.ITEM[a[0]] || {}).chef : fn === 'deal' ? (D.DEAL[a[0]] || {}).chef : '';
+    if (own) C.react(own); else C[fn](...a);
+  } catch (e) { /* the chefs are only decoration */ }
 };
 
 export function bump() {

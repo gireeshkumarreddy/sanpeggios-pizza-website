@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Jump } from '@/lib/site/markup';
 import { ORDER } from '@/lib/site/links';
 import { totals, watch, money, bagHref, type Totals } from '@/lib/site/bag';
+import { W } from '@/lib/cms/words';
 
 export type HeaderMode = 'hero' | 'solid' | 'inside';
 type Props = { active: string; nav: [string, string][]; more: [string, string][]; mode: HeaderMode };
@@ -46,7 +47,7 @@ export default function Header({ active, nav, more, mode }: Props) {
 
   const solid = mode === 'solid' || open || scrolled;
   const cur = (href: string) => (href === '/' + active ? { 'aria-current': 'page' as const } : {});
-  const pill = bag.count ? `Bag · ${money(bag.total)}` : 'Order now';
+  const pill = bag.count ? `Bag · ${money(bag.total)}` : W("Order now");
   const close = () => setOpen(false);
   return (
     <>
@@ -55,13 +56,13 @@ export default function Header({ active, nav, more, mode }: Props) {
         <nav className="links" aria-label="Main">{nav.map(([h, l]) => <Jump as="a" key={h} href={h} {...cur(h)}>{l}</Jump>)}</nav>
         <div className="bar-cta">
           <a className="pill pill-cream" href={bagHref(bag)} rel="noopener">{pill}</a>
-          <button className="pill pill-line menu-btn" type="button" aria-expanded={open} aria-controls="sheet" onClick={() => setOpen(o => !o)}><span>{open ? 'Close' : 'Menu'}</span><i></i></button>
+          <button className="pill pill-line menu-btn" type="button" aria-expanded={open} aria-controls="sheet" onClick={() => setOpen(o => !o)}><span>{open ? W("Close") : W("Menu")}</span><i></i></button>
         </div>
       </header>
       <div className="sheet" id="sheet" hidden={!open}>
         <nav aria-label="Mobile">
           {nav.map(([h, l], i) => <Jump as="a" key={h} href={h} style={{ '--i': i } as React.CSSProperties} onClick={close} {...cur(h)}>{l}</Jump>)}
-          <Jump as="a" href={ORDER} rel="noopener" style={{ '--i': nav.length } as React.CSSProperties} onClick={close}>Order now</Jump>
+          <Jump as="a" href={ORDER} rel="noopener" style={{ '--i': nav.length } as React.CSSProperties} onClick={close}>{W("Order now")}</Jump>
         </nav>
         <p className="sheet-more">{more.map(([h, l], i) => <Jump as="a" key={h} href={h} style={{ '--i': nav.length + 1 + i } as React.CSSProperties} onClick={close} {...(h === '/' + active ? { 'aria-current': 'page' } : {})}>{l}</Jump>)}</p>
       </div>

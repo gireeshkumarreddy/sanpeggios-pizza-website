@@ -8,6 +8,7 @@
 import { createHash } from 'crypto';
 import { cache, type ReactNode } from 'react';
 import { markup, plainText } from './markup';
+import { W } from '@/lib/cms/words';
 
 export const keyOf = (s: string) => createHash('sha1').update(s.replace(/\s+/g, ' ').trim(), 'utf8').digest('hex').slice(0, 10);
 
@@ -22,9 +23,12 @@ export function setEdits(pages: Record<string, { texts?: Record<string, string>;
   e.images = { ...(all.images || {}), ...(mine.images || {}) };
 }
 
+// the page's own edit first; otherwise the same words reworded in admin > Wording (for every page at once)
 const edited = (text: string) => {
   const v = edits().texts['t' + keyOf(text)];
-  return v && v !== text ? v : null;
+  if (v && v !== text) return v;
+  const w = W(text);
+  return w !== text ? w : null;
 };
 
 // editable text written with *outline*, **bold**, [link](address) and line breaks; `own` is how the page draws it when the

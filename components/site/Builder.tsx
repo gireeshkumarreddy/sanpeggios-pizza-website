@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { add as addToBag, getSP } from '@/lib/site/bag';
 import { ORDER } from '@/lib/site/links';
+import { W } from '@/lib/cms/words';
 
 type Size = { inches: string; name: string; price: number; top: number };
 type Rule = { k: string; add: number; only?: number[] };
@@ -55,7 +56,7 @@ export default function Builder({ sizes, crusts, rules, tops, pie, steps }: Prop
     const D = await getSP(), t: Record<string, { w: string; x: number }> = {};
     on.forEach(n => { const x = D.tops.find((y: any) => y.n.toLowerCase() === n.toLowerCase()); if (x) t[x.k] = { w: 'whole', x: 1 }; });
     const k = (crusts[crust] || { key: 'ny' }).key;
-    addToBag({ kind: 'byo', id: 'byo', cfg: { size, crust: D.crusts.find((c: any) => c.k === k && (!c.only || c.only.includes(size))) ? k : 'ny', sauce: 'Homemade red', cheese: 'Regular', tops: t } }, pieRef.current, 'your pizza');
+    addToBag({ kind: 'byo', id: 'byo', cfg: { size, crust: D.crusts.find((c: any) => c.k === k && (!c.only || c.only.includes(size))) ? k : D.defCrust(null, size), sauce: D.defSauce(), cheese: D.defCheese(), tops: t } }, pieRef.current, 'your pizza');
   }
 
   return (
@@ -75,12 +76,12 @@ export default function Builder({ sizes, crusts, rules, tops, pie, steps }: Prop
         <div className="crusts" id="crusts">
           {crusts.map((c, i) => <button type="button" className="chip" data-crust={i} data-k={c.key} aria-pressed={i === crust} key={c.key} disabled={!fits(i, size) && (rules[i].only || []).length > 1} onClick={() => pickCrust(i)}>{c.name}{c.note ? <> <small>{c.note}</small></> : null}</button>)}
         </div>
-        <p className="mb-step">{steps[2]} <small id="tp-each">{money(s.top)} each on a {s.name}</small></p>
+        <p className="mb-step">{steps[2]} <small id="tp-each">{W("{price} each on a {name}", { price: money(s.top), name: s.name })}</small></p>
         <div className="chips mb-tops" id="mb-tops">
           {tops.map(n => <button type="button" className="chip" aria-pressed={on.includes(n)} key={n} onClick={() => toggle(n)}>{n}</button>)}
         </div>
-        <div className="mb-total"><span>Your pizza</span><strong id="mb-total">{money(total)}</strong><a className="pill pill-red" href={ORDER} onClick={bag}>Add to bag <b></b></a></div>
-        <p className="mnote mnote-auto">Prices before tax. Topping prices: {sizes.map(z => `${z.name} ${money(z.top)}`).join(', ')}.</p>
+        <div className="mb-total"><span>{W("Your pizza")}</span><strong id="mb-total">{money(total)}</strong><a className="pill pill-red" href={ORDER} onClick={bag}>{W("Add to bag")}{' '}<b></b></a></div>
+        <p className="mnote mnote-auto">{W("Prices before tax. Topping prices: {price}.", { price: sizes.map(z => `${z.name} ${money(z.top)}`).join(', ') })}</p>
       </div>
     </div>
   );

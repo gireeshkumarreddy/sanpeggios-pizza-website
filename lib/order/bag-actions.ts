@@ -3,26 +3,27 @@
 import {
   S, D, R, ITEM, STORE, LIVE, KEY, save, persist, clone, fresh, totals, lineTitle, lineDesc, lineImg, money, r2, readyAt, fmtT,
   nearCode, simpleCfg, addLine, quickLine, swapCfg, setRecheck, track, upSeen, digits, fmtPhone, CHECK, FIELD, DECLINE, HOLD, CO,
-  wallets, payAtOK, cardOn, asapOK, nextSlot, SRC, rwGift, miles, subscribe, tipProblem, tipAmount, QTY_MAX, setOnCap,
+  wallets, payAtOK, cardOn, earnPts, asapOK, nextSlot, SRC, rwGift, miles, subscribe, tipProblem, tipAmount, QTY_MAX, setOnCap,
   typedCodes, clearCodes, keepCode, ruleOf,
 } from './engine';
 import { ui, openSheet, closeSheet, go, isWide, emitUI, toast, reduce, subscribeUI } from './ui';
 import { bump } from './fx';
 import { needStore, blocked, toggleFav } from './actions';
 import { openItem, openDeal } from './dish-actions';
-import { JOIN_PTS, addPts, signOut } from './account';
+import { joinPts, addPts, signOut } from './account';
 import { askPromo, askStock, countedDeals, spend, forgetSpent, findCode, type Refusal } from './promo';
+import { W } from '@/lib/cms/words';
 
 const smooth = (): ScrollBehavior => reduce() ? 'auto' : 'smooth';
 // as the stores' Toast rewards: 25 points just for signing up, then a point for every dollar (kept with the accounts)
-export { JOIN_PTS } from './account';
+export { joinPts } from './account';
 const later = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn));   // once the screen shows the change
 
 // ------------------------------------------------------------------ opening the bag, the account, checkout
 // C5: on phones the bag opens over the menu with Checkout pinned at the bottom (bag, then checkout: two taps)
 export function openBag() {
   if (isWide() || ['bag', 'checkout', 'order'].includes(ui.route.name)) { go('bag'); return; }
-  openSheet('bag', {}, { cls: 'bagsh', label: 'Your bag', onClose: () => { ui.bagSheet = false; emitUI(); } });
+  openSheet('bag', {}, { cls: 'bagsh', label: W("Your bag"), onClose: () => { ui.bagSheet = false; emitUI(); } });
   ui.bagSheet = true; emitUI();
 }
 // signed in: the account screen; otherwise sign in or join (a mobile number and a texted code). The props can fill in the
@@ -30,7 +31,7 @@ export function openBag() {
 export function openAccount(props?: { phone?: string; name?: string; fromOrder?: string | number } | Event | { nativeEvent: Event }) {
   if (S.profile) { go('account'); return; }
   const fill = props && !('target' in props) && !('nativeEvent' in props) ? props : {};   // used as a click handler too
-  openSheet('account', { mode: 'signin', ...fill }, { label: 'Sign in or join', focus: '#acct-phone' });
+  openSheet('account', { mode: 'signin', ...fill }, { label: W("Sign in or join"), focus: '#acct-phone' });
 }
 export const afterSignIn = () => redrawCheckout();
 export function checkout() { if (!S.store) return needStore(() => go('checkout')); if (!blocked()) { savedNote(); go('checkout'); } }
@@ -43,10 +44,10 @@ function savedNote() {
 // ------------------------------------------------------------------ the bag's buttons (every change can be undone from the toast)
 const line = (id: string) => S.cart.find((x: any) => x.uid === id);
 // K7: 20 of one dish is the most online (as in the item window); past that, a call to the store
-export const MAX_MSG = `Max ${QTY_MAX} per item. Call the store for larger orders.`;
+export const MAX_MSG = () => W("Max {max} per item. Call the store for larger orders.", { max: QTY_MAX });
 export function maxToast(l: any) {
   const st = S.store && STORE[S.store];
-  toast({ img: lineImg(l), t: `Max ${QTY_MAX} per item`, s: 'Call the store for larger orders.', acts: st ? [[`Call ${st.n}`, () => { location.href = `tel:+1${digits(st.ph)}`; }]] : [], ms: 6000, top: ui.bagSheet });
+  toast({ img: lineImg(l), t: W("Max {max} per item", { max: QTY_MAX }), s: W("Call the store for larger orders."), acts: st ? [[W("Call {store}", { store: st.n }), () => { location.href = `tel:+1${digits(st.ph)}`; }]] : [], ms: 6000, top: ui.bagSheet });
 }
 setOnCap(l => setTimeout(() => maxToast(l), 0));   // more of a dish than fits on its line: said after the "Added" note, so it is the one left showing
 export function qty(id: string, d: number) {
@@ -54,20 +55,20 @@ export function qty(id: string, d: number) {
   if (d > 0 && l.qty + d > QTY_MAX) { maxToast(l); return; }
   const before = clone(S.cart); l.qty += d; const gone = l.qty < 1;
   if (gone) S.cart = S.cart.filter((x: any) => x !== l); save();
-  if (gone) toast({ t: `Removed: ${lineTitle(l)}`, acts: [['Undo', () => { S.cart = before; save(); }]], ms: 5000, top: ui.bagSheet });
+  if (gone) toast({ t: W("Removed: {item}", { item: lineTitle(l) }), acts: [[W("Undo"), () => { S.cart = before; save(); }]], ms: 5000, top: ui.bagSheet });
 }
 export function remove(id: string) {
   const before = clone(S.cart), l = line(id); S.cart = S.cart.filter((x: any) => x.uid !== id); save();
-  toast({ t: l ? `Removed: ${lineTitle(l)}` : 'Removed', acts: [['Undo', () => { S.cart = before; save(); }]], ms: 5000, top: ui.bagSheet });
+  toast({ t: l ? W("Removed: {item}", { item: lineTitle(l) }) : W("Removed"), acts: [[W("Undo"), () => { S.cart = before; save(); }]], ms: 5000, top: ui.bagSheet });
 }
 export function edit(id: string) {
   const l = line(id); if (!l) return;
-  if (l.kind === 'deal') openDeal(l.id, l.uid); else if (l.kind === 'fixed') toast({ t: l.n, s: 'Added from another page; remove it and add it again here to change it.' }); else openItem(l.id, l.uid);
+  if (l.kind === 'deal') openDeal(l.id, l.uid); else if (l.kind === 'fixed') toast({ t: l.n, s: W("Added from another page; remove it and add it again here to change it.") }); else openItem(l.id, l.uid);
 }
 // C2: "Add another" on the half-price hint
 export function bogoMore(id: string) {
   const l = line(id); if (!l) return; if (l.qty >= QTY_MAX) { maxToast(l); return; } const before = clone(S.cart); l.qty += 1; save(); bump(); const t = totals();
-  toast({ img: lineImg(l), t: `Added another ${lineTitle(l)}`, s: t.ok ? `${t.code} applied, you save ${money(t.save)}` : lineDesc(l), acts: [['Undo', () => { S.cart = before; save(); }]], top: ui.bagSheet });
+  toast({ img: lineImg(l), t: W("Added another {item}", { item: lineTitle(l) }), s: t.ok ? W("{code} applied, you save {price}", { code: t.code, price: money(t.save) }) : lineDesc(l), acts: [[W("Undo"), () => { S.cart = before; save(); }]], top: ui.bagSheet });
 }
 // C7: the combo suggestions can be waved away for the visit
 export function comboNo() { try { sessionStorage.setItem('sp:no-combo', '1'); } catch (e) { /* private window */ } emitUI(); }
@@ -75,7 +76,7 @@ export function comboNo() { try { sessionStorage.setItem('sp:no-combo', '1'); } 
 export function swap(id: string, itemId: string) {
   const i = S.cart.findIndex((x: any) => x.uid === id), it = ITEM[itemId]; if (i < 0 || !it) return;
   const before = clone(S.cart), old = S.cart[i]; S.cart[i] = { ...quickLine(it), cfg: swapCfg(old, it), qty: old.qty, uid: old.uid }; save();
-  toast({ img: it.img, t: `Swapped for ${it.n}`, s: `${ITEM[old.id].n} is back on tomorrow’s menu, we hope.`, acts: [['Undo', () => { S.cart = before; save(); }]], top: ui.bagSheet });
+  toast({ img: it.img, t: W("Swapped for {item}", { item: it.n }), s: W("{item} is back on tomorrow’s menu, we hope.", { item: ITEM[old.id].n }), acts: [[W("Undo"), () => { S.cart = before; save(); }]], top: ui.bagSheet });
 }
 // R7: the heart on a line in the bag (a custom pizza too)
 export function favLine(id: string) { const l = line(id); if (l) toggleFav({ ...clone(l), qty: 1, uid: undefined }); }
@@ -91,25 +92,25 @@ export function applyCode(raw: string) {
   void findCode(v).then(r => {
     ASKED = '';
     if (r && r.ok && ruleOf(v)) return useCode(v);
-    if (r && r.ok) { toast({ t: `${v} can’t be used today`, s: 'Its deal isn’t running right now.', top }); return; }
-    if (r && !r.unknown) { toast({ t: `${v} can’t be used`, s: /^Too/.test(r.msg || '') ? r.msg! : `It ${r.msg}.`, ms: 6000, top }); return; }
+    if (r && r.ok) { toast({ t: W("{code} can’t be used today", { code: v }), s: W("Its deal isn’t running right now."), top }); return; }
+    if (r && !r.unknown) { toast({ t: W("{code} can’t be used", { code: v }), s: /^Too/.test(r.msg || '') ? r.msg! : `It ${r.msg}.`, ms: 6000, top }); return; }
     const m = nearCode(v);
-    toast(m ? { t: `${v} isn’t a code. Did you mean ${m}?`, s: D.codes[m].n, acts: [[`Use ${m}`, () => useCode(m)]], ms: 7000, top }
-      : !r ? { t: 'We could not check that code', s: 'Please check your connection and try again.', top }
-        : { t: 'That code isn’t valid', s: Object.keys(D.codes).length ? `This week: ${Object.keys(D.codes).join(', ')}.` : 'Check it and type it again.', top });
+    toast(m ? { t: W("{code} isn’t a code. Did you mean {code2}?", { code: v, code2: m }), s: D.codes[m].n, acts: [[W("Use {code}", { code: m }), () => useCode(m)]], ms: 7000, top }
+      : !r ? { t: W("We could not check that code"), s: W("Please check your connection and try again."), top }
+        : { t: W("That code isn’t valid"), s: Object.keys(D.codes).length ? W("This week: {codes}.", { codes: Object.keys(D.codes).join(', ') }) : W("Check it and type it again."), top });
   });
 }
 let ASKED = '';
 function useCode(v: string) {
   const top = ui.bagSheet; keepCode(v); save(); const t = totals(), r = ruleOf(v), on = t.deals.find((x: any) => x.id === (r && r.id)), bad = t.bad.find((x: any) => x.k === v);
-  toast(on ? { t: `${v} applied`, s: t.deals.length > 1 ? `You save ${money(t.save)} with ${t.deals.length} deals` : `You save ${money(t.save)}`, top } : bad ? { t: `${v} is saved on your bag`, s: `It ${bad.msg}.`, top }
-    : t.ok ? { t: `${t.code} saves you more`, s: `We kept ${t.code}. The two can’t be used together.`, top } : { t: `${v} is saved on your bag`, s: 'Add something to your bag to use it.', top });
+  toast(on ? { t: `${v} applied`, s: t.deals.length > 1 ? W("You save {price} with {count} deals", { price: money(t.save), count: t.deals.length }) : W("You save {price}", { price: money(t.save) }), top } : bad ? { t: W("{code} is saved on your bag", { code: v }), s: `It ${bad.msg}.`, top }
+    : t.ok ? { t: W("{code} saves you more", { code: t.code }), s: W("We kept {code}. The two can’t be used together.", { code: t.code }), top } : { t: W("{code} is saved on your bag", { code: v }), s: W("Add something to your bag to use it."), top });
 }
 // E5, E7: the order goes to another store; the bag is checked against it
 export function switchStore(id: string) {
   if (!STORE[id]) return; const was = S.store; S.store = id; S.storeAt = Date.now(); setRecheck({ from: was, fromN: STORE[was].n, to: id });
   redrawCheckout(); save();
-  toast({ t: `Your order now goes to ${STORE[id].n}`, s: `Ready about ${fmtT(readyAt())}. Check it and place it again.`, top: true });
+  toast({ t: W("Your order now goes to {store}", { store: STORE[id].n }), s: W("Ready about {time}. Check it and place it again.", { time: fmtT(readyAt()) }), top: true });
 }
 
 // ------------------------------------------------------------------ checkout: what the form shows besides what is typed in it
@@ -157,8 +158,8 @@ export function validate(wallet: string | null) {
   const err = (id: string, m: string) => { if (!document.getElementById(id)) return; CK.fld[id] = { ...CK.fld[id], bad: true, err: m }; bad.push(id); };
   if (!wallet) {
     ['name', 'phone'].forEach(n => { const m = (CHECK as any)[n](v(n)); if (m) err((FIELD as any)[n], m); });
-    if (S.mode === 'delivery' && !S.addr) err('f-addr', 'Add the address for delivery.');
-    if (S.mode !== 'delivery' && S.curb && !(S.car || '').trim()) err('f-car', 'Tell us your car so we can find you.');
+    if (S.mode === 'delivery' && !S.addr) err('f-addr', W("Add the address for delivery."));
+    if (S.mode !== 'delivery' && S.curb && !(S.car || '').trim()) err('f-car', W("Tell us your car so we can find you."));
     if (S.tip && S.tip.err) err('f-tip', S.tip.err);
     if (cardOn()) ['card', 'exp', 'cvc'].forEach(n => { const m = (CHECK as any)[n](v(n)); if (m) err((FIELD as any)[n], m); });
   }
@@ -167,7 +168,7 @@ export function validate(wallet: string | null) {
     const fl = document.getElementById(bad[0]); if (fl) { fl.scrollIntoView({ block: 'center', behavior: smooth() }); const i = fl.querySelector('input, button') as HTMLElement | null; i && i.focus({ preventScroll: true }); }
     return null;
   }
-  return { name: v('name') || (S.profile && S.profile.name) || 'Guest', phone: fmtPhone(v('phone') || (S.profile && S.profile.phone) || ''), addr: S.addr };
+  return { name: v('name') || (S.profile && S.profile.name) || W('Guest'), phone: fmtPhone(v('phone') || (S.profile && S.profile.phone) || ''), addr: S.addr };
 }
 
 // "Is this your order?": the order once more, exactly as the store will get it, before anything is sent or charged
@@ -177,8 +178,8 @@ export function review(wallet: string | null) {
   if (blocked()) return;
   const who = validate(wallet); if (!who) return;
   const f = coForm(), c = f && el(f, 'card'), card = c ? digits(c.value).slice(-4) : '';
-  const pay = wallet || (!cardOn() ? 'Pay at the counter' : card ? 'Card ending ' + card : 'Card');
-  const open = () => { REV = { wallet, who }; openSheet('review', { wallet, who, pay }, { label: 'Check your order', onClose: () => {} }); };
+  const pay = wallet || (!cardOn() ? W('Pay at the counter') : card ? W('Card ending {number}', { number: card }) : W('Card'));
+  const open = () => { REV = { wallet, who }; openSheet('review', { wallet, who, pay }, { label: W("Check your order"), onClose: () => {} }); };
   // a deal with a limit is checked for this customer first, so the total they are shown is the one they pay
   const uses = countedDeals(); if (!uses.length) return open();
   if (ASKING) return; ASKING = true;
@@ -188,7 +189,7 @@ let ASKING = false;
 // a deal that cannot be used any more (its limit is reached): nothing is sent, and the new total is said first
 function dealsGone(refused: Refusal[]) {
   const said = spend(refused), t = totals(); track('deal_refused', { deals: refused.map(r => r.deal) });
-  coAlert('tag', said, `Nothing was sent or charged. Without it your total is ${money(t.total)}.`, [{ cls: 'btn sm', label: `Go on · ${money(t.total)}`, act: 'place', run: () => review(null) }]);
+  coAlert('tag', said, W("Nothing was sent or charged. Without it your total is {price}.", { price: money(t.total) }), [{ cls: 'btn sm', label: W("Go on · {price}", { price: money(t.total) }), act: 'place', run: () => review(null) }]);
 }
 export function confirmOrder() { const r = REV; REV = null; if (!r) return; place(r.wallet, r.who); }
 // R1: the wallet's own sheet shows the store and total, so it pays in one tap
@@ -204,7 +205,7 @@ export function place(wallet: string | null, who?: any) {
   // E6: no connection: nothing is sent, the order stays, and it says so
   if (!navigator.onLine) {
     track('order_failed', { reason: 'offline' }); closeSheet(); document.dispatchEvent(new Event('sp:net'));
-    coAlert('x', 'No connection, so nothing was sent or charged.', 'Your order and details are still here. Try again when you have a signal.', [{ cls: 'btn sm', label: 'Try again', act: 'place', run: () => review(null) }]);
+    coAlert('x', W("No connection, so nothing was sent or charged."), W("Your order and details are still here. Try again when you have a signal."), [{ cls: 'btn sm', label: W("Try again"), act: 'place', run: () => review(null) }]);
     return;
   }
   if (!S.when && !asapOK()) S.when = nextSlot() || null;   // E1: closed now = the first slot after opening
@@ -214,7 +215,7 @@ export function place(wallet: string | null, who?: any) {
   CK.busy = { wallet, st: st.n }; emitUI();
   setTimeout(async () => {
     // K4: a declined card keeps the order and the details, and says what to do next
-    if (!LIVE && (DECLINE as any)[card]) { PLACING = false; closeSheet(); declined((DECLINE as any)[card]); return; }
+    if (!LIVE && (DECLINE as any)[card]) { PLACING = false; closeSheet(); declined(W((DECLINE as any)[card])); return; }
     // E5: the store system did not take the order (preview: card 4000 0000 0000 0119 shows it)
     if (!LIVE && card === '4000000000000119') { PLACING = false; closeSheet(); failed(); return; }
     // a deal with a limit is counted now, once, so the last one cannot be used twice
@@ -224,7 +225,7 @@ export function place(wallet: string | null, who?: any) {
       if (!r || r.ok !== true) {
         PLACING = false; closeSheet();
         if (r && r.refused) dealsGone(r.refused);
-        else coAlert('tag', 'We could not check your deal, so nothing was sent or charged.', 'Your order and details are still here. Please try again.', [{ cls: 'btn sm', label: 'Try again', act: 'place', run: () => review(null) }]);
+        else coAlert('tag', W("We could not check your deal, so nothing was sent or charged."), W("Your order and details are still here. Please try again."), [{ cls: 'btn sm', label: W("Try again"), act: 'place', run: () => review(null) }]);
         return;
       }
       claim = r.id || '';
@@ -236,17 +237,17 @@ export function place(wallet: string | null, who?: any) {
       const r = await askStock('take', { store: S.store, lines: counted });
       if (!r || r.ok !== true) {
         PLACING = false; closeSheet(); if (claim) void askPromo('release', { id: claim });
-        const sh = (r && r.short) || [], names = sh.map((x: any) => { const it = ITEM[x.ref.slice(5)]; return it ? (x.left ? `${it.n} (only ${x.left} left)` : `${it.n} (sold out)`) : ''; }).filter(Boolean);
-        coAlert('tag', names.length ? `${st.n} has run low: ${names.join(', ')}.` : 'We could not check what is left, so nothing was sent or charged.', names.length ? 'Change how many in your bag, or choose something else. Nothing was sent or charged.' : 'Your order and details are still here. Please try again.', [{ cls: 'btn sm', label: names.length ? 'Open the bag' : 'Try again', act: 'place', run: () => (names.length ? openBag() : review(null)) }]);
+        const sh = (r && r.short) || [], names = sh.map((x: any) => { const it = ITEM[x.ref.slice(5)]; return it ? (x.left ? W("{item} (only {left} left)", { item: it.n, left: x.left }) : W("{item} (sold out)", { item: it.n })) : ''; }).filter(Boolean);
+        coAlert('tag', names.length ? W("{store} has run low: {item}.", { store: st.n, item: names.join(', ') }) : W("We could not check what is left, so nothing was sent or charged."), names.length ? W("Change how many in your bag, or choose something else. Nothing was sent or charged.") : W("Your order and details are still here. Please try again."), [{ cls: 'btn sm', label: names.length ? W("Open the bag") : W("Try again"), act: 'place', run: () => (names.length ? openBag() : review(null)) }]);
         return;
       }
       took = r.id || '';
     }
     const t = totals(), ready = readyAt().getTime(), id = ++S.seq;
-    const o = { id, placed: Date.now(), hold: Date.now() + HOLD, code: t.code, typed: typedCodes(), promo: clone(S.promo || {}), ...(claim ? { claim } : {}), ...(took ? { took } : {}), when: S.when, ready, mode: S.mode, store: S.store, addr: S.addr, lines: clone(S.cart), totals: t, name: who.name, phone: who.phone, pay: wallet || (!cardOn() ? 'Pay at pickup' : 'Card'), src: SRC, note: S.note || '', drop: S.mode === 'delivery' ? (S.drop || 'hand') : '', curb: S.mode !== 'delivery' && S.curb ? (S.car || '').trim() || 'Curbside' : '', skip: 0, scheduled: !!(S.when && S.when > Date.now()) };
+    const o = { id, placed: Date.now(), hold: Date.now() + HOLD, code: t.code, typed: typedCodes(), promo: clone(S.promo || {}), ...(claim ? { claim } : {}), ...(took ? { took } : {}), when: S.when, ready, mode: S.mode, store: S.store, addr: S.addr, lines: clone(S.cart), totals: t, name: who.name, phone: who.phone, pay: wallet || (!cardOn() ? W('Pay at pickup') : W('Card')), src: SRC, note: S.note || '', drop: S.mode === 'delivery' ? (S.drop || 'hand') : '', curb: S.mode !== 'delivery' && S.curb ? (S.car || '').trim() || W('Curbside') : '', skip: 0, scheduled: !!(S.when && S.when > Date.now()) };
     track('order_confirmed', { order_id: 'SP' + id, value: t.total, code: t.code || null, tip: t.tip, items: t.count, scheduled: o.scheduled, pay: o.pay });
     S.orders.unshift(o); S.orders = S.orders.slice(0, 20);
-    if (S.profile) { const e = Math.floor(t.sub - t.disc), used = S.cart.some((l: any) => l.free) || t.rw; S.profile.points += e; addPts(e, `Order SP ${id}`); if (used) { S.profile.points -= R.reward; addPts(-R.reward, `Reward used · ${rwGift()}`); } } S.redeem = false;
+    if (S.profile) { const e = earnPts(t.sub, t.disc), used = S.cart.some((l: any) => l.free) || t.rw; S.profile.points += e; addPts(e, W("Order SP {order}", { order: id })); if (used) { S.profile.points -= R.reward; addPts(-R.reward, W("Reward used · {reward}", { reward: rwGift() })); } } S.redeem = false;
     S.guest = { name: who.name, phone: who.phone }; S.cart = []; upSeen(0); clearCodes(); S.tip = null; S.note = ''; S.when = null; persist(); PLACING = false; CK.busy = null; go('confirmed/' + id);
   }, wallet ? 1400 : 1100);
 }
@@ -258,17 +259,17 @@ function coAlert(icon: string, title: string, body: string, acts: AlertAct[]) {
 function failed() {
   track('order_failed', { reason: 'store_did_not_accept' });
   const st = STORE[S.store], alt = D.stores.filter((x: any) => x.id !== S.store && !x.off && !x.paused && (S.mode !== 'delivery' || x.delivery !== false)).sort((a: any, b: any) => miles(st, a) - miles(st, b))[0];
-  coAlert('store', 'We could not send your order. Nothing was charged.', `Call ${st.n} at ${st.ph} and we will take it now, or try again.${alt ? ` You can also send it to ${alt.n}, ${miles(st, alt).toFixed(1)} mi away.` : ''}`,
-    [{ cls: 'btn sm', label: `Call ${st.n}`, href: `tel:+1${digits(st.ph)}` }, { cls: 'btn sm line', label: 'Try again', act: 'place', run: () => review(null) },
-      ...(alt ? [{ cls: 'btn sm line', label: `Send to ${alt.n}`, act: 'switch-store', data: { id: alt.id }, run: () => switchStore(alt.id) }] : [])]);
+  coAlert('store', W("We could not send your order. Nothing was charged."), `Call ${st.n} at ${st.ph} and we will take it now, or try again.${alt ? ` You can also send it to ${alt.n}, ${miles(st, alt).toFixed(1)} mi away.` : ''}`,
+    [{ cls: 'btn sm', label: W("Call {store}", { store: st.n }), href: `tel:+1${digits(st.ph)}` }, { cls: 'btn sm line', label: W("Try again"), act: 'place', run: () => review(null) },
+      ...(alt ? [{ cls: 'btn sm line', label: W("Send to {item}", { item: alt.n }), act: 'switch-store', data: { id: alt.id }, run: () => switchStore(alt.id) }] : [])]);
 }
 function declined(msg: string) {
   track('payment_failed', { reason: msg });
-  const W = wallets(), alt = ['another card', ...W, ...(payAtOK() ? ['Pay at pickup'] : [])], said = alt.length > 1 ? alt.slice(0, -1).join(', ') + ' or ' + alt[alt.length - 1] : alt[0];
+  const WL = wallets(), alt = [W('another card'), ...WL, ...(payAtOK() ? [W('Pay at pickup')] : [])], said = alt.length > 1 ? W('{list} or {last}', { list: alt.slice(0, -1).join(', '), last: alt[alt.length - 1] }) : alt[0];
   if (document.getElementById('f-card')) CK.fld['f-card'] = { ...CK.fld['f-card'], bad: true };
-  coAlert('card', `${msg} Nothing was charged.`, `Check the card number, expiry and CVC, or try ${said}. Your name and phone are still here.`,
-    [{ cls: 'btn sm', label: 'Try another card', act: 'card-again', run: cardAgain }, ...(payAtOK() ? [{ cls: 'btn sm line', label: 'Pay at pickup', act: 'co-pay', data: { p: 'store' }, run: () => coPay('store') }] : []),
-      ...W.map(w => ({ cls: 'btn sm line', label: w, act: 'wallet', data: { w }, run: () => payWallet(w) }))]);
+  coAlert('card', W("{message} Nothing was charged.", { message: msg }), W("Check the card number, expiry and CVC, or try {options}. Your name and phone are still here.", { options: said }),
+    [{ cls: 'btn sm', label: W("Try another card"), act: 'card-again', run: cardAgain }, ...(payAtOK() ? [{ cls: 'btn sm line', label: W("Pay at pickup"), act: 'co-pay', data: { p: 'store' }, run: () => coPay('store') }] : []),
+      ...WL.map(w => ({ cls: 'btn sm line', label: w, act: 'wallet', data: { w }, run: () => payWallet(w) }))]);
   setTimeout(() => { const i = document.querySelector('#f-card input') as HTMLInputElement | null; if (i) { i.focus({ preventScroll: true }); i.select(); } }, 350);
 }
 export function cardAgain() {
@@ -283,23 +284,23 @@ export function cardAgain() {
 // a few seconds to cancel, before the ticket reaches the kitchen (the old 'cancel-order' action)
 export function cancelOrder(id: string | number) {
   const o = S.orders.find((x: any) => String(x.id) === String(id)); if (!o) return;
-  if (!(o.hold > Date.now())) { toast({ t: 'It’s already in the kitchen', s: `Call ${STORE[o.store].n} to change it: ${STORE[o.store].ph}` }); return; }
+  if (!(o.hold > Date.now())) { toast({ t: W("It’s already in the kitchen"), s: W("Call {store} to change it: {phone}", { store: STORE[o.store].n, phone: STORE[o.store].ph }) }); return; }
   S.orders = S.orders.filter((x: any) => x !== o); S.cart = clone(o.lines); clearCodes(); const ks: string[] = o.typed || (D.codes[o.code] ? [o.code] : []); S.promo = clone(o.promo || {}); S.code = ks[0] || ''; S.codes = ks.slice(1); S.when = o.when || null;
   if (o.claim) void askPromo('release', { id: o.claim });
   if (o.took) void askStock('release', { id: o.took });
-  if (S.profile) { const e = Math.floor(o.totals.sub - o.totals.disc), used = o.lines.some((l: any) => l.free) || o.totals.rw; S.profile.points -= e; addPts(-e, `Order SP ${o.id} cancelled`); if (used) { S.profile.points += R.reward; addPts(R.reward, 'Reward given back'); } }
+  if (S.profile) { const e = earnPts(o.totals.sub, o.totals.disc), used = o.lines.some((l: any) => l.free) || o.totals.rw; S.profile.points -= e; addPts(-e, W("Order SP {order} cancelled", { order: o.id })); if (used) { S.profile.points += R.reward; addPts(R.reward, W('Reward given back')); } }
   S.seq = Math.max(1041, S.seq - (S.seq === o.id ? 1 : 0)); save(); go('bag');
-  toast({ t: 'Order cancelled', s: 'Nothing was sent or charged. Your bag is just as you left it.' });
+  toast({ t: W("Order cancelled"), s: W("Nothing was sent or charged. Your bag is just as you left it.") });
 }
 // "Add to calendar": a small calendar file the phone opens in its calendar app
 export function calendar(o: any) {
   if (!o) return; const st = STORE[o.store], del = o.mode === 'delivery';
   const d = (x: number) => new Date(x).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''), q = (x: any) => String(x).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
   const txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Sanpeggios Pizza//Order//EN', 'BEGIN:VEVENT', `UID:sp-${o.id}-${o.placed}@sanpeggios`, `DTSTAMP:${d(Date.now())}`, `DTSTART:${d(o.ready)}`, `DTEND:${d(o.ready + 15 * 6e4)}`,
-    `SUMMARY:${q(del ? `Sanpeggio’s delivery SP ${o.id}` : `Pick up Sanpeggio’s order SP ${o.id}`)}`, `LOCATION:${q(del ? o.addr : `Sanpeggio’s ${st.n}, ${st.a}, ${st.c}`)}`,
+    `SUMMARY:${q(del ? W("Sanpeggio’s delivery SP {order}", { order: o.id }) : W("Pick up Sanpeggio’s order SP {order}", { order: o.id }))}`, `LOCATION:${q(del ? o.addr : W("Sanpeggio’s {store}, {address}, {city}", { store: st.n, address: st.a, city: st.c }))}`,
     `DESCRIPTION:${q(o.lines.map((l: any) => l.qty + ' × ' + lineTitle(l)).join('\n') + `\nCall the store: ${st.ph}`)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/calendar' })); a.download = `sanpeggios-order-${o.id}.ics`; document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast({ t: 'Calendar file ready', s: `${del ? 'Arrives' : 'Ready'} ${fmtT(o.ready)} · SP ${o.id}` });
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast({ t: W("Calendar file ready"), s: `${del ? W("Arrives") : W("Ready")} ${fmtT(o.ready)} · SP ${o.id}` });
 }
 
 // ------------------------------------------------------------------ account
@@ -308,9 +309,9 @@ export function acctQuick(id: string | number) {
   const o = S.orders.find((x: any) => String(x.id) === String(id)); if (!o || S.profile) return;
   openAccount({ phone: o.phone, name: o.name, fromOrder: o.id });
 }
-export function signout() { void signOut().then(() => toast({ t: 'Signed out', s: 'Your bag and orders stay on this device. Sign in any time to earn points.' })); }
+export function signout() { void signOut().then(() => toast({ t: W("Signed out"), s: W("Your bag and orders stay on this device. Sign in any time to earn points.") })); }
 export function resetAll() {
-  if (!confirm('Clear your bag, orders and favorites in this browser?')) return;
+  if (!confirm(W('Clear your bag, orders and favorites in this browser?'))) return;
   try { localStorage.removeItem(KEY); } catch (e) { /* private window */ }
   Object.keys(S).forEach(k => { delete S[k]; }); Object.assign(S, fresh()); go('menu');
 }

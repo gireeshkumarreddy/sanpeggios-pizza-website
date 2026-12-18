@@ -7,6 +7,8 @@
    a hat that tips and, for the middle chef, the arm with the pizza peel that waves.
    When something has a good add-on, the chef suggests it ("Add breadsticks? Great combo!") and tapping the bubble adds it.
    API: Crew.react(text, { onTap, ms }), Crew.choose(id, name), Crew.added(id, name), Crew.deal(id), Crew.hush(), Crew.make(c, k) for the order tracker scene */
+import { W } from '@/lib/cms/words';
+
 // started once by the ordering app in the browser
 export function startCrew() {
   if (window.Crew) return;
@@ -166,14 +168,14 @@ export function startCrew() {
       if (!spot) return;
       place(c, spot.a, spot.x); show(c, spot.mode, text, o.ms || 2800, o.onTap); busy = Date.now(); startWatch(spot.a);
     },
-    choose(id, name) { Crew.react(LINES[id] || `${name}? ${pick(GOOD)}`); },
-    added(id, name) { Crew.react(`${pick(ADDED)}${name ? ` ${name} is in your bag.` : ''}`); },
-    deal(id) { Crew.react(LINES[id === 'breadsticks' ? 'breadsticks_deal' : id] || pick(GOOD)); },
+    choose(id, name) { Crew.react(LINES[id] ? W(LINES[id]) : `${name}? ${W(pick(GOOD))}`); },
+    added(id, name) { Crew.react(`${W(pick(ADDED))}${name ? ' ' + W('{item} is in your bag.', { item: name }) : ''}`); },
+    deal(id) { Crew.react(W(LINES[id === 'breadsticks' ? 'breadsticks_deal' : id] || pick(GOOD))); },
     hush(now = true) { if (!ready) return; ['L', 'M', 'R'].forEach(c => hide(c, now)); stopWatch(); },
     // a chef for a scene inside the page (the order tracker): place it yourself; el.say(text), el.act('hop' | 'spin')
     make(c, kk = .2) {
       let el;
-      el = puppet(c, () => { el.say(pick(TAPS)); el.act(Math.random() < .3 ? 'spin' : 'hop'); });
+      el = puppet(c, () => { el.say(W(pick(TAPS))); el.act(Math.random() < .3 ? 'spin' : 'hop'); });
       el.classList.add('chef-scene'); el.style.setProperty('--k', kk); el.style.width = CHEFS[c].box[2] * kk + 'px'; el.style.height = CHEFS[c].box[3] * kk + 'px';
       const say = el.querySelector('.cf-say');
       el.say = (t, ms = 2600) => { say.textContent = t; say.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => say.classList.remove('on'), ms); };

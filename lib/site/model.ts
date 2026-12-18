@@ -3,6 +3,7 @@
 import { normalDeal, offTxt } from '@/lib/cms/deal';
 import type { Content } from '@/lib/cms/store';
 import { ORDER, APP } from './links';
+import { W } from '@/lib/cms/words';
 
 export const money = (v: number) => '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const fmtG = (v: number) => String(Number(Number(v).toPrecision(6)));   // Python's format(v, 'g')
@@ -71,7 +72,7 @@ export function model(c: Content, today = '', wd = -1) {
   const CATER_ORDER: string = SET.cateringLink || 'https://www.toasttab.com/catering/locations/53fc432e-1349-42b7-9bac-434a33791d4b';
   const HIDDEN = new Set(Object.entries(c.pages || {}).filter(([, p]) => p && p.hidden).map(([k]) => k));
   const off = (href: string) => HIDDEN.has(href.replace(/^\//, '').split(/[/?#]/)[0] === 'order' ? 'index' : href.replace(/^\//, '').split(/[?#]/)[0]);
-  const nav = NAV_ALL.filter(x => !off(x[0])), more = MORE_ALL.filter(x => !off(x[0]));
+  const nav = NAV_ALL.filter(x => !off(x[0])).map(([h, l]) => [h, W(l)] as [string, string]), more = MORE_ALL.filter(x => !off(x[0])).map(([h, l]) => [h, W(l)] as [string, string]);
 
   const locs: Loc[] = order(c.stores).filter((s: any) => !s.hidden).map((s: any) => ({
     key: s.key, name: s.name, address: s.address, city: s.city, phone: s.phone, order: APP.store(s.key), catering: s.catering || CATER_ORDER,
@@ -201,6 +202,7 @@ export function model(c: Content, today = '', wd = -1) {
   };
 
   return { settings: SET, cateringLink: CATER_ORDER, hidden: HIDDEN, nav, more, locs, sizes, crusts, crustRules, tops, house, cauli, specialty, gourmet, fav, lists, total, bands,
-    wheel, sceneOf, tiers, blocks, adds, pizzaNote, deals, ads, contact, order: ORDER };
+    wheel, sceneOf, tiers, blocks, adds, pizzaNote, deals, ads, contact, order: ORDER, words: (c.words || []) as { from: string; to: string }[],
+    dishOf: Object.fromEntries(ds.map((d: any) => [d.key, { name: d.name as string, description: (d.description || '') as string }])) as Record<string, { name: string; description: string }> };
 }
 export type Site = ReturnType<typeof model>;

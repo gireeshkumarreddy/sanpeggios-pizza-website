@@ -7,6 +7,7 @@ import { Inbox } from './Inbox';
 import { whenTxt } from '@/lib/cms/deal';
 import { get, all, sorted, pic, thumb, BUILT, isOut, outCount, outStores, priceOf, money, options, today, toNum, refOf, rowAt, liveStores, soldHere, shortDay, groupOpts, ROLE_NAME, sectionsFor, type Doc, type Data } from './lib';
 import { Stock, Team, ToppingSizes, pickStore } from './Stock';
+import { Words } from './Words';
 
 // ---------------------------------------------------------------- small parts
 export function Sw({ on, label, cls = '', disabled, onToggle }: { on: boolean; label: string; cls?: string; disabled?: boolean; onToggle: (on: boolean) => void }) {
@@ -48,6 +49,17 @@ function PriceInput({ d }: { d: Doc }) {
 }
 
 // ---------------------------------------------------------------- Today
+// a warning when the shop cannot use the menu as saved, or a saved dish does not show
+function ShopCheck() {
+  const { D } = useAdmin(), c = (D.content as any).shopCheck || {};
+  if (!D.me.menu || (!c.fallback && !(c.missing || []).length)) return null;
+  return (
+    <section className="card warn-card" role="alert">
+      {c.fallback ? <><h2>The shop is showing its built-in menu</h2><p className="hint">{c.fallback} Fix it and the shop goes back to your menu by itself.</p></> : null}
+      {(c.missing || []).length ? <><h2>Not showing in the shop</h2><p className="hint">{c.missing.join(', ')}. A dish needs a price (and, for a pizza, at least one size) to show. Open it in the menu to check.</p></> : null}
+    </section>
+  );
+}
 function Today() {
   const { D, soldStore, q } = useAdmin(), { shown, busy, A } = useQuick(), me = D.me;
   const st = sorted(D, 'store').filter((s) => !s.hidden), s = D.content.settings, at = pickStore(D, soldStore, true), L = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Chicago' });
@@ -61,10 +73,11 @@ function Today() {
         <Sw on={on} cls="redon" label={d.name + ' sold out'} onToggle={(v) => { const where = at === 'all' ? 'every store' : (get(D, 'store', at) || {}).name; A.stock(at, refOf(t, d), { out: v }, v ? `${d.name} is sold out today at ${where}.` : `${d.name} is back at ${where}.`, { out: !v }); }} /></li>
     );
   };
-  const appLines: [string, string, string?][] = [['ordering', 'Online orders', 'Off stops checkout in every store'], ['noticeOn', 'Message at the top', s.notice ? s.notice : 'Write the message in Settings first'], ['popDeal', 'Deal pop-up'], ['popCatering', 'Catering pop-up'], ['noteCatering', 'Catering notification']];
+  const appLines: [string, string, string?][] = [['ordering', 'Online orders', 'Off stops checkout in every store'], ['noticeOn', 'Message at the top', s.notice ? s.notice : 'Write the message in Settings first']];
   return (
     <>
       <p className="lead">{L}. Changes show on the website in about a minute.</p>
+      <ShopCheck />
       <div className="two today-cols"><div>
         <section className="card"><h2>Sold out today</h2><p className="hint">Only at the store chosen here. It comes back by itself tomorrow. For longer, a count of how many are left, or the store’s own prices, use Stock.</p>
           <div className="chips" role="tablist" aria-label="Store">{[...st.map((x) => [x.key, x.name]), ...(me.stores === null && st.length > 1 ? [['all', `All ${st.length} stores`]] : [])].map(([k, n]) => <button key={k} className={cx('chip', at === k && 'on', k === 'all' && 'every')} type="button" role="tab" aria-selected={at === k} onClick={() => A.setSoldStore(k)}>{n}</button>)}</div>
@@ -156,7 +169,9 @@ function Builder() {
   const { D, pending, A } = useAdmin(), byo = get(D, 'dish', 'byo'), tops = sorted(D, 'topping');
   return (
     <>
-      <section className="card"><h2>Sizes, crusts and sauces</h2><p className="hint">{D.content.builder.sizes.map((s: Doc) => `${s.inches} ${s.name} ${money(s.price)}`).join(' · ')}</p><button className="btn" type="button" onClick={() => A.edit('builder')}>Change prices, crusts and sauces</button></section>
+      <section className="card"><h2>Sizes, crusts, sauces and cheese</h2><p className="hint">{D.content.builder.sizes.map((s: Doc) => `${s.inches} ${s.name} ${money(s.price)}`).join(' · ')}</p>
+        <p className="hint">{[['Crusts', D.content.builder.crusts], ['Sauces', D.content.builder.sauces], ['Cheese', D.content.builder.cheeses]].map(([n, l]: any) => `${n}: ${(l || []).filter((x: Doc) => !x.hidden).map((x: Doc) => x.name).join(', ')}`).join(' · ')}</p>
+        <button className="btn" type="button" onClick={() => A.edit('builder')}>Change sizes, prices and choices</button></section>
       <section className="card"><h2>Build Your Own card</h2><ul className="rows">{byo ? <li className="row"><button className="open" type="button" onClick={() => A.edit('dish', 'byo')}><Th src={pic('dish', byo)} /><span className="tx"><b>{byo.name}</b><small>{byo.description}</small></span></button><Right /></li> : null}</ul></section>
       <ToppingSizes />
       <section className="card"><div className="bar"><h2 className="grow">Toppings</h2><button className="btn sm" type="button" onClick={() => A.edit('topping', null, { isNew: true })}><Ic n="plus" />New topping</button></div><ul className="rows">{tops.map((t, i) => { const oc = outCount(D, t, 'topping'); return (
@@ -212,7 +227,7 @@ function More() {
   const { D, A } = useAdmin(), mine = sectionsFor(D.me).map((x) => x[0]);
   return (
     <>
-      <div className="moregrid">{[['stores', 'Stores'], ['team', 'Team'], ['inbox', 'Inbox'], ['builder', 'Pizza builder'], ['catering', 'Catering'], ['pages', 'Pages'], ['settings', 'Settings']].filter(([k]) => mine.includes(k)).map(([k, n]) => <a key={k} href={'#' + k}><Ic n={k} />{n}</a>)}</div>
+      <div className="moregrid">{[['stores', 'Stores'], ['team', 'Team'], ['inbox', 'Inbox'], ['builder', 'Pizza builder'], ['catering', 'Catering'], ['pages', 'Pages'], ['words', 'Wording'], ['settings', 'Settings']].filter(([k]) => mine.includes(k)).map(([k, n]) => <a key={k} href={'#' + k}><Ic n={k} />{n}</a>)}</div>
       <div style={{ paddingTop: 18 }}><a className="lnk" href="/" target="_blank" rel="noopener"><Ic n="eye" />View the site</a><button className="lnk" type="button" onClick={() => A.signout()}><Ic n="out" />Sign out</button></div>
     </>
   );
@@ -228,5 +243,5 @@ function Groups() {
   );
 }
 
-const SCREENS: Record<string, () => ReactNode> = { stock: Stock, team: Team, today: Today, menu: Menu, deals: Deals, stores: Stores, builder: Builder, catering: Catering, inbox: Inbox, pages: Pages, settings: Settings, more: More };
+const SCREENS: Record<string, () => ReactNode> = { stock: Stock, team: Team, today: Today, menu: Menu, deals: Deals, stores: Stores, builder: Builder, catering: Catering, inbox: Inbox, words: Words, pages: Pages, settings: Settings, more: More };
 export const View = memo(function View({ cur }: { cur: string }) { const S = SCREENS[cur] || Today; return <S />; });

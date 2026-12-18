@@ -5,6 +5,7 @@ import {
 } from '../engine';
 import { ui, closeSheet, toast, emitUI } from '../ui';
 import { openBag } from '../bag-actions';
+import { W } from '@/lib/cms/words';
 
 export type StoreSt = {
   first: boolean; mode: string; store: string | null; addr: string; when: number | null; q: string; day: number; later: boolean;
@@ -16,12 +17,12 @@ export const openSS = (): StoreSt | null => ui.sheet && ui.sheet.kind === 'store
 export const storePrep = (SS: StoreSt, st: any) => prepOf(st) + (SS.mode === 'delivery' ? R.deliveryExtra : 0);
 
 export function locate(cb?: () => void) {
-  if (!navigator.geolocation) { toast({ t: 'Location isn’t available', s: 'Search by city or ZIP instead.' }); return; }
+  if (!navigator.geolocation) { toast({ t: W('Location isn’t available'), s: W('Search by city or ZIP instead.') }); return; }
   const SS0 = openSS(); if (SS0) { SS0.busy = true; emitUI(); }
   navigator.geolocation.getCurrentPosition(p => {
     S.loc = { lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3) }; S.locFrom = 'gps'; persist();
     const SS = openSS(); if (SS) { SS.busy = false; SS.store = nearest(); } emitUI(); cb && cb();
-  }, () => { const SS = openSS(); if (SS) { SS.busy = false; emitUI(); } toast({ t: 'Location is off', s: 'Search by city, ZIP or store name instead.' }); }, { timeout: 9000, maximumAge: 6e5 });
+  }, () => { const SS = openSS(); if (SS) { SS.busy = false; emitUI(); } toast({ t: W('Location is off'), s: W('Search by city, ZIP or store name instead.') }); }, { timeout: 9000, maximumAge: 6e5 });
 }
 
 // a delivery address is looked up first: there has to be such an address, inside the delivery distance of a kitchen;
@@ -40,10 +41,10 @@ export async function checkAddr(SS: StoreSt) {
   }
   if (SS.checking === q) SS.checking = '';
   if (SS.closed || SS.mode !== 'delivery' || SS.addr.trim() !== q) { emitUI(); return; }
-  if (r.down) { SS.err = 'We couldn’t check that address just now. Please try again.'; SS.errRetry = true; SS.errPick = true; emitUI(); return; }
-  if (!r.ok) { SS.err = 'We could not find that address. Add the house number, the street and the city.'; SS.errPick = false; emitUI(); return; }
+  if (r.down) { SS.err = W('We couldn’t check that address just now. Please try again.'); SS.errRetry = true; SS.errPick = true; emitUI(); return; }
+  if (!r.ok) { SS.err = W('We could not find that address. Add the house number, the street and the city.'); SS.errPick = false; emitUI(); return; }
   const max = R.deliveryMiles || 5, near = D.stores.filter((x: any) => x.delivery !== false && !x.paused && x.lat).map((x: any) => ({ x, d: miles(r, x) })).sort((a: any, b: any) => a.d - b.d)[0];
-  if (!near || near.d > max) { SS.err = near ? `${r.address} is ${near.d.toFixed(1)} miles from our nearest kitchen (${near.x.n}). We deliver up to ${max} miles.` : 'None of our kitchens delivers there.'; SS.errPick = true; emitUI(); return; }
+  if (!near || near.d > max) { SS.err = near ? W('{address} is {miles} miles from our nearest kitchen ({store}). We deliver up to {max} miles.', { address: r.address, miles: near.d.toFixed(1), store: near.x.n, max }) : W('None of our kitchens delivers there.'); SS.errPick = true; emitUI(); return; }
   SS.addr = r.address; SS.store = near.x.id; SS.miles = near.d; S.loc = { lat: +r.lat.toFixed(3), lon: +r.lon.toFixed(3) }; confirmStore(SS, true);
 }
 
@@ -55,8 +56,10 @@ export function confirmStore(SS: StoreSt, checked?: boolean) {
   if (!S.when && !asapOK()) S.when = nextSlot() || null;
   track('store_confirmed', { first, how: S.locFrom || 'list', switched: !!(was && was !== S.store) });
   const then = SS.then; if (was && was !== S.store && S.cart.length) setRecheck({ from: was, fromN: STORE[was] ? STORE[was].n : '', to: S.store }); persist(); closeSheet(); emitUI();
-  const lv = liveOrders()[0]; toast({ t: `${lv ? 'Next order: ' : ''}${S.mode === 'delivery' ? 'delivery from' : 'pickup at'} ${STORE[S.store].n}${S.mode === 'delivery' && SS.miles != null ? `, ${SS.miles.toFixed(1)} mi away` : ''}`.replace(/^./, c => c.toUpperCase()), s: lv ? `Order SP ${lv.id} stays at ${STORE[lv.store].n}.` : S.mode === 'delivery' ? `To ${S.addr}` : whenTxt(false), ms: lv ? 3600 : 3200 });
-  if (RECHECK && RECHECK.to === S.store && RECHECK.from === was) { const sold = soldLines(); setTimeout(() => toast({ t: `Your bag is checked for ${STORE[S.store].n}`, s: sold.length ? (sold.length > 1 ? `${sold.map((l: any) => ITEM[l.id].n).join(', ')} can’t be ordered there today.` : `${ITEM[sold[0].id].n} ${outLine(ITEM[sold[0].id])}.`) : `All ${S.cart.reduce((a: number, l: any) => a + l.qty, 0)} items are available, same prices.`, acts: view === 'bag' ? [] : [['View bag', openBag]], ms: 5200 }), 450); }
+  const lv = liveOrders()[0]; const nm = STORE[S.store].n, far = S.mode === 'delivery' && SS.miles != null ? SS.miles.toFixed(1) : '';
+  toast({ t: S.mode === 'delivery' ? (far ? W(lv ? 'Next order: delivery from {store}, {miles} mi away' : 'Delivery from {store}, {miles} mi away', { store: nm, miles: far }) : W(lv ? 'Next order: delivery from {store}' : 'Delivery from {store}', { store: nm })) : W(lv ? 'Next order: pickup at {store}' : 'Pickup at {store}', { store: nm }),
+    s: lv ? W('Order SP {order} stays at {store}.', { order: lv.id, store: STORE[lv.store].n }) : S.mode === 'delivery' ? W('To {address}', { address: S.addr }) : whenTxt(false), ms: lv ? 3600 : 3200 });
+  if (RECHECK && RECHECK.to === S.store && RECHECK.from === was) { const sold = soldLines(); setTimeout(() => toast({ t: W('Your bag is checked for {store}', { store: STORE[S.store].n }), s: sold.length ? (sold.length > 1 ? W('{items} can’t be ordered there today.', { items: sold.map((l: any) => ITEM[l.id].n).join(', ') }) : `${ITEM[sold[0].id].n} ${outLine(ITEM[sold[0].id])}.`) : W('All {count} items are available, same prices.', { count: S.cart.reduce((a: number, l: any) => a + l.qty, 0) }), acts: view === 'bag' ? [] : [[W('View bag'), openBag]], ms: 5200 }), 450); }
   if (view === 'menu' && first) scrollTo({ top: 0 });
   if (then) setTimeout(then, 350);
 }

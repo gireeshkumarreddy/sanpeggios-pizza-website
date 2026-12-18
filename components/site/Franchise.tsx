@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { scope, reduced } from '@/lib/site/scope';
 import Form, { type Field } from './Form';
 import type { Loc } from '@/lib/site/model';
+import { W as Wd } from '@/lib/cms/words';
 
 const W = 790, H = 740;
 const P = (lat: number, lon: number) => [40 + (lon + 86.92) / .38 * 720, 70 + (33.68 - lat) / .40 * 640];
@@ -64,9 +65,9 @@ export function FMap({ locs, mini, city = '' }: { locs: Loc[]; mini?: boolean; c
       ); })}
       <button type="button" className={'fpin ghost' + (mini && city ? ' mine' : '')} id={mini ? 'ghost-mini' : 'ghost-pin'} ref={ghost} style={{ left: `${gx.toFixed(2)}%`, top: `${gy.toFixed(2)}%`, '--d': '900ms' } as React.CSSProperties}
         aria-label={mini && city ? `Your pin: ${city}` : 'Your city? Register an interest'} onClick={ghostClick}>
-        <i>?</i><span><b>{mini && city ? city + '?' : 'Your city?'}</b></span>
+        <i>?</i><span><b>{mini && city ? city + '?' : Wd("Your city?")}</b></span>
       </button>
-      <p className="fmap-note">Birmingham area · positions approximate</p>
+      <p className="fmap-note">{Wd("Birmingham area · positions approximate")}</p>
     </div>
   );
 }

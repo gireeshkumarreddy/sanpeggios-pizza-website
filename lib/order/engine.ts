@@ -2,6 +2,7 @@
 // No screen code here: the React screens read from it and call it. One menu (D) and one state (S) per browser.
 import { createMenu, ZIPS } from './menu-data';
 import { evaluate, together, nearly, ruleOff, timeProblem, modeProblem, matches, type Rule, type Bag, type Result } from './deal-rules';
+import { W } from '@/lib/cms/words';
 
 export let D: any = null, S: any = null, R: any = null, ITEM: any = null, TOP: any = null, STORE: any = null, DEAL: any = null, LIVE = false;
 export { ZIPS };
@@ -21,9 +22,14 @@ export function initEngine(cms: any) {
   D.where = () => (S && S.store) || null;
   if (browser) (window as any).SP = D;   // the menu, open to the page as before (outside tools and the test scripts read it)
   if (!S) S = fresh();
+  limits();
 }
+// the limits that follow the CMS settings
+const limits = () => { QTY_MAX = R.maxQty || 20; HOLD = (R.cancelS ?? 10) * 1000; if (S) { if (!R.curb) S.curb = false; if (!R.door) S.drop = 'hand'; } };
+// the points an order earns: a point (or as set) for every dollar of food after discounts
+export const earnPts = (sub: number, disc: number) => Math.floor((sub - disc) * (R && R.pts != null ? R.pts : 1) + 1e-9);
 // a fresh copy of the CMS arrived (the visit started from a saved copy): swap it in
-export function applyContent(cms: any) { D.apply(cms); D.at = undefined; STORE = D.STORE; TOP = D.TOP; LIVE = !!(D.set && D.set.live); emit(); }
+export function applyContent(cms: any) { D.apply(cms); D.at = undefined; STORE = D.STORE; TOP = D.TOP; LIVE = !!(D.set && D.set.live); limits(); emit(); }
 
 export const r2 = n => Math.round(n * 100) / 100;
 export const money = n => '$' + r2(n).toFixed(2);
@@ -57,7 +63,7 @@ export const setRecheck = (v: any) => { RECHECK = v; };
 export const load = () => { try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}')); if (!Array.isArray(S.cart)) S.cart = []; { const n0 = S.cart.length; S.cart = S.cart.filter(okLine); dropN = n0 - S.cart.length; } if (!Array.isArray(S.orders)) S.orders = []; if (!Array.isArray(S.favs)) S.favs = []; if (!Array.isArray(S.codes)) S.codes = []; if (!S.promo || typeof S.promo !== 'object') S.promo = {}; } catch (e) { S = fresh(); } };
 // an old order or favourite may hold a dish that was removed from the menu since: it stays in the list, by name only
 export const known = l => l.kind === 'fixed' || (l.kind === 'deal' ? !!DEAL[l.id] : !!ITEM[l.id] && (l.kind === 'simple' || (l.cfg && D.sizes[l.cfg.size] && D.crusts.some(x => x.k === l.cfg.crust) && Object.keys(l.cfg.tops || {}).every(k => TOP[k]))));
-export const keepKnown = o => { o.lines = (o.lines || []).map(l => known(l) ? l : { kind: 'fixed', id: 'gone', n: 'No longer on the menu', unit: 0, img: '/assets/img/app/cheese.webp', qty: l.qty || 1, uid: l.uid || uid() }); };
+export const keepKnown = o => { o.lines = (o.lines || []).map(l => known(l) ? l : { kind: 'fixed', id: 'gone', n: W('No longer on the menu'), unit: 0, img: '/assets/img/app/cheese.webp', qty: l.qty || 1, uid: l.uid || uid() }); };
 // read this browser's saved state (only in the browser, after the first drawing), with the same repairs as before
 export function loadState() {
   load();
@@ -104,7 +110,7 @@ export const theBag = (): Bag => ({ lines: S.cart, unit, item: catOf, sub: r2(S.
 type Try = Result & { k: string; rule: Rule; typed: boolean };
 export function tryCode(k: string, b: Bag = theBag()): Try {
   const rule = ruleOf(k) || (k[0] === '#' ? D.promos[k.slice(1)] : null), typed = typedCodes().includes(k), no = (msg: string) => ({ k, rule, typed, ok: false, disc: 0, free: false, save: 0, msg, hits: [] });
-  if (!rule) return no('isn’t a code we know') as Try;
+  if (!rule) return no(W('isn’t a code we know')) as Try;
   if (SPENT[k]) return no(SPENT[k]) as Try;
   return { k, rule, typed, ...evaluate(rule, b) };
 }
@@ -126,7 +132,7 @@ export function totals() {
   const rw = S.redeem && R.rewardOff > 0 && S.profile && S.profile.points >= R.reward ? Math.min(r2(sub - disc), R.rewardOff) : 0;
   const base = r2(sub - disc - rw);
   const fee = S.mode === 'delivery' && S.cart.length && !free ? R.fee : 0;
-  const tip = S.cart.length && S.tip ? r2(S.tip.amt != null ? Math.max(0, +S.tip.amt || 0) : base * (+S.tip.p || 0) / 100) : 0;
+  const tip = S.cart.length && S.tip && (S.mode === 'delivery' || R.tipPickup) ? r2(S.tip.amt != null ? Math.max(0, +S.tip.amt || 0) : base * (+S.tip.p || 0) / 100) : 0;
   const tax = r2(base * R.tax), svc = S.cart.length ? r2(base * (R.service || 0)) : 0;
   return { sub, disc, deals, code: deals.map(x => x.label).join(' + '), dn: deals.map(x => x.n).join(' + '), ok: !!use.length, save: sum(use), auto: !!use.length && !use.some(x => x.typed), typed: last, bad: typed.filter(x => !x.ok),
     runner: use.length && lost && lost.save > 0 ? { k: dealLabel(lost), save: lost.save } : null,
@@ -165,27 +171,26 @@ export function track(event: string, x: any = {}) {
   try { const t = totals(); const w = window as any; (w.dataLayer = w.dataLayer || []).push({ event, store: S.store || null, mode: S.mode, device: innerWidth < 640 ? 'phone' : innerWidth < 1024 ? 'tablet' : 'desktop', source: SRC.utm_source || '(direct)', campaign: SRC.utm_campaign || null, bag_value: t.total, bag_items: t.count, ...x }); } catch (e) { /* tracking never stops an order */ }
 }
 // ------------------------------------------------------------------ sold out today, store closed for orders
-export const storeNames = (ks: string[]) => { const n = ks.map(k => STORE[k] ? STORE[k].n : '').filter(Boolean); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] || 'some stores'; };
+export const storeNames = (ks: string[]) => { const n = ks.map(k => STORE[k] ? STORE[k].n : '').filter(Boolean); return n.length > 1 ? W('{list} and {last}', { list: n.slice(0, -1).join(', '), last: n[n.length - 1] }) : n[0] || W('some stores'); };
 export const here = x => D.here(x, S.store || null);
 export const out = x => D.soldOut(x, S.store || null) || !here(x);
 // why it cannot be ordered: sold out today, or made at other stores only
-export const outTxt = (x?: any) => x && !here(x) ? `Only at ${storeNames(x.only)}` : S.store && STORE[S.store] ? `Sold out today at ${STORE[S.store].n}` : 'Sold out today';
-export const outLine = (x: any) => !here(x) ? `isn’t made at ${STORE[S.store] ? STORE[S.store].n : 'this store'}, only at ${storeNames(x.only)}` : `is sold out today${STORE[S.store] ? ' at ' + STORE[S.store].n : ''}`;
+export const outTxt = (x?: any) => x && !here(x) ? W('Only at {stores}', { stores: storeNames(x.only) }) : S.store && STORE[S.store] ? W('Sold out today at {store}', { store: STORE[S.store].n }) : W('Sold out today');
+export const outLine = (x: any) => !here(x) ? W('isn’t made at {store}, only at {stores}', { store: STORE[S.store] ? STORE[S.store].n : W('this store'), stores: storeNames(x.only) }) : STORE[S.store] ? W('is sold out today at {store}', { store: STORE[S.store].n }) : W('is sold out today');
 export const leftAt = (x: any) => (S.store ? D.left(x, S.store) : null);   // how many are left today at the customer's store (null: no count kept)
 export const onlyTxt = (x: any) => x && x.only && x.only.length ? `Only at ${storeNames(x.only)}` : '';
-export const shutTxt = () => { if (!D.set.ordering) return D.set.pausedText || 'We are not taking online orders right now.'; const st = S.store && STORE[S.store]; return st && st.paused ? st.pausedText || `${st.n} is not taking online orders right now. Call ${st.ph}.` : ''; };
+export const shutTxt = () => { if (!D.set.ordering) return D.set.pausedText || W('We are not taking online orders right now.'); const st = S.store && STORE[S.store]; return st && st.paused ? st.pausedText || W('{store} is not taking online orders right now. Call {phone}.', { store: st.n, phone: st.ph }) : ''; };
 export const soldLines = () => S.cart.filter(l => l.kind !== 'fixed' && l.kind !== 'deal' && out(ITEM[l.id]));
 // ------------------------------------------------------------------ names and descriptions
 export const sizeLabel = i => `${D.sizes[i].in} ${D.sizes[i].n}`;
 // a dish whose photo follows a choice (each wing flavour has its own photo once it is in D.flavImg)
 export const flavKey = (id, cfg) => { const m = D.flavImg && D.flavImg[id], it = ITEM[id]; if (!m || !it || !it.groups || !cfg || !cfg.sel) return null; const g = it.groups.find(x => x.k === 'flav'); const f = g && g.ch[cfg.sel.flav || 0]; return (f && m[f.n]) || null; };
-export const SAUCE_KEY = { 'Homemade red': 'red', Alfredo: 'alfredo', BBQ: 'bbq', Pesto: 'pesto', 'Mild Buffalo': 'buffalo', 'Tikka masala': 'tikka', 'Nashville hot': 'buffalo' };
-export const builtKey = l => l.id === 'byo' && l.cfg && SAUCE_KEY[l.cfg.sauce] ? `base/${SAUCE_KEY[l.cfg.sauce]}-${(l.cfg.cheese || 'Regular').toLowerCase()}` : '';
+export const builtKey = l => l.id === 'byo' && l.cfg && l.cfg.sauce ? `base/${D.sauceLook(l.cfg.sauce)}-${D.cheeseLook(l.cfg.cheese || D.defCheese())}` : '';
 export const lineImg = l => l.kind === 'fixed' ? null : l.kind === 'deal' ? (DEAL[l.id] || {}).img : (l.kind === 'simple' && flavKey(l.id, l.cfg)) || builtKey(l) || ITEM[l.id].img;
 // pizza photos come in three crusts, the thin & crispy and cauliflower ones made from the New York one
 // (work-28nov/crusts.py: <key>--thin, <key>--cauli, in every size); a photo uploaded in the CMS has the one crust
 export const CRUST_PICS = new Set(['alfredo', 'bbq', 'buffalo', 'byo', 'cheese', 'fajita', 'hawaiian', 'meatballs', 'mr-meaty', 'nashville', 'pepperoni', 'pesto', 'superduper', 'supreme', 'tikka', 'veggie', 'white']);
-export const crustKey = (k: string, crust?: string) => (crust === 'thin' || crust === 'cauli') && CRUST_PICS.has(k) ? `${k}--${crust}` : k;
+export const crustKey = (k: string, crust?: string) => { const lk = crust ? D.crustLook(crust) : ''; return (lk === 'thin' || lk === 'cauli') && CRUST_PICS.has(k) ? `${k}--${lk}` : k; };
 export const lsrc = l => l.kind === 'fixed' ? l.img : img(crustKey(lineImg(l) || 'cheese', l.cfg && l.cfg.crust));
 export const lineMark = l => l.kind === 'simple' && !ITEM[l.id].img ? ITEM[l.id].mark : '';
 export function lineTitle(l) {
@@ -205,8 +210,8 @@ const cap1 = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function lineRows(l): string[] {
   if (l.kind === 'fixed' || l.kind === 'deal' || l.kind === 'simple') { const d = lineText(l); return d ? [d] : []; }
   const it = ITEM[l.id], c = l.cfg, head = [sizeLabel(c.size), D.crusts.find(x => x.k === c.crust).n];
-  if (c.sauce !== (it.sauce || 'Homemade red')) head.push(c.sauce + ' sauce');
-  if (c.cheese !== 'Regular') head.push(c.cheese === 'None' ? 'No cheese' : c.cheese + ' cheese');
+  if (c.sauce !== (it.sauce || D.defSauce())) head.push(c.sauce + ' sauce');
+  if (c.cheese !== D.defCheese()) head.push(D.cheeseLook(c.cheese) === 'none' ? 'No cheese' : /cheese/i.test(c.cheese) ? c.cheese : c.cheese + ' cheese');
   const rows = [head.join(' · ')];
   if (it.kind === 'pizza') {
     // a specialty pizza lists only what changed: a topping added, doubled or moved to one side, and the ones taken off
@@ -245,7 +250,7 @@ export function dealDesc(l) {
   // extra toppings by place: "pepperoni, onions on the left half"
   const xTxt = (a: string[]) => [['whole', ''], ['left', ' on the left half'], ['right', ' on the right half']].map(([w, t]) => { const n = a.filter(e => D.xPart(e)[1] === w).map(e => { const k = D.xPart(e)[0]; return TOP[k] ? TOP[k].n : k; }); return n.length ? n.join(', ') + t : ''; }).filter(Boolean).join('; ');
   // on that pizza: thin crust, extra cheese, extra toppings
-  const extra = i => { const o: string[] = []; const cr = c.c && c.c[i] && D.crusts.find(x => x.k === c.c[i]); if (cr && cr.k !== 'ny') o.push(cr.n.toLowerCase()); if (c.xc && c.xc[i]) o.push('extra cheese'); if ((xs[i] || []).length) o.push(xTxt(xs[i])); return o.length ? ' + ' + o.join(', ') : ''; };
+  const extra = i => { const o: string[] = []; const cr = c.c && c.c[i] && D.crusts.find(x => x.k === c.c[i]); if (cr && cr.k !== D.defCrust(null, null)) o.push(cr.n.toLowerCase()); if (c.xc && c.xc[i]) o.push('extra cheese'); if ((xs[i] || []).length) o.push(xTxt(xs[i])); return o.length ? ' + ' + o.join(', ') : ''; };
   const side = (v: any) => { v = v || {}; if (v.k === 'none') return 'No side'; const sd = D.SIDES.find(x => x.k === v.k); if (!sd) return 'Side not chosen'; return sd.n + (sd.wings ? `, ${v.f || 'flavour not chosen'}` : '') + (+v.dip > 0 ? ` + ${+v.dip > 1 ? v.dip + ' × ' : ''}${sd.dip.toLowerCase()}` : ''); };
   const own = (p: any, v: any) => { v = v || {}; if (v.c === -1) return `${p.n}: no, thanks`; const ch = (p.ch || [])[v.c]; return ch ? `${p.n}: ${ch.n}${ch.then ? ', ' + (v.f || 'flavour not chosen') : ''}` : `${p.n}: not chosen`; };
   return d.parts.map((p, i) => p.kind === 'spec' ? `${p.n}: ${ITEM[v[i]] ? ITEM[v[i]].n : 'not chosen'}${extra(i)}` : p.kind === 'soda' ? (v[i] === 'none' ? 'No soda' : v[i] ? `2-litre ${v[i]}` : '2-litre soda not chosen') : p.kind === 'flav' ? `${p.n}: ${v[i] || 'flavour not chosen'}` : p.kind === 'side' ? side(v[i])
@@ -254,7 +259,7 @@ export function dealDesc(l) {
 }
 export const sig = l => l.kind + '|' + l.id + '|' + JSON.stringify(l.cfg || {}) + (l.free ? '|f' : '') + (l.kind === 'fixed' ? l.n + l.unit : '');
 // K7: at most 20 of one dish on a line, the same as the item window; for more, the store takes the order by phone
-export const QTY_MAX = 20;
+export let QTY_MAX = 20;   // Settings > Checkout: the most of one item (set with the content)
 let onCap: (l: any) => void = () => {};
 export const setOnCap = (f: (l: any) => void) => { onCap = f; };
 export function addLine(l: any) {
@@ -283,7 +288,7 @@ export function fromPrice(it) {
   return (ps.length > 1 ? 'from ' : '') + money(Math.min(...ps));
 }
 export function metaTxt(it) {
-  if (it.kind === 'pizza' || it.kind === 'byo') return it.id === 'byo' ? 'Any size' : sizeLabel(pizzaCfg(it).size);
+  if (it.kind === 'pizza' || it.kind === 'byo') return it.id === 'byo' ? W('Any size') : sizeLabel(pizzaCfg(it).size);
   const sz = it.groups.find(g => g.k === 'size');
   if (sz && sz.ch.length > 1) return sz.ch.map(c => c.n).join(' or ');
   const fl = it.groups.find(g => g.k === 'flav'); if (fl) return `${fl.ch.length} choices`;
@@ -307,13 +312,13 @@ export function slotsFor(day) {
   const t0 = Date.now() + day * 864e5, w = wall(t0), H = D.hours(S.store, t0); if (!H) return [];
   // ready times on the quarter hour: from the first one an order placed at opening can make, to the last one an order placed at closing can
   const clock = v => at(w.y, w.mo, w.d, Math.floor(v), Math.round(v % 1 * 60)), p = prep() * 6e4, first = clock(H.open) + p, end = clock(H.close) + p;
-  const start = Math.ceil(first / 9e5) * 9e5, min = Date.now() + (prep() + 10) * 6e4, out: any[] = [];
-  for (let t = start; t <= end; t += 15 * 6e4) if (t >= min) out.push(t);
+  const sl = R.slot * 6e4, start = Math.ceil(first / sl) * sl, min = Date.now() + (prep() + R.buffer) * 6e4, out: any[] = [];
+  for (let t = start; t <= end; t += sl) if (t >= min) out.push(t);
   return out;
 }
 // closed right now and no time picked: the earliest real slot after opening, never "7:01 AM" before the store opens
 export const readyAt = () => S.when && S.when > Date.now() ? new Date(S.when) : asapOK() ? new Date(Date.now() + prep() * 6e4) : new Date(nextSlot() || Date.now() + prep() * 6e4);
-export const nextSlot = () => { for (let d = 0; d < 7; d++) { const l = slotsFor(d); if (l.length) return l[0]; } return 0; };
+export const nextSlot = () => { for (let d = 0; d < R.days; d++) { const l = slotsFor(d); if (l.length) return l[0]; } return 0; };
 export const fmtT = d => new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: TZ });
 export const weekday = d => wall(+new Date(d)).wd;
 export function fmtDay(d) {
@@ -328,7 +333,7 @@ export const verb = () => S.mode === 'delivery' ? 'arrives' : 'ready';
 export function whenTxt(short) {
   if (S.when && S.when > Date.now()) return `${fmtDay(S.when)} · ${fmtT(S.when)}`;
   if (!asapOK()) return short ? `Opens ${opensLbl()} · order for later` : `Closed now · opens ${opensLbl()}`;
-  return short ? `${verb() === 'ready' ? 'Ready' : 'Arrives'} about ${fmtT(readyAt())}` : `ASAP · ${verb()} about ${fmtT(readyAt())}`;
+  return short ? W(verb() === 'ready' ? 'Ready about {time}' : 'Arrives about {time}', { time: fmtT(readyAt()) }) : W(verb() === 'ready' ? 'ASAP · ready about {time}' : 'ASAP · arrives about {time}', { time: fmtT(readyAt()) });
 }
 export const miles = (a, b) => { const R0 = 3958.8, t = x => x * Math.PI / 180, dl = t(b.lat - a.lat), dn = t(b.lon - a.lon); const h = Math.sin(dl / 2) ** 2 + Math.cos(t(a.lat)) * Math.cos(t(b.lat)) * Math.sin(dn / 2) ** 2; return 2 * R0 * Math.asin(Math.sqrt(h)); };
 export const dist = (st: any): any => S.loc ? miles(S.loc, st) : null;
@@ -342,7 +347,7 @@ export const quickLine = it => it.kind === 'simple' ? { kind: 'simple', id: it.i
 export const quickQty = it => { if (it.id === 'byo' || needs(it).length) return 0; const k = sig(quickLine(it)); return S.cart.filter(l => !l.free && sig(l) === k).reduce((a, l) => a + l.qty, 0); };
 export const MEAT = /pepperoni|\bham\b|bacon|sausage|\bbeef\b|chicken|meatball|salami|steak|turkey|capicola|anchov|\bwings?\b|meaty|meats/;
 export const SPICY = /\bhot\b|spicy|jalape|buffalo|habanero|tikka|nashville|cajun|chil(i|li)|banana pepper/i;
-export const dietOf = it => { const txt = (it.n + ' ' + it.d + ' ' + (it.tops || []).join(' ') + ' ' + (it.groups || []).flatMap(g => g.ch.map(c => c.n)).join(' ')).toLowerCase(); return { meatfree: !MEAT.test(txt), spicy: SPICY.test(txt) || !!(it.tag && /spicy|hot/i.test(it.tag)), gf: it.kind === 'pizza' || it.kind === 'byo' }; };
+export const dietOf = it => { if (it.diet && it.diet.length) return { meatfree: it.diet.includes('meatfree'), spicy: it.diet.includes('spicy'), gf: it.diet.includes('gf') }; const txt = (it.n + ' ' + it.d + ' ' + (it.tops || []).join(' ') + ' ' + (it.groups || []).flatMap(g => g.ch.map(c => c.n)).join(' ')).toLowerCase(); return { meatfree: !MEAT.test(txt), spicy: SPICY.test(txt) || !!(it.tag && /spicy|hot/i.test(it.tag)), gf: it.kind === 'pizza' || it.kind === 'byo' }; };
 export const shortName = l => l.kind === 'deal' ? DEAL[l.id].title : (l.kind === 'pizza' || l.kind === 'byo') ? `${D.sizes[l.cfg.size].n} ${ITEM[l.id].id === 'byo' ? 'build-your-own' : ITEM[l.id].n}` : lineTitle(l);
 export const bagDay = () => { if (!bagOld) return ''; const a = wall(Date.now()), b = wall(bagOld), n = Math.round((Date.UTC(a.y, a.mo, a.d) - Date.UTC(b.y, b.mo, b.d)) / 864e5); return n < 1 ? '' : n === 1 ? 'yesterday' : new Date(bagOld).toLocaleDateString('en-US', { weekday: 'long', timeZone: TZ }); };
 export const subFor = it => { const p0 = unit(quickLine(it)); return D.items.filter(x => x.id !== it.id && x.id !== 'byo' && !x.off && !out(x) && !needs(x).length && (x.sec === it.sec || D.mcat(x) === D.mcat(it))).sort((a, b) => (a.sec === it.sec ? 0 : 1) - (b.sec === it.sec ? 0 : 1) || Math.abs(unit(quickLine(a)) - p0) - Math.abs(unit(quickLine(b)) - p0))[0] || null; };
@@ -371,34 +376,35 @@ export const CO: any = { pay: 'card' };
 // K1: only the wallet this device has: Apple Pay on iPhone, iPad and Safari on a Mac; Google Pay on Android and Chrome
 // Apple Pay on Apple devices; everyone else pays by card (as on the stores' Toast ordering site: no Google Pay, no pay at pickup)
 export const wallets = (): string[] => { if (!browser) return []; try { return 'ApplePaySession' in window || /iPhone|iPad|iPod/.test(navigator.userAgent) ? ['Apple Pay'] : []; } catch (e) { return []; } };
-export const payAtOK = (_t?: any) => false;   // every order is paid online
+// pay at pickup: only where the owner turned it on, for pickup orders, never at a card-only store, up to the amount set
+export const payAtOK = (t?: any) => !!R.payAt && S.mode !== 'delivery' && !(STORE[S.store] || {}).cardOnly && (!(R.payAtMax > 0) || !t || t.total <= R.payAtMax);
 export const cardOn = () => CO.pay === 'card' || !payAtOK();
 // a US number that can exist: the area code and the next three digits start with 2-9 and are not service codes
 // such as 911 or 411 (N11); area codes held back by the numbering plan (N9X, 37X, 96X, 555) are not in use
 export function phoneProblem(v: string) {
   let d = digits(v); if (d.length === 11 && d[0] === '1') d = d.slice(1);
-  if (d.length !== 10) return 'Enter a 10-digit US mobile number.';
+  if (d.length !== 10) return W('Enter a 10-digit US mobile number.');
   const a = d.slice(0, 3), x = d.slice(3, 6);
-  if (/^[01]/.test(a) || /^.11$/.test(a) || /^.9/.test(a) || /^(37|96)/.test(a) || a === '555') return 'That area code doesn’t exist. Check the first 3 digits.';
-  if (/^[01]/.test(x) || /^.11$/.test(x)) return 'That number can’t exist. Check the 3 digits after the area code.';
+  if (/^[01]/.test(a) || /^.11$/.test(a) || /^.9/.test(a) || /^(37|96)/.test(a) || a === '555') return W('That area code doesn’t exist. Check the first 3 digits.');
+  if (/^[01]/.test(x) || /^.11$/.test(x)) return W('That number can’t exist. Check the 3 digits after the area code.');
   return '';
 }
 // (205) 555-0142, written as it is typed
 export const phoneTyping = (v: string) => { let d = digits(v); if (d.length === 11 && d[0] === '1') d = d.slice(1); d = d.slice(0, 10); return d.length < 4 ? d : d.length < 7 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`; };
 // K6: a typed tip is charged exactly as typed, any amount: plain numbers (5, 5.5, 5.50, 1,000); anything else is pointed out, never guessed
 const tipText = (v: string) => v.trim().replace(/^\$\s*/, '');
-export function tipProblem(v: string) { const s = tipText(v); if (!s) return ''; if (!/^((\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?|\.\d{1,2})$/.test(s)) return 'Use numbers only, like 5 or 5.50.'; return ''; }
+export function tipProblem(v: string) { const s = tipText(v); if (!s) return ''; if (!/^((\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?|\.\d{1,2})$/.test(s)) return W('Use numbers only, like 5 or 5.50.'); return ''; }
 export const tipAmount = (v: string) => tipProblem(v) ? 0 : r2(+tipText(v).replace(/,/g, '') || 0);
 export const CHECK = {
-  name: v => v.length < 2 ? 'Add a name so the store knows whose order it is.' : '',
+  name: v => v.length < 2 ? W('Add a name so the store knows whose order it is.') : '',
   phone: v => phoneProblem(v),
   tipamt: v => tipProblem(v),
-  card: v => { const c = digits(v); return c.length < 13 || !luhn(c) ? 'That card number doesn’t look right. Check the digits.' : ''; },
-  exp: v => { const m = v.match(/^(\d{2})\/(\d{2})$/), now = new Date(); return !m || +m[1] < 1 || +m[1] > 12 || new Date(2000 + +m[2], +m[1]) <= now ? 'Use MM/YY, and a date in the future.' : ''; },
-  cvc: v => /^\d{3,4}$/.test(v) ? '' : 'The 3 or 4 digits on the back of the card.',
+  card: v => { const c = digits(v); return c.length < 13 || !luhn(c) ? W('That card number doesn’t look right. Check the digits.') : ''; },
+  exp: v => { const m = v.match(/^(\d{2})\/(\d{2})$/), now = new Date(); return !m || +m[1] < 1 || +m[1] > 12 || new Date(2000 + +m[2], +m[1]) <= now ? W('Use MM/YY, and a date in the future.') : ''; },
+  cvc: v => /^\d{3,4}$/.test(v) ? '' : W('The 3 or 4 digits on the back of the card.'),
 };
 export const FIELD = { name: 'f-name', phone: 'f-phone', card: 'f-card', exp: 'f-exp', cvc: 'f-cvc' };
-export const HOLD = 10000;   // after that, a few seconds to cancel before the ticket reaches the kitchen
+export let HOLD = 10000;   // after that, a few seconds to cancel before the ticket reaches the kitchen
 export const DECLINE = { '4000000000000002': 'Your card was declined.', '4000000000009995': 'Your bank says there isn’t enough on this card.', '4000000000000069': 'This card has expired.' };
 export const STAGES_P = [['Order received', 0], ['Making', .2], ['Baking', .45], ['Boxing', .85], ['Ready for pickup', 1]];
 export const STAGES_D = [['Order received', 0], ['Making', .2], ['Baking', .4], ['On its way', .6], ['Delivered', 1]];

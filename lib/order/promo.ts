@@ -1,6 +1,7 @@
 // What only the server knows about deals: the codes given out one by one, and how often a deal with a limit was used
 // (app/api/promo). Nothing is asked for an order without such a code or deal.
 import { S, totals, SPENT, typedCodes, ruleOf, emit } from './engine';
+import { W } from '@/lib/cms/words';
 
 export type Refusal = { deal: string; code: string; msg: string };
 // the answer, or null when there was no connection or the server could not say
@@ -22,7 +23,7 @@ export const countedDeals = () => totals().deals.filter((d: any) => d.limited).m
 const nameOf = (r: Refusal) => r.code || (ruleOf(r.code) || { label: '' }).label || '';
 // deals that turned out to be used up are left out of the sums from here on; what to tell the customer
 export function spend(refused: Refusal[]): string {
-  const said = refused.map((r) => { const d = totals().deals.find((x: any) => x.id === r.deal); return `${nameOf(r) || (d && d.label) || 'That deal'} ${r.msg}.`; });
+  const said = refused.map((r) => { const d = totals().deals.find((x: any) => x.id === r.deal); return `${nameOf(r) || (d && d.label) || W('That deal')} ${r.msg}.`; });
   refused.forEach((r) => { SPENT[r.code || '#' + r.deal] = r.msg; }); emit(); return said.join(' ');
 }
 // another phone number may still use a deal this one already did

@@ -3,6 +3,7 @@
 // The request is the one the old pages sent: POST /api/inbox {form, page, fields: {label: answer}, file?: {name, type, data}, hp}.
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { reduced } from '@/lib/site/scope';
+import { W } from '@/lib/cms/words';
 
 export type Field = { label: string; name: string; kind?: string; req?: boolean; opts?: string[]; full?: boolean; ph?: string };
 type Props = {
@@ -19,9 +20,9 @@ function Control({ f, onField, onFile, fileName }: { f: Field; onField?: Props['
   type Ev = FormEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>;
   const input = onField ? { onChange: (e: Ev) => onField(f.name, e.currentTarget.value), onBlur: (e: Ev) => onField(f.name, e.currentTarget.value, true) } : {};
   if (kind === 'textarea') return <textarea name={f.name} rows={4} required={req} placeholder={f.ph || ''} {...input}></textarea>;
-  if (kind === 'select') return <select name={f.name} required={req} defaultValue="" {...input}><option value="">{f.ph || 'Choose'}</option>{(f.opts || []).map(o => <option key={o}>{o}</option>)}</select>;
+  if (kind === 'select') return <select name={f.name} required={req} defaultValue="" {...input}><option value="">{f.ph || W("Choose")}</option>{(f.opts || []).map(o => <option key={o}>{o}</option>)}</select>;
   if (kind === 'chips') return <span className="fchips">{(f.opts || []).map((o, i) => <label key={o}><input type="radio" name={f.name} value={o} required={req && i === 0} /><span>{o}</span></label>)}</span>;
-  if (kind === 'file') return <span className="ffile"><input type="file" name={f.name} accept=".pdf,.doc,.docx" onChange={e => onFile(e.currentTarget.files && e.currentTarget.files[0] ? e.currentTarget.files[0].name : '')} /><span>{fileName || 'Upload file'}</span></span>;
+  if (kind === 'file') return <span className="ffile"><input type="file" name={f.name} accept=".pdf,.doc,.docx" onChange={e => onFile(e.currentTarget.files && e.currentTarget.files[0] ? e.currentTarget.files[0].name : '')} /><span>{fileName || W("Upload file")}</span></span>;
   const auto = kind === 'email' || kind === 'tel' || f.name === 'name' ? { autoComplete: AUTO[kind] || 'name' } : {};
   return <input type={kind} name={f.name} required={req} placeholder={f.ph || ''} {...auto} {...input} />;
 }
@@ -98,7 +99,7 @@ export default function Form({ id, form, dest, fields, title, sub, button, onFie
       </div>
       <button className={'pill pill-red' + (sending ? ' sending' : '')} type="submit" disabled={sending}>{button} <b></b></button>
       <p className="ferr" role="alert" hidden={!err}>{err}</p><input className="hp" name="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-      <div className="fdone" hidden={!done} ref={doneRef}><strong>Thanks<span className="fname">{first ? ', ' + first : ''}</span>!</strong><p>We got your message and will get back to you soon.</p><button type="button" className="pill pill-cream freset" onClick={again}>Send another</button></div>
+      <div className="fdone" hidden={!done} ref={doneRef}><strong>{W("Thanks")}<span className="fname">{first ? ', ' + first : ''}</span>!</strong><p>{W("We got your message and will get back to you soon.")}</p><button type="button" className="pill pill-cream freset" onClick={again}>{W("Send another")}</button></div>
     </form>
   );
 }

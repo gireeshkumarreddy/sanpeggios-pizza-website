@@ -87,6 +87,7 @@ export const { GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS } = everyMethod(asyn
   }
   // the deal lists start as the built-in ones the first time they are changed
   if (b.op === 'set' && b.type === 'dealSetup' && !(await query('*[_id == "dealSetup"][0]._id'))) { const d0 = defaultDealSetup(), row = (x: any) => ({ _key: key(), _type: 'row', ...x }); await mutate([{ createIfNotExists: { _id: 'dealSetup', _type: 'dealSetup', types: d0.types.map(row), picks: d0.picks.map(row) } }]); }
+  if (b.op === 'set' && b.type === 'words') await mutate([{ createIfNotExists: { _id: 'words', _type: 'words', items: [] } }]);   // the first change of wording
   if (b.op === 'set' && b.type === 'dish' && b.set && 'kind' in b.set && ['byo', 'pepperoni', 'cheese'].includes(String(b.key))) fail(400, 'Build Your Own, Pepperoni and Cheese are part of the pizza builder: their type stays.');
 
   if (b.op === 'set') {

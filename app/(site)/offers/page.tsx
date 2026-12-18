@@ -6,6 +6,7 @@ import { t, img } from '@/lib/site/texts';
 import { ad } from '@/lib/site/model';
 import { ORDER, APP } from '@/lib/site/links';
 import { pageData, pageMeta } from '@/lib/site/page';
+import { W } from '@/lib/cms/words';
 
 export const revalidate = 10;
 const SLUG = 'offers';
@@ -52,7 +53,7 @@ export default async function Offers() {
                 <p className="offer-big"><strong>{d.big}</strong><span>{d.small}</span></p><Jump as="h2">{d.title}</Jump><p>{d.line}</p>
                 {d.codes.length ? <div className="codes">{d.codes.map(([n, c]) => <CodeButton key={c} name={n} code={c} />)}</div> : null}
                 <p className="offer-fine">Valid on website orders only. T&amp;C apply.</p>
-                <a className={'pill ' + (['red', 'green', 'ink'].includes(d.tone) ? 'pill-cream' : 'pill-red')} href={ORDER} rel="noopener">Order now <b></b></a>
+                <a className={'pill ' + (['red', 'green', 'ink'].includes(d.tone) ? 'pill-cream' : 'pill-red')} href={ORDER} rel="noopener">{W('Order now')} <b></b></a>
               </ScratchCard>
             ))}
           </div>
