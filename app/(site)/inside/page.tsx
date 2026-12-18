@@ -91,8 +91,9 @@ export default async function Inside() {
         <div className="wrap">
           <SecHead kicker="Neighborhood favorites" h2="Can’t decide? *Try a favorite.*" />
           <ul className="fav-list" id="fav-list">
-            {FAVS.map(([k, n, d], i) => (
-              <li className="rv" key={k}><a href="/menu#m-specialty" data-pizza={k}><b>0{i + 1}</b><Jump as="h3">{t(n)}</Jump><p>{t(d)}</p><img className="fav-thumb" src={img(`assets/img/favs/${k}.webp?v=44`)} alt="" loading="lazy" width={600} height={600} /><i></i></a></li>
+            {/* the favourites as they are on the menu: a dish taken off the menu leaves the list, a new name or description shows here */}
+            {FAVS.filter(([k]) => site.dishOf[k]).map(([k, n, d], i) => (
+              <li className="rv" key={k}><a href="/menu#m-specialty" data-pizza={k}><b>0{i + 1}</b><Jump as="h3">{t(n, site.dishOf[k].name)}</Jump><p>{t(d, site.dishOf[k].description.replace(/\.?$/, '.'))}</p><img className="fav-thumb" src={img(`assets/img/favs/${k}.webp?v=44`)} alt="" loading="lazy" width={600} height={600} /><i></i></a></li>
             ))}
           </ul>
           <p className="center rv"><a className="pill pill-red" href="/menu">{t('See the full menu')} <b></b></a></p>

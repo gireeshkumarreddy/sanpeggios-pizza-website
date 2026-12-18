@@ -1,6 +1,6 @@
 // The pizza builder's working state (the old B) and its drawing rules: where each topping's pieces go,
 // which photo is the base under them (one per sauce and cheese level).
-import { D, ITEM, pizzaCfg, combosFor, topImg, SAUCE_KEY } from '../engine';
+import { D, ITEM, pizzaCfg, combosFor, topImg } from '../engine';
 import type { Combo } from './combo';
 
 export type Build = {
@@ -72,15 +72,15 @@ export function pieces(B: Art) {
 export function dropTops(B: Art, keys: Set<string>) { B.anim = keys; B.gen = B.gen || {}; keys.forEach(k => { B.gen![k] = (B.gen![k] || 0) + 1; }); }
 
 // the pizza under the toppings: one photo per sauce and cheese level
-export const baseKey = (c: any) => `${SAUCE_KEY[c.sauce] || 'red'}-${(c.cheese || 'Regular').toLowerCase()}`;
+export const baseKey = (c: any) => `${D.sauceLook(c.sauce)}-${c.cheese === '-' ? 'none' : D.cheeseLook(c.cheese || D.defCheese())}`;
 // the same photo on the crust chosen (thin & crispy and cauliflower versions: work-28nov/crusts.py)
-const crustTail = (c: any) => c && (c.crust === 'thin' || c.crust === 'cauli') ? '--' + c.crust : '';
-export const baseImg = (B: Art | null, c: any) => `/assets/img/app/base/${baseKey(B && B.step === 2 ? { ...c, cheese: 'None' } : c)}${crustTail(c)}.webp`;   // on the sauce step, the sauce before the cheese goes on
-export const baseAlt = (c: any) => `Your pizza: ${c.sauce.toLowerCase()} sauce, ${c.cheese === 'None' ? 'no' : c.cheese.toLowerCase()} cheese`;
+const crustTail = (c: any) => { const lk = c && c.crust ? D.crustLook(c.crust) : ''; return lk === 'thin' || lk === 'cauli' ? '--' + lk : ''; };
+export const baseImg = (B: Art | null, c: any) => `/assets/img/app/base/${baseKey(B && B.step === 2 ? { ...c, cheese: '-' } : c)}${crustTail(c)}.webp`;   // on the sauce step, the sauce before the cheese goes on
+export const baseAlt = (c: any) => `Your pizza: ${c.sauce.toLowerCase()} sauce, ${D.cheeseLook(c.cheese) === 'none' ? 'no cheese' : /cheese/i.test(c.cheese) ? c.cheese.toLowerCase() : c.cheese.toLowerCase() + ' cheese'}`;
 // the other sauces (or cheese levels) are fetched while the customer reads the step, so a tap shows the new pizza at once
 const warmed = new Set<string>();
 export function warmBases(B: Build) {
   const c = B.cfg, list = B.step === 1 || B.step === 2 ? D.sauces.map((s: string) => ({ ...c, sauce: s })) : B.step === 3 ? D.cheeses.map((q: string) => ({ ...c, cheese: q })) : [];
   if (B.step <= 1) D.crusts.forEach((cr: any) => { const u = baseImg(B, { ...c, crust: cr.k }); if (!warmed.has(u)) { warmed.add(u); const i = new Image(); i.src = u; } });   // the crust step: each crust's photo ready
-  list.filter((x: any) => x.sauce !== 'Tikka masala' || c.sauce === 'Tikka masala').map((x: any) => B.step === 1 ? `/assets/img/app/base/${baseKey({ ...x, cheese: 'None' })}${crustTail(x)}.webp` : baseImg(B, x)).forEach((u: string) => { if (!warmed.has(u)) { warmed.add(u); const i = new Image(); (i as any).fetchPriority = 'low'; i.src = u; } });
+  list.filter((x: any) => !(D.SAUCE[x.sauce] || {}).own || c.sauce === x.sauce).map((x: any) => B.step === 1 ? `/assets/img/app/base/${baseKey({ ...x, cheese: '-' })}${crustTail(x)}.webp` : baseImg(B, x)).forEach((u: string) => { if (!warmed.has(u)) { warmed.add(u); const i = new Image(); (i as any).fetchPriority = 'low'; i.src = u; } });
 }

@@ -1,6 +1,7 @@
 // What a deal takes off a bag, and why it does not work yet. Pure sums: the bag, the time and the store come in,
 // the saving and the message go out. The engine's totals() picks the best deal, or the best set that may be combined.
 import { normalDeal, mins, hoursTxt, daysTxt, modesTxt, and, offTxt, PIZZA_KEYS } from '@/lib/cms/deal';
+import { W } from '@/lib/cms/words';
 
 type Doc = Record<string, any>;
 export type Rule = Doc & { id: string; key: string; code: string; label: string; n: string; kind: string; auto: boolean; combine: boolean };
@@ -65,14 +66,14 @@ export function timeProblem(r: { days?: number[]; from?: string; until?: string 
   if (dayOK && hourOK) return '';
   const d = daysTxt(days), h = hoursTxt(r); return `works ${d ? (/s$/.test(d) ? 'on ' : '') + d : ''}${d && h ? ', ' : ''}${h ? 'from ' + h : ''} only`;
 }
-export const modeProblem = (modes: string[], mode: string) => (!modes || !modes.length || modes.includes(mode) ? '' : modesTxt(modes) === 'dine-in' ? 'is for dine-in at the store' : `is for ${modesTxt(modes)} orders`);
+export const modeProblem = (modes: string[], mode: string) => (!modes || !modes.length || modes.includes(mode) ? '' : modesTxt(modes) === 'dine-in' ? W('is for dine-in at the store') : W('is for {modes} orders', { modes: modesTxt(modes) }));
 
 function gate(r: Rule, b: Bag): string {
   if (r.stores.length && !(b.store && r.stores.includes(b.store))) return `works at ${b.storeNames(r.stores)} only`;
   const m = modeProblem(r.modes.length ? r.modes : r.kind === 'delivery' ? ['delivery'] : [], b.mode); if (m) return m;
-  if (r.newOnly && !b.first) return 'only works on your first website order';
+  if (r.newOnly && !b.first) return W('only works on your first website order');
   const t = timeProblem(r as any, b.at); if (t) return t;
-  if (!r.combine && b.lines.some((l) => l.kind === 'deal')) return 'can’t be used with a meal deal';
+  if (!r.combine && b.lines.some((l) => l.kind === 'deal')) return W('can’t be used with a meal deal');
   if (r.over > 0 && b.sub < r.over) return r.kind === 'delivery' ? `needs ${money(r.over - b.sub)} more for free delivery` : `needs ${money(r.over - b.sub)} more in your bag`;
   if (r.max > 0 && b.sub > r.max) return `works on orders up to ${money(r.max)}`;
   if (r.include.length && !b.lines.some((l) => any(l, r.include, b.item))) return `needs ${and(r.include.map((k: string) => itemName(k, b.item)), 'or')} in your bag`;
@@ -81,9 +82,9 @@ function gate(r: Rule, b: Bag): string {
 
 // the name of a dish or group in a message ("12 pcs Boneless wings", "a large pizza")
 export function itemName(k: string, item: (id: string) => any): string {
-  if (k === '_pizza') return 'a pizza'; const s = PIZZA_KEYS.indexOf(k); if (s >= 0) return `a ${['small', 'medium', 'large', 'X-large'][s]} pizza`;
-  if (k.startsWith('cat:')) { const c = item('cat:' + k.slice(4)); return c ? `something from ${c.n}` : 'something else'; }
-  const [id, size] = k.split('@'), it = item(id); if (!it) return 'its dish';
+  if (k === '_pizza') return W('a pizza'); const s = PIZZA_KEYS.indexOf(k); if (s >= 0) return [W('a small pizza'), W('a medium pizza'), W('a large pizza'), W('an X-large pizza')][s];
+  if (k.startsWith('cat:')) { const c = item('cat:' + k.slice(4)); return c ? W('something from {section}', { section: c.n }) : W('something else'); }
+  const [id, size] = k.split('@'), it = item(id); if (!it) return W('its dish');
   const g = size != null && it.groups && it.groups.find((x: any) => x.k === 'size'), z = g && g.ch[+size]; return z ? `${z.n} ${it.n}` : it.n;
 }
 const bare = (k: string, item: (id: string) => any) => itemName(k, item).replace(/^(a|something from) /, '');
@@ -123,20 +124,20 @@ export function evaluate(r: Rule, b: Bag, used?: Set<string>, left = b.sub): Res
   const g = gate(r, b); if (g) return no(g);
   if (r.kind === 'bogo') {
     const { hits, missing } = bogo(r, b, used), disc = hits.reduce((a, x) => a + cut(r.offKind, r.off, x.p), 0);
-    return disc > 0 ? yes(disc, hits) : no(hits.length ? 'has nothing to take off' : `needs ${needTxt(r, b, missing)}`);
+    return disc > 0 ? yes(disc, hits) : no(hits.length ? W('has nothing to take off') : W('needs {what}', { what: needTxt(r, b, missing) }));
   }
   if (r.kind === 'free') {
     const p = pieces(b, [r.dish], used)[0], it = b.item(r.dish);
-    return p ? yes(p.p, [p]) : no(`needs ${it ? it.n.toLowerCase() : 'its dish'} in your bag`);
+    return p ? yes(p.p, [p]) : no(W('needs {what} in your bag', { what: it ? it.n.toLowerCase() : W('its dish') }));
   }
   if (r.kind === 'percent' || r.kind === 'amount') {
-    if (r.scope === 'order') { const d = r2(r.kind === 'percent' ? left * Math.min(100, r.off) / 100 : r.off); return d > 0 && left > 0 ? yes(d) : no('has nothing to take off'); }
+    if (r.scope === 'order') { const d = r2(r.kind === 'percent' ? left * Math.min(100, r.off) / 100 : r.off); return d > 0 && left > 0 ? yes(d) : no(W('has nothing to take off')); }
     let P = pieces(b, r.items, used, r.scope === 'except').sort((x, y) => y.p - x.p); if (r.cap) P = P.slice(0, r.cap);
     const d = P.reduce((a, x) => a + cut(r.kind, r.off, x.p), 0);
-    return d > 0 ? yes(d, P) : no(r.scope === 'items' ? `needs ${and(r.items.map((k: string) => itemName(k, b.item)), 'or')} in your bag` : 'has nothing in your bag to take off');
+    return d > 0 ? yes(d, P) : no(r.scope === 'items' ? W('needs {what} in your bag', { what: and(r.items.map((k: string) => itemName(k, b.item)), W('or')) }) : W('has nothing in your bag to take off'));
   }
-  if (r.kind === 'delivery') return b.fee > 0 ? yes(0, [], true) : no('isn’t needed: delivery is already free');
-  return no('isn’t ready yet');
+  if (r.kind === 'delivery') return b.fee > 0 ? yes(0, [], true) : no(W('isn’t needed: delivery is already free'));
+  return no(W('isn’t ready yet'));
 }
 
 // deals that may be used together: what is for single items first, then what is for the whole order, then delivery.

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { startRide } from '@/lib/site/ride';
 import { scope, finePointer, reduced } from '@/lib/site/scope';
 import Form, { type Field } from './Form';
+import { W } from '@/lib/cms/words';
 
 type Tier = { key: string; name: string; people: string; from: number; price: string; img: string; value: number };
 type Block = { key: string; name: string; title: string; img: string; note: string; rows: [string, string, string][] };
@@ -34,10 +35,10 @@ export function Ride({ copy, tiers, shout, adds, openMenu }: { copy: ReactNode; 
         <div className="streaks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <div className="rider" aria-hidden="true"><span className="puffs"></span><Wheels /><img className="rb rb-shut" src="/assets/img/rider-body.webp" alt="" width={1400} height={1208} /><img className="rb rb-open" src="/assets/img/rider-open-body.webp" alt="" width={1400} height={1208} /><span className="steam"><i></i><i></i><i></i></span></div>
         <div className="ride-packs">
-          {tiers.map((t, i) => <button type="button" className={`pack p${i}`} data-tab="pizzas" key={t.key} onClick={() => pack(i)}><img src={'/' + t.img} alt="" loading="lazy" /><b>{t.name}</b><span>{t.people} people</span><strong>{t.price}</strong><em>per 14” pizza</em></button>)}
+          {tiers.map((t, i) => <button type="button" className={`pack p${i}`} data-tab="pizzas" key={t.key} onClick={() => pack(i)}><img src={'/' + t.img} alt="" loading="lazy" /><b>{t.name}</b><span>{t.people} people</span><strong>{t.price}</strong><em>{W("per 14” pizza")}</em></button>)}
         </div>
         <div className="ride-feed"><p className="ride-shout">{shout}</p><p className="ride-adds">{adds}</p><a className="pill pill-cream" href="#cmenu">{openMenu} <b></b></a></div>
-        <p className="ride-hint" aria-hidden="true">Scroll to ride <span>↓</span></p>
+        <p className="ride-hint" aria-hidden="true">{W("Scroll to ride")}{' '}<span>↓</span></p>
       </div>
     </section>
   );
@@ -45,7 +46,7 @@ export function Ride({ copy, tiers, shout, adds, openMenu }: { copy: ReactNode; 
 
 // ------------------------------------------------------------------ the catering menu: tabs, tiers, cards
 export function CateringMenu({ head, tiers, blocks, adds, note }: { head: ReactNode; tiers: Tier[]; blocks: Block[]; adds: [string, string][]; note: string }) {
-  const tabs = [{ k: 'pizzas', t: 'Pizzas' }, ...blocks.map(b => ({ k: b.key, t: b.name }))];
+  const tabs = [{ k: 'pizzas', t: W("Pizzas") }, ...blocks.map(b => ({ k: b.key, t: b.name }))];
   const [tab, setTab] = useState('pizzas');
   const [pressed, setPressed] = useState(0);
   const [gen, setGen] = useState<number[]>(() => tiers.map(() => 0));
@@ -93,11 +94,11 @@ export function CateringMenu({ head, tiers, blocks, adds, note }: { head: ReactN
       <div className="cm-panels" ref={panels}>
         <div className="cm-panel" role="tabpanel" id="cmp-pizzas" aria-labelledby="cmt-pizzas" hidden={tab !== 'pizzas'}>
           <div className="cm-art"><img src="/assets/img/menu/superduper.webp" alt="A loaded Super-Duper Supreme pizza" loading="lazy" /></div>
-          <div className="cm-copy"><h3>14” pizzas, <em>per pizza.</em></h3><p>{note}</p>
+          <div className="cm-copy"><h3>{W("14” pizzas,")}{' '}<em>{W("per pizza.")}</em></h3><p>{note}</p>
             <div className="tiers" ref={tiersBox}>
               {tiers.map((t, i) => (
                 <button type="button" className="tier" data-n={t.from} aria-pressed={pressed === i} key={t.key} onClick={() => { setPressed(i); fill(i); }} onPointerEnter={() => { if (finePointer()) fill(i); }}>
-                  <span className="tier-name">{t.name}</span><span className="tier-range">{t.people} people</span><strong>{t.price}</strong><span className="tier-each">per 14” pizza</span>
+                  <span className="tier-name">{t.name}</span><span className="tier-range">{t.people} people</span><strong>{t.price}</strong><span className="tier-each">{W("per 14” pizza")}</span>
                   <span className="tier-pies" aria-hidden="true">{gen[i] ? Array.from({ length: Math.min(t.from, 24) }, (_, j) => <img key={gen[i] + '-' + j} src="/assets/img/pizza-m.webp" alt="" style={{ '--dl': j * 35 + 'ms' } as React.CSSProperties} />) : null}</span>
                 </button>
               ))}
@@ -124,9 +125,10 @@ export function Plan({ top, pills, tiers, fields, title, sub, button }: PlanProp
   const T: [number, string, number][] = tiers.length ? tiers.map((x, i) => [tiers[i + 1] ? tiers[i + 1][1] - 1 : Infinity, x[0], x[2]]) : [[10, 'For the ‘Fam’', 11.99], [20, 'For the Gang', 10.99], [Infinity, 'For the Clan', 9.99]];
   const money = (v: number) => '$' + v.toFixed(2);
   const n = parseInt(people, 10);
-  let b = 'How many people?', s = 'Type a number in the form and we’ll size it up.', total = '', on = false;
-  if (n >= 1 && n < 5) { b = 'Catering starts at 5'; s = 'For smaller groups, order online any time.'; }
-  else if (n >= 5) { const t = T.find(x => n <= x[0]) || T[T.length - 1], pies = Math.ceil(n * 3 / 8); b = `${t[1]} · ${pies} pizzas`; s = `14” pizzas at ${money(t[2])} each, about 3 slices a guest`; total = money(pies * t[2]); on = true; }
+  let b = W("How many people?"), s = W("Type a number in the form and we’ll size it up."), total = '', on = false;
+  const MIN = tiers.length ? Math.max(1, +tiers[0][1] || 5) : 5;   // the smallest group the first catering tier is for
+  if (n >= 1 && n < MIN) { b = W('Catering starts at {count}', { count: MIN }); s = W('For smaller groups, order online any time.'); }
+  else if (n >= MIN) { const t = T.find(x => n <= x[0]) || T[T.length - 1], pies = Math.ceil(n * 3 / 8); b = W('{tier} · {count} pizzas', { tier: t[1], count: pies }); s = W('14” pizzas at {price} each, about 3 slices a guest', { price: money(t[2]) }); total = money(pies * t[2]); on = true; }
   useEffect(() => { if (total && st.current && !reduced()) st.current.animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); }, [total]);
   return (
     <div className="wrap form-grid">

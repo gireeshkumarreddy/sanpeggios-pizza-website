@@ -46,7 +46,7 @@ export const eq = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON
 export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 export const toNum = (s: unknown) => { const t = String(s).replace(/[$,\s]/g, ''); return t === '' ? null : Number(t); };
 
-export const SECTIONS: [string, string][] = [['today', 'Today'], ['stock', 'Stock'], ['menu', 'Menu'], ['deals', 'Deals'], ['stores', 'Stores'], ['builder', 'Pizza builder'], ['catering', 'Catering'], ['pages', 'Pages'], ['inbox', 'Inbox'], ['team', 'Team'], ['settings', 'Settings']];
+export const SECTIONS: [string, string][] = [['today', 'Today'], ['stock', 'Stock'], ['menu', 'Menu'], ['deals', 'Deals'], ['stores', 'Stores'], ['builder', 'Pizza builder'], ['catering', 'Catering'], ['pages', 'Pages'], ['words', 'Wording'], ['inbox', 'Inbox'], ['team', 'Team'], ['settings', 'Settings']];
 export const TABS: [string, string][] = [['today', 'Today'], ['stock', 'Stock'], ['menu', 'Menu'], ['deals', 'Deals'], ['more', 'More']];
 // the screens each person sees: a store's team sees its own stores only (the menu and deals are the owner's and head office's)
 const STORE_ONLY = ['today', 'stock', 'stores', 'team', 'more'];

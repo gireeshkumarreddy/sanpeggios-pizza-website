@@ -3,7 +3,8 @@
 // Every call goes to the account service at NEXT_PUBLIC_ACCOUNT_API (the endpoints are in docs/account-api.md).
 // Without it (the preview) a stand-in answers the same calls: it keeps the accounts in this browser and shows the code
 // on screen instead of texting it. The signed-in profile is also kept in S.profile, so every screen can read it at once.
-import { S, save, persist, subscribe, fmtPhone, digits } from './engine';
+import { S, R, save, persist, subscribe, fmtPhone, digits, earnPts } from './engine';
+import { W } from '@/lib/cms/words';
 
 export type Addr = { id: string; label: string; line: string; apt?: string; notes?: string; isDefault?: boolean };
 export type Prefs = { orderTexts: boolean; dealTexts: boolean; dealEmails: boolean };
@@ -14,10 +15,10 @@ export type Profile = {
 };
 // claimOrder: an order just placed as a guest from this number, whose points the new account keeps
 export type NewProfile = { first: string; last: string; email: string; prefs: Prefs; claimOrder?: string | number };
-export class AcctError extends Error { code: string; left?: number; constructor(code: string, message: string, left?: number) { super(message); this.code = code; this.left = left; } }
+export class AcctError extends Error { code: string; left?: number; constructor(code: string, message: string, left?: number) { super(W(message)); this.code = code; this.left = left; } }
 
 // as the stores' Toast rewards: 25 points just for signing up, then a point for every dollar
-export const JOIN_PTS = 25;
+export const joinPts = () => (R && R.join != null ? R.join : 25);   // Settings > Rewards
 export const CODE_LEN = 6, RESEND_S = 30;
 const API = (process.env.NEXT_PUBLIC_ACCOUNT_API || '').replace(/\/+$/, '');
 export const PREVIEW = !API;
@@ -81,7 +82,7 @@ const mock = {
   },
   async create(phone: string, d: NewProfile): Promise<Profile> {
     await wait(600); const p = phone10(phone), now = Date.now();
-    const hist: PtsRow[] = [{ at: now, pts: JOIN_PTS, why: 'Joined Sanpeggio’s Rewards' }], o = orderPts(d.claimOrder); if (o) hist.unshift(o);
+    const hist: PtsRow[] = [{ at: now, pts: joinPts(), why: W('Joined Sanpeggio’s Rewards') }], o = orderPts(d.claimOrder); if (o) hist.unshift(o);
     const prof: Profile = { id: 'c_' + rid(), first: d.first.trim(), last: d.last.trim(), name: nameOf(d.first, d.last), phone: fmtPhone(p), email: d.email.trim(), points: hist.reduce((a, h) => a + h.pts, 0), joined: now, prefs: d.prefs, addresses: [], hist };
     const b = book(); b[p] = prof; keepBook(b); return prof;
   },
@@ -98,7 +99,7 @@ const mock = {
 function orderPts(id?: string | number): PtsRow | null {
   if (id === undefined || id === null) return null;
   const o = (S.orders || []).find((x: any) => String(x.id) === String(id)); if (!o || o.claimed) return null;
-  o.claimed = true; return { at: Date.now(), pts: Math.floor(o.totals.sub - o.totals.disc), why: `Order SP ${o.id}` };
+  o.claimed = true; return { at: Date.now(), pts: earnPts(o.totals.sub, o.totals.disc), why: `Order SP ${o.id}` };
 }
 
 // ------------------------------------------------------------------ what the screens call
@@ -174,7 +175,7 @@ function fix(p: any): Profile {
     id: p.id || 'c_' + phone10(p.phone || ''), first: p.first ?? (f || ''), last: p.last ?? l.join(' '), name: p.name || nameOf(p.first || '', p.last || ''),
     phone: fmtPhone(p.phone || ''), email: p.email || '', points: Number(p.points) || 0, joined: p.joined || Date.now(),
     prefs: { ...defaultPrefs(), ...(p.prefs || {}) }, addresses: Array.isArray(p.addresses) ? p.addresses : [],
-    hist: Array.isArray(p.hist) ? p.hist : p.points ? [{ at: Date.now(), pts: Number(p.points) || 0, why: 'Points so far' }] : [],
+    hist: Array.isArray(p.hist) ? p.hist : p.points ? [{ at: Date.now(), pts: Number(p.points) || 0, why: W('Points so far') }] : [],
   };
 }
 export function fixProfile() { if (S && S.profile && (!S.profile.id || !S.profile.prefs)) { S.profile = fix(S.profile); persist(); } }

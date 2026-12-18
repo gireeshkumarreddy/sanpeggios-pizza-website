@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import Header, { type HeaderMode } from './Header';
 import AppBar from './AppBar';
+import Words from './Words';
 import { Fades, Reveals, Play, Chefs } from './Effects';
 import { Jump } from '@/lib/site/markup';
 import { t, tp } from '@/lib/site/texts';
@@ -36,6 +37,7 @@ type Props = { slug: string; site: Site; mode?: HeaderMode; tilt?: number; child
 export default function Shell({ slug, site, mode = 'hero', tilt = 8, children }: Props) {
   return (
     <>
+      <Words w={site.words} />
       <Header active={slug} nav={site.nav} more={site.more} mode={mode} />
       <main className={`page-${slug || 'inside'}`}>
         {children}

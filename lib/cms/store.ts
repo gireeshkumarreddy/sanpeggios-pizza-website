@@ -10,7 +10,7 @@ export { QUERY };
 
 export type Content = Record<string, any> & {
   settings: Record<string, any>; builder: Record<string, any>; catering: Record<string, any>;
-  categories: any[]; dishes: any[]; toppings: any[]; deals: any[]; stores: any[]; stock: any[]; groups: any[]; dealSetup: any;
+  categories: any[]; dishes: any[]; toppings: any[]; deals: any[]; stores: any[]; stock: any[]; groups: any[]; dealSetup: any; words: { from: string; to: string }[];
   pages: Record<string, { title: string; description: string; hidden: boolean; texts: Record<string, string>; images: Record<string, string> }>;
   version: string;
 };
@@ -47,6 +47,7 @@ export function shape(r: any): Content {
   out.stock = Array.isArray(c.stock) ? c.stock : [];   // each store's own stock (lib/cms/stock.ts)
   out.groups = Array.isArray(c.groups) ? c.groups : [];   // shared option groups (toppings, dips, sauces …) that dishes use
   out.dealSetup = c.dealSetup || null;   // the owner's own deal types and deal picks
+  out.words = Array.isArray(c.words) ? c.words.filter((x: any) => x && x.from && x.to).map((x: any) => ({ from: x.from, to: x.to })) : [];   // the owner's own wording of buttons and messages
   out.version = c.version || '';
   return out as Content;
 }

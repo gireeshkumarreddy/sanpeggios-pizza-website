@@ -1,5 +1,6 @@
 // Checking what comes in from the admin page, field by field against the schema (lib/cms/schema.js), then the whole document,
 // so no edit can break the menu.
+import { blanks } from '@/lib/cms/words';
 import { types as TYPES_JS, DEAL_TYPES, DEAL_PICKS } from '@/lib/cms/schema';
 import PAGES_JSON from '@/lib/cms/page-fields.json';
 import { fail } from './http';
@@ -51,7 +52,7 @@ function value(f: any, v: any, name: string, ctx: Ctx): any {
         const o: Record<string, any> = { _key: /^[a-z0-9]{6,20}$/i.test(row._key || '') ? row._key : key(), _type: 'row' };
         for (const k of Object.keys(f.of)) { const x = value(f.of[k], row[k], k, ctx); if (x !== null) o[k] = x; }
         for (const k of ['key', 'image']) if (typeof row[k] === 'string' && row[k]) o[k] = clean(row[k], 60);   // the built-in picture and the line's own id stay with it
-        if (f.keyed && !/^[a-z0-9-]{3,24}$/.test(o.key || '')) o.key = key();   // a line others point at (a shared answer's stock, a deal's pick) keeps one id for good
+        if (f.keyed && !/^[a-z0-9-]{2,24}$/.test(o.key || '')) o.key = key();   // a line others point at (a shared answer's stock, a deal's pick) keeps one id for good
         return o;
       });
     }
@@ -76,6 +77,7 @@ export async function context(): Promise<Ctx> {
   const r = await query(`{"group": *[_type == "group" && !(_id in path("drafts.**")) && archived != true].key, "groupOptions": *[_type == "group" && !(_id in path("drafts.**")) && archived != true].options[].key, "setup": *[_id == "dealSetup"][0]{"t": types[as != null].key, "p": picks[!(key in $built)].key}, "dish": *[_type == "dish" && !(_id in path("drafts.**")) && archived != true].key, "category": *[_type == "category" && !(_id in path("drafts.**")) && archived != true].key, "topping": *[_type == "topping" && !(_id in path("drafts.**")) && archived != true].key, "store": *[_type == "store" && !(_id in path("drafts.**")) && archived != true].key, "sauce": *[_id == "builder"][0].sauces[].name, "sized": *[_type == "dish" && !(_id in path("drafts.**")) && archived != true && count(sizes) > 1]{key, "n": count(sizes)}}`, { built: DEAL_PICKS.map((x: any) => x[0]) });
   const setup = (r as any).setup || {}; delete (r as any).setup;
   const L: Record<string, Set<any>> = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, new Set((v as any[]) || [])]));
+  L.pizzaSizeIndex = new Set([0, 1, 2, 3]);   // the four pizza sizes, by their place
   L.dishOrGroup = new Set([...L.dish, '_pizza', ...PIZZA_KEYS, ...[...L.category].map((k) => 'cat:' + k), ...[...L.sized].flatMap((x: any) => Array.from({ length: x.n }, (_, i) => `${x.key}@${i}`))]); delete L.sized; L.day = new Set([0, 1, 2, 3, 4, 5, 6]); L.pizzaSizeIndex = new Set([0, 1, 2, 3]); L.dishSizeIndex = new Set([0, 1, 2, 3, 4, 5]); L.pizzaSizes = new Set();
   L.dealTypeKey = new Set(['', ...(setup.t || []).filter((k: string) => !['bundle', 'code', 'dine'].includes(k))]);
   L.dealPick = new Set([...DEAL_PICKS.map((x: any) => x[0]), ...(setup.p || []).map((k: string) => 'p.' + k)]);
@@ -85,7 +87,8 @@ export async function context(): Promise<Ctx> {
 // what must be true of a whole document, so no edit can break the menu
 export function whole(type: string, d: any, codes = 0) {
   if (type === 'dish') {
-    if (d.kind === 'pizza' && (!Array.isArray(d.prices) || d.prices.length !== 4 || d.prices.some((p: any) => !(p > 0)))) fail(400, 'Give the pizza a price for each of the four sizes.');
+    // a pizza priced 0 in a size is not made in it (Nashville Hot: large and X-large only), but it is made in at least one
+    if (d.kind === 'pizza' && (!Array.isArray(d.prices) || d.prices.length !== 4 || d.prices.some((p: any) => typeof p !== 'number' || !(p >= 0)) || !d.prices.some((p: any) => p > 0))) fail(400, 'Give the pizza a price in at least one size. 0 = not made in that size.');
     if (d.kind === 'simple') {
       const sz = (d.sizes || []).filter((x: any) => x.name), ch = d.choices || [];
       if (sz.some((x: any) => !(x.price > 0)) && sz.length) fail(400, 'Every size needs a price.');
@@ -106,7 +109,13 @@ export function whole(type: string, d: any, codes = 0) {
     (d.picks || []).forEach((x: any) => { if (!DEAL_PICKS.some((y: any) => y[0] === x.key) && !(x.choices || []).length) fail(400, `Give the pick “${x.name}” at least one choice.`); });
   }
   if (type === 'group' && !(d.options || []).length) fail(400, 'Add at least one answer.');
-  if (type === 'builder') { if ((d.sizes || []).length !== 4 || d.sizes.some((x: any) => !(x.price > 0))) fail(400, 'All four pizza sizes need a price.'); if (!(d.sauces || []).some((x: any) => !x.hidden)) fail(400, 'Keep at least one sauce.'); }
+  // a new wording keeps the blanks of the built-in text ({n} is filled in with a number, {store} with the store's name …)
+  if (type === 'words') (d.items || []).forEach((x: any) => { if (x.to && blanks(x.to).join() !== blanks(x.from).join()) fail(400, `“${x.to}” needs ${blanks(x.from).join(' ') || 'no {…} blanks'}, as in “${x.from}”.`); });
+  if (type === 'builder') { if ((d.sizes || []).length !== 4 || d.sizes.some((x: any) => !(x.price > 0))) fail(400, 'All four pizza sizes need a price.'); if (!(d.sauces || []).some((x: any) => !x.hidden)) fail(400, 'Keep at least one sauce.');
+    if (!(d.crusts || []).length || (d.crusts || []).every((x: any) => x.hidden)) fail(400, 'Keep at least one crust.');
+    if (d.cheeses && d.cheeses.length && d.cheeses.every((x: any) => x.hidden)) fail(400, 'Keep at least one cheese choice.');
+    const nm = (l: any[]) => (l || []).map((x: any) => String(x.name || '').trim().toLowerCase()), dup = (l: any[]) => nm(l).find((x, i, a) => a.indexOf(x) !== i);
+    for (const [l, w] of [[d.sauces, 'sauce'], [d.cheeses, 'cheese choice'], [d.crusts, 'crust']] as [any[], string][]) { const x = dup(l); if (x) fail(400, `Two of the ${w}s are called “${x}”. Give each its own name.`); } }
   if (type === 'catering' && ((d.tiers || []).length !== 3 || d.tiers.some((x: any) => !(x.price > 0)))) fail(400, 'All three group sizes need a price.');
   if (type === 'store') { if (!(Math.abs(d.lat) > 0) || !(Math.abs(d.lon) > 0)) fail(400, 'The store needs its place on the map (latitude and longitude).'); (d.hours || []).forEach((h: any) => { if (!h.closed && h.open === h.close) fail(400, 'Opening and closing time cannot be the same.'); }); }
 }

@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { totals, watch, onAdded, money, type Totals } from '@/lib/site/bag';
 import { APP } from '@/lib/site/links';
+import { W } from '@/lib/cms/words';
 
 const Icon = ({ d }: { d: React.ReactNode }) => <svg viewBox="0 0 24 24" aria-hidden="true">{d}</svg>;
 const I = {
@@ -31,16 +32,16 @@ export default function AppBar() {
   return (
     <>
       <nav className="abar" aria-label="Order">
-        <a href={APP.menu}><Icon d={I.menu} />Menu</a>
-        <a href={APP.deals}><Icon d={I.deals} />Deals</a>
+        <a href={APP.menu}><Icon d={I.menu} />{W("Menu")}</a>
+        <a href={APP.deals}><Icon d={I.deals} />{W("Deals")}</a>
         <a className={'abar-bag' + (full ? ' full' : '')} href={full ? APP.bag : APP.menu} aria-label={full ? `Bag, ${bag.count} item${bag.count > 1 ? 's' : ''}, ${money(bag.total)}` : 'Start an order'}>
-          <Icon d={I.bag} /><span>{full ? money(bag.total) : 'Order'}</span><em hidden={!full}>{bag.count}</em>
+          <Icon d={I.bag} /><span>{full ? money(bag.total) : W("Order")}</span><em hidden={!full}>{bag.count}</em>
         </a>
-        <a href={APP.orders}><Icon d={I.orders} />Orders</a>
-        <a href={APP.more}><Icon d={I.more} />More</a>
+        <a href={APP.orders}><Icon d={I.orders} />{W("Orders")}</a>
+        <a href={APP.more}><Icon d={I.more} />{W("More")}</a>
       </nav>
       <div className={'abar-toast' + (note.on ? ' on' : '')} role="status">
-        {note.title && <><span><b>{note.title}</b>{note.sub ? <small>{note.sub}</small> : null}</span><a href={APP.bag}>View bag</a></>}
+        {note.title && <><span><b>{note.title}</b>{note.sub ? <small>{note.sub}</small> : null}</span><a href={APP.bag}>{W("View bag")}</a></>}
       </div>
     </>
   );

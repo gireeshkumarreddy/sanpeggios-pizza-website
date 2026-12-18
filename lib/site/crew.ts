@@ -4,6 +4,7 @@
    blink, brows, a hat that tips and, for the middle chef, the arm with the pizza peel that waves.
    startCrew() puts the chefs on the page and returns stop(); crew() is the running cast, or null. */
 import { scope } from './scope';
+import { W } from '@/lib/cms/words';
 
 export type CrewApi = {
   react(text: string, o?: { onTap?: () => void; ms?: number; who?: string; x?: number }): void;
@@ -89,7 +90,7 @@ export function startCrew(): () => void {
   function bubble(c: string, text: string, onTap?: () => void) {
     const el = chefs[c], say = el.querySelector('.cf-say');
     say.textContent = text || ''; say.classList.toggle('on', !!text); say.classList.toggle('tap', !!onTap);
-    if (text && onTap) { const add = document.createElement('b'); add.className = 'cf-add'; add.textContent = '+ Add'; say.append(' ', add); }
+    if (text && onTap) { const add = document.createElement('b'); add.className = 'cf-add'; add.textContent = W('+ Add'); say.append(' ', add); }
     say.onclick = onTap ? (e: Event) => { e.stopPropagation(); onTap(); hide(c); } : null;
     say.style.setProperty('--sx', '0px');
     if (text && el.classList.contains('side')) { const r = el.getBoundingClientRect(); say.style.maxWidth = Math.max(140, Math.min(layer.dataset.r ? 220 : 260, (+(layer.dataset.r || 0) || innerWidth) - r.right - 4)) + 'px'; }
@@ -163,9 +164,9 @@ export function startCrew(): () => void {
       if (!spot) return;
       place(c, spot.a, spot.x); show(c, spot.mode, text, o.ms || 2800, o.onTap); startWatch(spot.a);
     },
-    choose(id, name) { Crew.react(LINES[id] || `${name}? ${pick(GOOD)}`); },
-    added(_id, name) { Crew.react(`${pick(ADDED)}${name ? ` ${name} is in your bag.` : ''}`); },
-    deal(id) { Crew.react(LINES[id === 'breadsticks' ? 'breadsticks_deal' : id] || pick(GOOD)); },
+    choose(id, name) { Crew.react(LINES[id] ? W(LINES[id]) : `${name}? ${W(pick(GOOD))}`); },
+    added(_id, name) { Crew.react(`${W(pick(ADDED))}${name ? ' ' + W('{item} is in your bag.', { item: name }) : ''}`); },
+    deal(id) { Crew.react(W(LINES[id === 'breadsticks' ? 'breadsticks_deal' : id] || pick(GOOD))); },
     hush(now = true) { if (!ready) return; ['L', 'M', 'R'].forEach(c => hide(c, now)); stopWatch(); },
   };
   current = Crew;

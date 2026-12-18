@@ -47,4 +47,18 @@ export function template(k: string, c: Content): Record<string, any> | null {
 export const defaultDealSetup = () => ({
   types: (DEAL_TYPES as string[][]).map(([key, name]) => ({ key, name, as: key, hidden: false })),
   picks: (DEAL_PICKS as string[][]).map(([key, name]) => ({ key, name, choices: [], optional: false, hidden: false })),
+  ...DEAL_SIDES(),
 });
+// the sides a meal deal offers, and its extra dip cup, as on the stores' own site (keys are kept in saved bags)
+export const DEAL_SIDES = () => ({
+  sides: [
+    { key: 'breadsticks', name: 'Breadsticks', add: 0, wings: false, dip: 'Extra marinara (2 oz)', hidden: false },
+    { key: 'b6', name: 'Boneless wings, 6 pcs', add: 3.49, wings: true, dip: '', hidden: false },
+    { key: 't6', name: 'Traditional wings, 6 pcs', add: 4.99, wings: true, dip: '', hidden: false },
+    { key: 'b12', name: 'Boneless wings, 12 pcs', add: 6.49, wings: true, dip: '', hidden: false },
+    { key: 't12', name: 'Traditional wings, 12 pcs', add: 10, wings: true, dip: '', hidden: false },
+  ],
+  dipPrice: 0.75, wingDip: 'Additional ranch dip',
+});
+// a saved setup from before the sides were in it: the sides as they are today
+export const fillDealSetup = (d: any) => { const o = { ...(d || defaultDealSetup()) }, b = DEAL_SIDES() as any; for (const k of ['sides', 'dipPrice', 'wingDip']) if (o[k] == null || (k === 'sides' && !o[k].length)) o[k] = b[k]; return o; };

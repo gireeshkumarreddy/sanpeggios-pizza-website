@@ -14,21 +14,22 @@ import { BLD } from './dish/build';
 import { railOn, sheetUp, sheetHas, replay } from './dish/util';
 import { locate } from './dish/store';
 import { showZoom } from '@/components/order/sheets/ZoomSheet';
+import { W } from '@/lib/cms/words';
 
 // the deal sheet that is open: its parts and add-ons go into the bag with "Add deal"
-const W: { DS: any } = { DS: null };
+const OPEN: { DS: any } = { DS: null };
 
 // ------------------------------------------------------------------ dishes
 export function openItem(id: string, editUid?: string | null) {
   const it = ITEM[id]; if (!it) return;
   // sold out today, or not made at this store: it stays on the menu, and opens the dishes to have instead
-  if (!editUid && it.id !== 'byo' && out(it)) { track('sold_out_viewed', { item_id: id }); return openSheet('sold', { id }, { label: `${it.n} is sold out`, cls: 'sold-sh' }); }
+  if (!editUid && it.id !== 'byo' && out(it)) { track('sold_out_viewed', { item_id: id }); return openSheet('sold', { id }, { label: W("{item} is sold out", { item: it.n }), cls: 'sold-sh' }); }
   if (!editUid) track('item_viewed', { item_id: id });
   const l = editUid ? S.cart.find((x: any) => x.uid === editUid) : null; railOn(D.mcat(it));
   const cb: Combo | null = l || it.id === 'byo' ? null : { ids: combosFor([id]), sel: [] };
   let st: any = null;
   // after the sheet has slid up, so the chef stands on it; not if it was closed already
-  if (!l) setTimeout(() => { if (sheetUp() && (!st || sheetHas(st)) && !comboSay(st && st.cb)) crew('choose', id, it.n); }, it.id === 'byo' ? 600 : 520);
+  if (!l) setTimeout(() => { if (sheetUp() && (!st || sheetHas(st)) && !comboSay(st && st.cb, D.set.chefs ? it.chef : '')) crew('choose', id, it.n); }, it.id === 'byo' ? 600 : 520);
   if (it.id === 'byo') return openBuilder({ id, cfg: l && l.cfg, editUid, qty: l && l.qty });
   if (it.kind === 'simple') { st = simpleSheet(it, l, cb); return; }
   st = { it, cfg: l ? clone(l.cfg) : pizzaCfg(it), qty: l ? l.qty : 1, editUid: l ? l.uid : null, cb, n: 0 };
@@ -55,14 +56,14 @@ export function openDeal(id: string, editUid?: string | null, promo?: boolean) {
   const d = DEAL[id]; if (!d) return;
   const l = editUid ? S.cart.find((x: any) => x.uid === editUid) : null;
   const st = { d, cfg: l ? clone(l.cfg) : dealCfg(id), editUid: editUid || null, promo: !!promo, cb: (!editUid && !d.promo && !d.dine && !promo ? { ids: combosFor([id]), sel: [] } : null) as Combo | null };
-  W.DS = st;
-  openSheet('deal', { st }, { full: !promo, label: d.title, ...(promo ? { cls: 'promo' } : {}), onClose: () => { if (W.DS === st) W.DS = null; } });
-  if (st.cb) setTimeout(() => { if (sheetUp() && W.DS === st) comboSay(st.cb); }, 520);
+  OPEN.DS = st;
+  openSheet('deal', { st }, { full: !promo, label: d.title, ...(promo ? { cls: 'promo' } : {}), onClose: () => { if (OPEN.DS === st) OPEN.DS = null; } });
+  if (st.cb) setTimeout(() => { if (sheetUp() && OPEN.DS === st) comboSay(st.cb); }, 520);
 }
 export function addDeal(id: string, from?: Element | null) {
   const d = DEAL[id]; if (!d) return;
   if (d.dine) { openDeal(id); return; }
-  const ds = W.DS && W.DS.d.id === id ? W.DS : null;
+  const ds = OPEN.DS && OPEN.DS.d.id === id ? OPEN.DS : null;
   // a meal deal is added only once every choice is made (the soda, the wing flavour, the side): from a card, its sheet opens
   if (!d.promo) { const miss = dealNeeds(d, ds ? ds.cfg : dealCfg(id)); if (miss) { if (ds) askPart(d, miss); else openDeal(id); return; } }
   needStore(() => {
@@ -82,23 +83,23 @@ export function addDeal(id: string, from?: Element | null) {
       if (ask) {
         save(); simpleSheet(ask.it, null, null, { sel: ask.sel, qty: ask.qty });
         const g = needs(ask.it)[0];
-        setTimeout(() => toast({ img: ask.it.img, t: `Choose a ${g.n.toLowerCase()}`, s: `${ask.qty > 1 ? ask.qty + ' × ' : ''}${ask.it.n} for ${d.code || d.title}${d.code ? ', saved on your bag' : ''}.`, ms: 3600, top: true }), 380);
+        setTimeout(() => toast({ img: ask.it.img, t: W("Choose a {item}", { item: g.n.toLowerCase() }), s: `${ask.qty > 1 ? ask.qty + ' × ' : ''}${ask.it.n} for ${d.code || d.title}${d.code ? W(", saved on your bag") : ''}.`, ms: 3600, top: true }), 380);
         return;
       }
       save(); closeSheet(); fly(from); setTimeout(() => crew('deal', id), 420);
       const t = totals(), on = t.deals.some((x: any) => x.id === d.id), x = tryCode(d.code || '#' + d.id), name = d.code || d.title;
-      const later = /^works/.test(x.msg), acts: any[] = !x.ok && rule && rule.kind === 'delivery' && S.mode !== 'delivery' ? [['Switch to delivery', () => openStore({ mode: 'delivery' })]]
-        : later ? [['Change time', () => openStore({ focusWhen: true })]] : !S.cart.length || (!x.ok && !d.adds) ? [['See the menu', () => go('menu')]] : [['View bag', openBag]];
-      toast({ img: d.img, t: on ? `${name} applied` : d.code ? `${name} is saved on your bag` : name, s: on ? (d.code ? `${d.title} · you save ${money(t.save)}` : `You save ${money(t.save)}`) : !x.ok ? `It ${x.msg}.${d.code || later ? '' : ' Your bag uses it by itself.'}` : `${t.code} saves you more, so we kept it`, acts });
+      const later = /^works/.test(x.msg), acts: any[] = !x.ok && rule && rule.kind === 'delivery' && S.mode !== 'delivery' ? [[W("Switch to delivery"), () => openStore({ mode: 'delivery' })]]
+        : later ? [[W("Change time"), () => openStore({ focusWhen: true })]] : !S.cart.length || (!x.ok && !d.adds) ? [[W("See the menu"), () => go('menu')]] : [[W('View bag'), openBag]];
+      toast({ img: d.img, t: on ? `${name} applied` : d.code ? W("{item} is saved on your bag", { item: name }) : name, s: on ? (d.code ? W("{deal} · you save {price}", { deal: d.title, price: money(t.save) }) : W("You save {price}", { price: money(t.save) })) : !x.ok ? `It ${x.msg}.${d.code || later ? '' : (" " + W("Your bag uses it by itself."))}` : W("{code} saves you more, so we kept it", { code: t.code }), acts });
       return;
     }
     if (ds && !ds.editUid && comboWaits(ds.cb)) return;
     const l = { kind: 'deal', id, cfg: ds ? clone(ds.cfg) : dealCfg(id), qty: 1 };
     if (ds && ds.editUid) { const i = S.cart.findIndex((x: any) => x.uid === ds.editUid); if (i >= 0) S.cart[i] = { ...l, uid: ds.editUid }; save(); closeSheet(); return; }
     const dl = addLine(l), extra = ds ? addCombo(ds.cb) : []; fly(from || document.querySelector('#sheet .ad-big')); closeSheet();
-    setTimeout(() => extra.length ? crew('react', 'Great combo! It’s all in your bag.') : crew('deal', id), 420);
+    setTimeout(() => extra.length ? crew('react', W("Great combo! It’s all in your bag.")) : crew('deal', id), 420);
     const no = dealStop(d);
-    toast({ img: d.img, t: `Added: ${comboName(d.title, extra)}`, s: no ? `It ${no}.` : dealDesc(l), acts: [no ? ['Change time', () => openStore({ focusWhen: true })] : ['Customize', () => openDeal(id, dl.uid)]] });
+    toast({ img: d.img, t: W("Added: {item}", { item: comboName(d.title, extra) }), s: no ? `It ${no}.` : dealDesc(l), acts: [no ? [W("Change time"), () => openStore({ focusWhen: true })] : [W("Customize"), () => openDeal(id, dl.uid)]] });
   });
 }
 
@@ -106,7 +107,7 @@ export function addDeal(id: string, from?: Element | null) {
 export function openStore(o: any = {}) {
   const st: any = { first: !!o.first && !S.store, mode: S.mode, store: S.store || nearest(), addr: S.addr || '', addrId: S.addrId || '', addrNote: '', when: S.when && S.when > Date.now() ? S.when : null, q: '', day: 0, later: !!(S.when && S.when > Date.now()), then: o.then || null, msg: o.msg || '', err: '', errPick: false, focusWhen: !!o.focusWhen };
   if (o.mode) st.mode = o.mode;
-  openSheet('store', { st }, { cls: 'tall', label: 'Choose pickup or delivery, store and time', focus: o.focusWhen ? '#ss-when' : '.sh-x', onClose: () => { st.closed = true; } });
+  openSheet('store', { st }, { cls: 'tall', label: W("Choose pickup or delivery, store and time"), focus: o.focusWhen ? '#ss-when' : '.sh-x', onClose: () => { st.closed = true; } });
   if (st.first) locateIfAllowed();
 }
 // if the phone already allows location, the nearest store is found quietly (a first visit)
@@ -124,14 +125,14 @@ export function openBuilder(o: any = {}) {
 }
 
 // ------------------------------------------------------------------ catering pop-up, photo zoom
-export function openCater() { openSheet('cater', {}, { label: 'Catering', cls: 'promo cater' }); }
+export function openCater() { openSheet('cater', {}, { label: W("Catering"), cls: 'promo cater' }); }
 export function openZoom(k: string, name: string) { showZoom(k, name); }
 
 // pictures and button words of a deal card (the ad artwork, or the dish photo when there is none)
 // a deal saved without a picture gets a drawn card instead (never a broken image)
 export const hasAd = (d: any) => !!(d && (d.ad || d.img));
 export const adSrc = (d: any, big?: boolean) => !d.ad ? pic(d.img) : d.ad.startsWith('u:') ? D.pic(d.ad, big ? '-l' : '') : `/assets/img/ads/${d.ad}${big ? '' : '-s'}.webp`;
-export const dealAct = (d: any) => d.dine ? 'Details' : d.promo ? (d.code ? 'Use code' : 'Use deal') : 'Add deal';
+export const dealAct = (d: any) => d.dine ? W('Details') : d.promo ? (d.code ? W('Use code') : W('Use deal')) : W('Add deal');
 
 // the parts a deal starts with (Family night: Super Duper, a pepperoni pizza and Coca-Cola), changed in the deal sheet
 // the 2-litre flavours are the 2-litre soda's own (so the CMS list is the one list)
@@ -148,12 +149,12 @@ export function dealNeeds(d: any, cfg: any): { i: number; t: string } | null {
   const p = (cfg && cfg.p) || [];
   for (let i = 0; i < (d.parts || []).length; i++) {
     const x = d.parts[i], v = p[i];
-    if (x.kind === 'spec' && !(ITEM[v] && here(ITEM[v]))) return { i, t: 'a pizza' };
-    if (x.kind === 'soda' && !v) return { i, t: 'a soda' };
-    if (x.kind === 'flav' && !v) return { i, t: 'a flavour' };
-    if (x.kind === 'bread' && !breadAns(v)) return { i, t: 'breadsticks or none' };
-    if (x.kind === 'side') { const sd = D.SIDES.find((s: any) => s.k === (v || {}).k); if (!(v || {}).k) return { i, t: 'a side' }; if (sd && sd.wings && !v.f) return { i, t: 'a wing flavour' }; }
-    if (x.kind === 'own') { const c = (v || {}).c; if (c == null) return { i, t: x.n.toLowerCase() }; const ch = x.ch[c]; if (ch && ch.then && !v.f) return { i, t: ch.then === 'soda' ? 'a soda' : 'a flavour' }; }
+    if (x.kind === 'spec' && !(ITEM[v] && here(ITEM[v]))) return { i, t: W("a pizza") };
+    if (x.kind === 'soda' && !v) return { i, t: W("a soda") };
+    if (x.kind === 'flav' && !v) return { i, t: W("a flavour") };
+    if (x.kind === 'bread' && !breadAns(v)) return { i, t: W("breadsticks or none") };
+    if (x.kind === 'side') { const sd = D.SIDES.find((s: any) => s.k === (v || {}).k); if (!(v || {}).k) return { i, t: W("a side") }; if (sd && sd.wings && !v.f) return { i, t: W("a wing flavour") }; }
+    if (x.kind === 'own') { const c = (v || {}).c; if (c == null) return { i, t: x.n.toLowerCase() }; const ch = x.ch[c]; if (ch && ch.then && !v.f) return { i, t: ch.then === 'soda' ? W("a soda") : W("a flavour") }; }
   }
   return null;
 }
@@ -161,7 +162,7 @@ export function dealNeeds(d: any, cfg: any): { i: number; t: string } | null {
 function askPart(d: any, miss: { i: number; t: string }) {
   const el = document.querySelector(`#sheet .grp[data-part="${miss.i}"]`);
   if (el) { replay(el, 'ask'); el.scrollIntoView({ block: 'center', behavior: reduce() ? 'auto' : 'smooth' }); }
-  toast({ img: d.img, t: `Choose ${miss.t}`, s: d.title, ms: 2400, top: true });
+  toast({ img: d.img, t: W("Choose {what}", { what: miss.t }), s: d.title, ms: 2400, top: true });
 }
 
 // at checkout, once per order: a panel over half the screen with what goes with the bag, one tap to add it
@@ -171,5 +172,5 @@ export function offerCombo() {
   upSeen(1);
   const first = S.cart.find((l: any) => l.kind === 'pizza' || l.kind === 'byo' || l.kind === 'deal') || S.cart[0];
   const name = first.kind === 'deal' ? DEAL[first.id].title : first.id === 'byo' ? 'pizza' : lineTitle(first);
-  openSheet('up', { st: { name, cb: { ids, sel: [] } } }, { cls: 'up', label: 'Make it a combo', focus: '#up-add' });
+  openSheet('up', { st: { name, cb: { ids, sel: [] } } }, { cls: 'up', label: W("Make it a combo"), focus: '#up-add' });
 }

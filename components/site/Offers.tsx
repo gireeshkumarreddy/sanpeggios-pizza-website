@@ -6,6 +6,7 @@ import { scope, cl, reduced } from '@/lib/site/scope';
 import { ORDER } from '@/lib/site/links';
 import { Jump } from '@/lib/site/markup';
 import type { Deal } from '@/lib/site/model';
+import { W } from '@/lib/cms/words';
 
 const C = 320, R = 280;
 const rad = (a: number) => a * Math.PI / 180, pt = (a: number, r: number) => [C + Math.cos(rad(a)) * r, C + Math.sin(rad(a)) * r];
@@ -19,7 +20,7 @@ export function CodeButton({ name, code }: { name: string; code: string }) {
     try { await navigator.clipboard.writeText(code); } catch { /* not allowed here */ }
     setCopied(true); clearTimeout(t.current); t.current = setTimeout(() => setCopied(false), 1800);
   };
-  return <button type="button" className={'code' + (copied ? ' copied' : '')} data-code={code} onClick={copy}><span>{name}</span><b>{code}</b><i>{copied ? 'Copied' : 'Copy'}</i></button>;
+  return <button type="button" className={'code' + (copied ? ' copied' : '')} data-code={code} onClick={copy}><span>{name}</span><b>{code}</b><i>{copied ? W("Copied") : W("Copy")}</i></button>;
 }
 
 type WheelProps = { deals: Deal[]; labels: string[]; copy: ReactNode; spinIt: ReactNode; seeAll: ReactNode; sideKick: ReactNode; pie: string };
@@ -117,7 +118,7 @@ export function SpinSection({ deals, labels, copy, spinIt, seeAll, sideKick, pie
             </svg>
           </div>
           <span className="sw-pointer" aria-hidden="true"></span>
-          <span className="sw-hint" aria-hidden="true">Drag me</span>
+          <span className="sw-hint" aria-hidden="true">{W("Drag me")}</span>
         </div>
       </div>
       <div className={'spin-side' + (sel >= 0 ? ' has-deal' : '')}>
@@ -126,12 +127,12 @@ export function SpinSection({ deals, labels, copy, spinIt, seeAll, sideKick, pie
         <div className="deals">
           {deals.map((d, i) => (
             <article className={`deal deal-${d.tone}`} id={`deal-${d.key}`} data-i={i} hidden={sel !== i} tabIndex={-1} aria-label={`Your deal: ${d.title}`} key={d.key}>
-              <p className="kicker">Your slice · {i + 1} of {deals.length}</p>
+              <p className="kicker">{W("Your slice · {number} of {count}", { number: i + 1, count: deals.length })}</p>
               <p className="deal-big"><strong>{d.big}</strong><span>{d.small}</span></p>
               <Jump as="h2">{d.title}</Jump><p>{d.line}</p>
               {d.codes.length ? <div className="codes">{d.codes.map(([n, c]) => <CodeButton key={c} name={n} code={c} />)}</div> : null}
               <p className="deal-fine">Valid on website orders only. T&amp;C apply.</p>
-              <p className="pills"><a className="pill pill-red" href={ORDER} rel="noopener">Order now <b></b></a><button type="button" className="pill pill-ink deal-again" onClick={again}>Spin again <span aria-hidden="true">↻</span></button></p>
+              <p className="pills"><a className="pill pill-red" href={ORDER} rel="noopener">{W("Order now")}{' '}<b></b></a><button type="button" className="pill pill-ink deal-again" onClick={again}>{W("Spin again")}{' '}<span aria-hidden="true">↻</span></button></p>
             </article>
           ))}
         </div>
@@ -181,7 +182,7 @@ export function ScratchCard({ tone, id, children }: { tone: string; id: string; 
   return (
     <article className={`offer offer-${tone} rv`} id={id} ref={card}>
       <div className="offer-in" ref={inner}>{children}</div>
-      <canvas className={'scratch' + (state.started ? ' started' : '') + (state.done ? ' done' : '')} aria-hidden="true" ref={cv}></canvas><span className="scratch-hint" aria-hidden="true">Scratch to reveal</span>
+      <canvas className={'scratch' + (state.started ? ' started' : '') + (state.done ? ' done' : '')} aria-hidden="true" ref={cv}></canvas><span className="scratch-hint" aria-hidden="true">{W("Scratch to reveal")}</span>
     </article>
   );
 }

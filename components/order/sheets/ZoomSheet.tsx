@@ -7,6 +7,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { pic } from '@/lib/order/engine';
 import { closeSheet } from '@/lib/order/ui';
 import { I } from '../bits';
+import { W } from '@/lib/cms/words';
 
 type Ctl = { open: (k: string, name: string) => void };
 let ctl: Ctl | null = null, root: Root | null = null, wait: [string, string] | null = null;
@@ -54,7 +55,7 @@ function ZoomLayer() {
     ctl = { open }; if (wait) { const [k, n] = wait; wait = null; open(k, n); }
     return () => { ctl = null; Z.el.removeEventListener('wheel', wheel); Z.el.removeEventListener('pointerdown', down); Z.el.removeEventListener('pointermove', move); Z.el.removeEventListener('pointerup', up); Z.el.removeEventListener('pointercancel', up); removeEventListener('keydown', key, true); };
   }, []);
-  return <div className="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Photo, zoomed" ref={el}><div className="zoom-stage"><img alt="" ref={im} /></div><button className="sh-x zoom-x" type="button" data-act="zoom-close" aria-label="Close the photo"><I n="x" /></button><p className="zoom-hint">Pinch, scroll or tap to zoom</p></div>;
+  return <div className="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Photo, zoomed" ref={el}><div className="zoom-stage"><img alt="" ref={im} /></div><button className="sh-x zoom-x" type="button" data-act="zoom-close" aria-label="Close the photo"><I n="x" /></button><p className="zoom-hint">{W("Pinch, scroll or tap to zoom")}</p></div>;
 }
 
 // opened as a sheet (openSheet('zoom', { k, name })): the zoom opens on its own layer instead

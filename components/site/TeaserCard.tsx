@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { scope, reduced } from '@/lib/site/scope';
 import { APP } from '@/lib/site/links';
+import { W } from '@/lib/cms/words';
 
 const KINDS: [string, number, number, number][] = [['pepperoni', 4, 7, .135], ['mushroom', 3, 5, .125], ['olive', 4, 7, .07], ['pepper', 3, 5, .15], ['basil', 4, 4, .12]];
 const money = (v: number) => '$' + v.toFixed(2);
@@ -42,9 +43,9 @@ export default function TeaserCard({ copy, base, top, startPrice, pie }: { copy:
       {copy}
       <div className="tz-pie" aria-hidden="true"><div className="tz-spin"><img src={pie} alt="" loading="lazy" width={1100} height={1106} /><div className="tz-layer" ref={layer}></div></div></div>
       <div className="tz-steps" aria-hidden="true">
-        <span className="tz-step"><i>1</i>Size<b>14”</b></span>
-        <span className="tz-step"><i>2</i>Crust<b>NY</b></span>
-        <span className="tz-step tz-on"><i>3</i>Toppings<b className="tz-n">{n ?? 0}</b></span>
+        <span className="tz-step"><i>1</i>{W("Size")}<b>14”</b></span>
+        <span className="tz-step"><i>2</i>{W("Crust")}<b>NY</b></span>
+        <span className="tz-step tz-on"><i>3</i>{W("Toppings")}<b className="tz-n">{n ?? 0}</b></span>
         <strong className="tz-price" data-base={base} data-top={top} ref={price}>{n === null ? startPrice : money((base || 14.49) + n * (top || 2.25))}</strong>
       </div>
     </a>
