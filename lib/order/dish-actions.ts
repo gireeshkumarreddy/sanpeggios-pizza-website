@@ -4,6 +4,7 @@
 // travels with the sheet as its "st" prop; the builder's (the old B) is kept in dish/build.ts.
 import {
   S, D, ITEM, DEAL, keepCode, tryCode, lineFits, dealStop, pic, clone, track, combosFor, pizzaCfg, simpleCfg, needs, lineTitle, upSeen, save, addLine, totals, money, dealDesc, nearest, here, breadAns, out,
+  STORE, dist, liveOrders,
 } from './engine';
 import { openSheet, closeSheet, go, toast, sheetOpen, reduce } from './ui';
 import { crew, fly } from './fx';
@@ -105,7 +106,7 @@ export function addDeal(id: string, from?: Element | null) {
 
 // ------------------------------------------------------------------ store and time
 export function openStore(o: any = {}) {
-  const st: any = { first: !!o.first && !S.store, mode: S.mode, store: S.store || nearest(), addr: S.addr || '', addrId: S.addrId || '', addrNote: '', when: S.when && S.when > Date.now() ? S.when : null, q: '', day: 0, later: !!(S.when && S.when > Date.now()), then: o.then || null, msg: o.msg || '', err: '', errPick: false, focusWhen: !!o.focusWhen };
+  const st: any = { first: !!o.first && !S.store, mode: S.mode, store: (o.store && STORE[o.store] ? o.store : '') || S.store || nearest(), addr: S.addr || '', addrId: S.addrId || '', addrNote: '', when: S.when && S.when > Date.now() ? S.when : null, q: '', day: 0, later: !!(S.when && S.when > Date.now()), then: o.then || null, msg: o.msg || '', err: '', errPick: false, focusWhen: !!o.focusWhen };
   if (o.mode) st.mode = o.mode;
   openSheet('store', { st }, { cls: 'tall', label: W("Choose pickup or delivery, store and time"), focus: o.focusWhen ? '#ss-when' : '.sh-x', onClose: () => { st.closed = true; } });
   if (st.first) locateIfAllowed();
@@ -115,6 +116,24 @@ export function locateIfAllowed() {
   try { if (!S.store && navigator.permissions && navigator.geolocation) navigator.permissions.query({ name: 'geolocation' as PermissionName }).then(p => { if (p.state === 'granted' && !S.loc) locate(); }).catch(() => { /* */ }); } catch (e) { /* */ }
 }
 export { locate };
+// The app asks for the phone's location as soon as it opens: the browser's own question shows (once; a phone that already said
+// yes is located quietly, one that said no is not asked again). A store chosen earlier stays chosen, but when another store is
+// clearly closer for pickup, the customer hears it once per visit, with a button that opens the store sheet on that store.
+export function askLocation() {
+  try {
+    if (!navigator.geolocation) return;
+    const go = () => locate(suggestCloser, { quiet: true });
+    if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' as PermissionName }).then(p => { if (p.state !== 'denied') go(); }).catch(go);
+    else go();
+  } catch (e) { /* the store sheet still has ZIP and city */ }
+}
+function suggestCloser() {
+  if (!S.store || !STORE[S.store] || S.mode !== 'pickup' || !S.loc || sheetOpen() || liveOrders().length) return;
+  const n = nearest(); if (!n || n === S.store || !STORE[n] || STORE[n].off || STORE[n].paused) return;
+  const near = dist(STORE[n]), now = dist(STORE[S.store]); if (!(now - near >= 0.5)) return;
+  try { if (sessionStorage.getItem('sp:closer')) return; sessionStorage.setItem('sp:closer', '1'); } catch (e) { /* */ }
+  toast({ t: W("{store} is closer to you", { store: STORE[n].n }), s: W("{miles} mi away. Your pickup is set for {current}.", { miles: near.toFixed(1), current: STORE[S.store].n }), acts: [[W("Switch"), () => openStore({ store: n })]], ms: 9000 });
+}
 
 // ------------------------------------------------------------------ the builder (a screen of its own)
 export function openBuilder(o: any = {}) {
