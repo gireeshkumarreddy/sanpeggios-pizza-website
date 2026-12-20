@@ -105,7 +105,7 @@ export function keepCode(v: string) {
   const r = ruleOf(v), was = typedCodes().filter(k => k !== v); S.codes = r && r.combine ? was.filter(k => { const x = ruleOf(k); return x && x.combine; }) : []; S.code = v;
 }
 export function dropCode(v: string) { const l = typedCodes().filter(k => k !== v); S.code = l[0] || ''; S.codes = l.slice(1); save(); }
-const catOf = (id: string) => id.startsWith('cat:') ? (D.CATS && D.CATS[id.slice(4)]) || D.cats.find((c: any) => c.k === id.slice(4)) || null : ITEM[id];
+const catOf = (id: string) => id.startsWith('deal:') ? (DEAL[id.slice(5)] ? { n: DEAL[id.slice(5)].title } : null) : id.startsWith('cat:') ? (D.CATS && D.CATS[id.slice(4)]) || D.cats.find((c: any) => c.k === id.slice(4)) || null : ITEM[id];
 export const theBag = (): Bag => ({ lines: S.cart, unit, item: catOf, sub: r2(S.cart.reduce((a, l) => a + unit(l) * l.qty, 0)), mode: S.mode, store: S.store || null, storeNames, at: orderAt(), first: !S.orders.length, fee: R.fee, freeOver: R.freeOver });
 type Try = Result & { k: string; rule: Rule; typed: boolean };
 export function tryCode(k: string, b: Bag = theBag()): Try {
@@ -253,9 +253,11 @@ export function dealDesc(l) {
   const extra = i => { const o: string[] = []; const cr = c.c && c.c[i] && D.crusts.find(x => x.k === c.c[i]); if (cr && cr.k !== D.defCrust(null, null)) o.push(cr.n.toLowerCase()); if (c.xc && c.xc[i]) o.push('extra cheese'); if ((xs[i] || []).length) o.push(xTxt(xs[i])); return o.length ? ' + ' + o.join(', ') : ''; };
   const side = (v: any) => { v = v || {}; if (v.k === 'none') return 'No side'; const sd = D.SIDES.find(x => x.k === v.k); if (!sd) return 'Side not chosen'; return sd.n + (sd.wings ? `, ${v.f || 'flavour not chosen'}` : '') + (+v.dip > 0 ? ` + ${+v.dip > 1 ? v.dip + ' × ' : ''}${sd.dip.toLowerCase()}` : ''); };
   const own = (p: any, v: any) => { v = v || {}; if (v.c === -1) return `${p.n}: no, thanks`; const ch = (p.ch || [])[v.c]; return ch ? `${p.n}: ${ch.n}${ch.then ? ', ' + (v.f || 'flavour not chosen') : ''}` : `${p.n}: not chosen`; };
-  return d.parts.map((p, i) => p.kind === 'spec' ? `${p.n}: ${ITEM[v[i]] ? ITEM[v[i]].n : 'not chosen'}${extra(i)}` : p.kind === 'soda' ? (v[i] === 'none' ? 'No soda' : v[i] ? `2-litre ${v[i]}` : '2-litre soda not chosen') : p.kind === 'flav' ? `${p.n}: ${v[i] || 'flavour not chosen'}` : p.kind === 'side' ? side(v[i])
+  // a shared group: "Toppings: Pepperoni, Onions; Ham on the left half"; an optional one with nothing chosen is left out
+  const grp = (p: any, v: any) => { const a = D.dealPicks(d, p, v), t = [['whole', ''], ['left', ' on the left half'], ['right', ' on the right half']].map(([w, s]) => { const n = a.filter(x => x.w === w).map(x => x.c.n); return n.length ? n.join(', ') + s : ''; }).filter(Boolean).join('; '); return t ? `${p.n}: ${t}` : p.one || p.min ? `${p.n}: not chosen` : ''; };
+  return d.parts.map((p, i) => p.kind === 'group' ? grp(p, v[i]) : p.kind === 'spec' ? `${p.n}: ${ITEM[v[i]] ? ITEM[v[i]].n : 'not chosen'}${extra(i)}` : p.kind === 'soda' ? (v[i] === 'none' ? 'No soda' : v[i] ? `2-litre ${v[i]}` : '2-litre soda not chosen') : p.kind === 'flav' ? `${p.n}: ${v[i] || 'flavour not chosen'}` : p.kind === 'side' ? side(v[i])
     : p.kind === 'bread' ? (breadAns(v[i]) === 'yes' ? 'Breadsticks' : breadAns(v[i]) === 'no' ? 'No breadsticks' : 'Breadsticks not chosen') : p.kind === 'own' ? own(p, v[i])
-    : `${sz === 2 ? p.n.replace('Large p', 'P') : p.n}: ${(v[i] || ['']).filter(Boolean).join(' & ') || 'Cheese'}${extra(i)}`).join(' · ') + (c.note ? ` · Note: “${c.note}”` : '');
+    : `${sz === 2 ? p.n.replace('Large p', 'P') : p.n}: ${(v[i] || ['']).filter(Boolean).join(' & ') || 'Cheese'}${extra(i)}`).filter(Boolean).join(' · ') + (c.note ? ` · Note: “${c.note}”` : '');
 }
 export const sig = l => l.kind + '|' + l.id + '|' + JSON.stringify(l.cfg || {}) + (l.free ? '|f' : '') + (l.kind === 'fixed' ? l.n + l.unit : '');
 // K7: at most 20 of one dish on a line, the same as the item window; for more, the store takes the order by phone
@@ -274,8 +276,10 @@ export const pairsOf = id => { const P = D.pairs, it = ITEM[id]; if (P[id] && P[
 export const combosFor = (ids, n = 3) => { const out: any[] = []; for (const id of ids) for (const a of pairsOf(id)) if (ITEM[a] && !ITEM[a].off && !D.soldOut(ITEM[a], S.store) && here(ITEM[a]) && !out.includes(a) && !ids.includes(a) && !S.cart.some(l => l.id === a)) out.push(a); return out.slice(0, n); };
 export const sideName = id => D.side[id] || ITEM[id].n.toLowerCase();
 export const sideShort = id => sideName(id).replace(/^(a|an|the) /, '').replace(/^./, c => c.toUpperCase());
-// add-ons with a choice to make (wings flavour, salad dressing, dip): the customer picks it, nothing is picked for them
-export const needs = it => it && it.kind === 'simple' && it.groups ? it.groups.filter(g => g.one && g.k !== 'size' && g.ch.length > 1) : [];
+// add-ons with a choice to make (wings flavour, salad dressing, dip): the customer picks it, nothing is picked for them;
+// g.min = a list where they can take more than one, but not none
+export const needs = it => it && it.kind === 'simple' && it.groups ? it.groups.filter(g => g.k !== 'size' && (g.one ? g.ch.length > 1 : g.min)) : [];
+export const askFor = (g: any) => g.min ? W('Choose {what}', { what: g.n.toLowerCase() }) : W('Choose a {item}', { item: g.n.toLowerCase() });
 export const sideLine = (id: string, pick: any = null) => ({ kind: 'simple', id, cfg: { sel: { ...simpleCfg(ITEM[id]).sel, ...((pick && pick[id]) || {}) } }, qty: 1 });
 export const sidePrice = (id: string, pick: any = null) => unit(sideLine(id, pick));
 export const pick = a => a[Math.floor(Math.random() * a.length)];

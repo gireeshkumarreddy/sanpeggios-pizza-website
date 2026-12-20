@@ -163,7 +163,7 @@ export function model(c: Content, today = '', wd = -1) {
   const simple = (d: any) => d.kind === 'code' && d.rule === 'bogo' && d.code && d.buyCount === 1 && d.getCount === 1 && !d.getItems.length && d.getKind === 'percent';
   const bogo = live.filter(simple);
   const dishOf = (d: any): string => String(d.dish || (d.buyItems || [])[0] || '').split('@')[0];
-  const cname = (d: any) => dishOf(d)[0] === '_' || ['pizza', 'byo'].includes((D[dishOf(d)] || {}).kind) ? 'Pizza' : ((SC[dishOf(d).replace('cat:', '')] || SC[(D[dishOf(d)] || {}).section || ''] || {}).name || 'Code');
+  const cname = (d: any) => dishOf(d) === '_deal' || dishOf(d).startsWith('deal:') ? 'Deal' : dishOf(d)[0] === '_' || ['pizza', 'byo'].includes((D[dishOf(d)] || {}).kind) ? 'Pizza' : ((SC[dishOf(d).replace('cat:', '')] || SC[(D[dishOf(d)] || {}).section || ''] || {}).name || 'Code');
   const deals: Deal[] = [];
   for (const d of live) {
     const tone = tones[deals.length % tones.length], tag: string = d.tag || '';

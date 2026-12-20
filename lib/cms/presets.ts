@@ -1,6 +1,7 @@
 // Ready-made parts for the admin: the shared option groups ("Add a section"), the item templates ("Start from"),
 // and the deal types and picks the site starts with. Everything made from them stays editable.
 import { DEAL_TYPES, DEAL_PICKS } from './schema';
+import { fillBuilder } from './builder';
 
 export type Content = { toppings?: any[]; builder?: any; dishes?: any[] };
 type Opt = { name: string; prices: number[] };
@@ -13,6 +14,14 @@ export const PRESETS: [string, string, string][] = [
   ['dips', 'Dips', 'Ranch, marinara, Alfredo …'],
   ['combo', 'Make it a combo', 'Breadsticks, a drink, a dip'],
 ];
+// the same for a meal deal's picks: what goes on its pizza first
+export const DEAL_PRESETS: [string, string, string][] = [
+  ['crusts', 'Crust', 'Pick one crust'],
+  ['toppings', 'Toppings', 'Every topping, priced by size'],
+  ['pizza-sauce', 'Sauce', 'Which sauce goes on the pizza'],
+  ['dips', 'Dips', 'Ranch, marinara, Alfredo …'],
+  ['combo', 'Make it a combo', 'Breadsticks, a drink, a dip'],
+];
 const price = (c: Content, key: string, i = 0, d = 0) => { const x = (c.dishes || []).find((y) => y.key === key); const s = x && (x.sizes || [])[i]; return s && s.price > 0 ? +s.price : d; };
 export function presetGroup(which: string, c: Content): { key: string; name: string; pick: string; options: Opt[] } | null {
   const b = c.builder || {};
@@ -21,6 +30,8 @@ export function presetGroup(which: string, c: Content): { key: string; name: str
     return { key: 'additional-toppings', name: 'Additional toppings', pick: 'many', options: (c.toppings || []).filter((t) => !t.hidden && t.inBuilder !== false).map((t) => ({ name: t.name, prices: tiers.length === 4 ? tiers : [1.5, 1.75, 2.25, 2.75] })) };
   }
   if (which === 'sauces') return { key: 'sauces', name: 'Extra sauce', pick: 'many', options: (b.sauces || []).filter((s: any) => !s.hidden).map((s: any) => ({ name: 'Extra ' + String(s.name).toLowerCase() + ' sauce', prices: [0.75] })) };
+  // the sauce a pizza is made with (sauces kept for their own pizzas stay out); an empty price in the builder = no charge
+  if (which === 'pizza-sauce') return { key: 'pizza-sauce', name: 'Sauce', pick: 'one', options: fillBuilder(b).sauces.filter((s: any) => !s.hidden && !s.own).map((s: any) => ({ name: s.name, prices: (s.prices || []).some((p: any) => p > 0) ? s.prices.map((p: any) => Math.max(0, +p || 0)) : [0] })) };
   if (which === 'crusts') return { key: 'crusts', name: 'Crust', pick: 'one', options: (b.crusts || []).filter((x: any, i: number) => !i || !x.hidden).map((x: any) => ({ name: x.name, prices: [+x.add || 0] })) };
   if (which === 'dips') return { key: 'dips', name: 'Dips', pick: 'many', options: ['Ranch', 'Marinara', 'Alfredo', 'Greek vinaigrette', 'Garlic butter'].map((n) => ({ name: n, prices: [price(c, 'dip', 0, 0.75)] })) };
   if (which === 'combo') return { key: 'make-it-a-combo', name: 'Make it a combo', pick: 'many', options: [{ name: 'Breadsticks', prices: [price(c, 'breadsticks', 0, 6.99)] }, { name: '20oz drink', prices: [price(c, 'bottle', 0, 3.29)] }, { name: '2 litres soda', prices: [price(c, 'two-litre', 0, 4.79)] }, { name: 'Dip cup', prices: [price(c, 'dip', 0, 0.75)] }] };
@@ -60,5 +71,8 @@ export const DEAL_SIDES = () => ({
   ],
   dipPrice: 0.75, wingDip: 'Additional ranch dip',
 });
-// a saved setup from before the sides were in it: the sides as they are today
-export const fillDealSetup = (d: any) => { const o = { ...(d || defaultDealSetup()) }, b = DEAL_SIDES() as any; for (const k of ['sides', 'dipPrice', 'wingDip']) if (o[k] == null || (k === 'sides' && !o[k].length)) o[k] = b[k]; return o; };
+// a saved setup from before the sides were in it: the sides as they are today; a built-in pick added since goes in before “own”
+export const fillDealSetup = (d: any) => { const o = { ...(d || defaultDealSetup()) }, b = DEAL_SIDES() as any;
+  const have = new Set((o.picks || []).map((p: any) => p.key)), news = defaultDealSetup().picks.filter((p) => !have.has(p.key)), at = (o.picks || []).findIndex((p: any) => p.key === 'own');
+  if (news.length) o.picks = at < 0 ? [...(o.picks || []), ...news] : [...o.picks.slice(0, at), ...news, ...o.picks.slice(at)];
+  for (const k of ['sides', 'dipPrice', 'wingDip']) if (o[k] == null || (k === 'sides' && !o[k].length)) o[k] = b[k]; return o; };

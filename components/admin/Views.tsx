@@ -235,11 +235,12 @@ function More() {
 
 // ---------------------------------------------------------------- shared option groups (on the Menu screen)
 function Groups() {
-  const { D, A } = useAdmin(), l = sorted(D, 'group'), uses = (k: string) => all(D, 'dish').filter((d) => (d.choices || []).some((c: Doc) => c.group === k)).length;
+  const { D, A } = useAdmin(), l = sorted(D, 'group'), uses = (k: string) => all(D, 'dish').filter((d) => (d.choices || []).some((c: Doc) => c.group === k)).length, inDeals = (k: string) => all(D, 'deal').filter((d) => d.kind === 'bundle' && (d.parts || []).some((p: Doc) => p.kind === 'group' && p.group === k)).length;
+  const how = (g: Doc) => { const n = g.max > 1 ? ` up to ${g.max}` : ''; return g.pick === 'one' ? 'required, pick one' : g.pick === 'req' ? `required, pick${n || ' at least one'}` : g.pick === 'upto1' ? 'optional, pick one' : `optional, pick${n || ' any'}`; };
   return (
     <section className="card"><div className="bar"><h2 className="grow">Shared option groups</h2><button className="btn sm" type="button" onClick={() => A.edit('group', null, { isNew: true })}><Ic n="plus" />New group</button></div>
-      <p className="hint">One list of answers (Additional toppings, Dips, Sauces …) that many dishes use. Change it here and every dish using it changes. Sold out at a store (under Stock) hides that answer at that store only.</p>
-      <ul className="rows">{l.length ? l.map((g, i) => <li key={g.key} className="row"><button className="open" type="button" onClick={() => A.edit('group', g.key)}><span className="tx"><b>{g.name}</b><small>{(g.options || []).length} answers · {g.pick === 'one' ? 'pick one' : g.pick === 'upto1' ? 'pick one or none' : g.max ? `up to ${g.max}` : 'pick any'} · used by {uses(g.key)} dish{uses(g.key) === 1 ? '' : 'es'}</small></span></button><MoveBtns i={i} n={l.length} t="group" k={g.key} /></li>) : <li className="empty">None yet. Add one here, or with “Add a section” when you change a dish.</li>}</ul></section>
+      <p className="hint">One list of answers (Additional toppings, Dips, Sauces …) that many dishes and meal deals use. Change it here and every one using it changes. Sold out at a store (under Stock) hides that answer at that store only.</p>
+      <ul className="rows">{l.length ? l.map((g, i) => <li key={g.key} className="row"><button className="open" type="button" onClick={() => A.edit('group', g.key)}><span className="tx"><b>{g.name}</b><small>{(g.options || []).length} answers · {how(g)} · used by {uses(g.key)} dish{uses(g.key) === 1 ? '' : 'es'}{inDeals(g.key) ? ` and ${inDeals(g.key)} deal${inDeals(g.key) === 1 ? '' : 's'}` : ''}</small></span></button><MoveBtns i={i} n={l.length} t="group" k={g.key} /></li>) : <li className="empty">None yet. Add one here, or with “Add a section” when you change a dish.</li>}</ul></section>
   );
 }
 

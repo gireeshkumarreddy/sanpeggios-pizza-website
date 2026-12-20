@@ -4,7 +4,7 @@
 // section called something with Offer, Deal or Combo in it.
 import { D } from './engine';
 
-const DISH = (k: string) => !!k && k[0] !== '_' && !k.startsWith('cat:');
+const DISH = (k: string) => !!k && k[0] !== '_' && !k.startsWith('cat:') && !k.startsWith('deal:');
 // the dishes a deal names: what is bought, what gets cheaper, the items a % or $ off is for, the free dish, and the dish its
 // "add it for me" button puts in the bag ("any large pizza" and whole sections name no dish of their own)
 export function dealDishes(d: any): Set<string> {

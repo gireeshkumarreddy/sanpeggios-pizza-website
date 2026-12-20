@@ -7,7 +7,7 @@ import { Ic } from './Icons';
 import { CodesField } from './Codes';
 import { dealWords, dealProblem } from '@/lib/cms/deal';
 import { BUILT, thumb, options, labels, dayName, toNum, blank, setIn, getIn, spec, upload, groupOpts, type Data, type Doc } from './lib';
-import { PRESETS, TEMPLATES } from '@/lib/cms/presets';
+import { PRESETS, DEAL_PRESETS, TEMPLATES } from '@/lib/cms/presets';
 import { DEAL_TYPES, DEAL_PICKS } from '@/lib/cms/schema';
 const BUILT_DEAL = new Set<string>([...(DEAL_TYPES as string[][]), ...(DEAL_PICKS as string[][])].map((x) => x[0]));   // the built-in deal types and picks: rename or hide, never remove
 
@@ -132,7 +132,9 @@ function Field({ f, v, path, row }: { f: Doc; v: any; path: string; row?: Doc })
       if (f.from === 'dealPick' && v && !o.some((x) => x[0] === v)) o.push([v, String(v).startsWith('p.') ? 'A removed pick: choose another' : v]);   // a hidden pick still shows on the deals that use it
       // a dish that becomes a pizza starts with the cheese pizza's prices for each size
       const pick = (x: string) => { C.set(path, num ? toNum(x) : x); if (path === 'kind' && E.type === 'dish' && x === 'pizza' && !(E.val.prices || []).some((p: number) => p > 0)) C.set('prices', D.content.builder.sizes.map((z: Doc) => +z.price)); };
-      return <label className="f"><span>{f.label}</span><select value={v == null || v === '' ? String(f.def ?? '') : String(v)} onChange={(e) => pick(e.target.value)}>{f.def || (f.required && v) ? null : <option value="">{f.required ? 'Choose' : 'None'}</option>}{o.map(([k, n]) => <option key={String(k)} value={String(k)}>{n}</option>)}</select><Help f={f} /></label>;
+      // what an empty box means (none): said in words, or [field, words when that field has a value, the answer it stands for when not]
+      const none = Array.isArray(f.none) ? ((row || {})[f.none[0]] ? f.none[1] : '') : f.none || 'None', def = f.def || (none ? '' : f.none[2]);
+      return <label className="f"><span>{f.label}</span><select value={v == null || v === '' ? String(def ?? '') : String(v)} onChange={(e) => pick(e.target.value)}>{def || (f.required && v) ? null : <option value="">{f.required ? 'Choose' : none}</option>}{o.map(([k, n]) => <option key={String(k)} value={String(k)}>{n}</option>)}</select><Help f={f} /></label>;
     }
     case 'nums': {
       const l = labels(D, f, E.val), at = (i: number) => (n: number | null) => C.upd(path, (cur) => { const a = Array.isArray(cur) ? [...cur] : []; a[i] = n; return a.every((x) => x == null) ? [] : Array.from(a, (x) => x ?? null); });
@@ -218,7 +220,7 @@ function ListField({ f, v, path }: { f: Doc; v: Doc[]; path: string }) {
       </div>
     );
     const inner = K.filter((k) => visible(f.of[k], r, f.of)).map((k) => <Field key={k} f={f.of[k]} v={r[k]} path={`${p}.${k}`} row={r} />);   // a line's own fields show for its kind (a deal pick's choices)
-    const nm = r[K.find((k) => f.of[k].type === 'text')!] || (r.group ? ((D.content.groups || []).find((g: Doc) => g.key === r.group) || {}).name || '' : ''), head = nm && r.group ? nm + ' (shared)' : nm;
+    const nm = r[K.find((k) => f.of[k].type === 'text')!] || (r.group ? ((D.content.groups || []).find((g: Doc) => g.key === r.group) || {}).name || '' : ''), head = nm && r.group && (!f.of.kind || r.kind === 'group') ? nm + ' (shared)' : nm;
     if (flat) return <div key={key} className="it">{inner}{f.fixed ? null : <button className="ib rm" type="button" aria-label="Remove" onClick={() => C.rm(path, i)}><Ic n="x" /></button>}</div>;
     if (K.length <= 6 && K.every((k) => ['text', 'num'].includes(f.of[k].type))) return <div key={key} className="it"><header><b>{head}</b>{ctl(i)}</header><div className="cols">{inner}</div></div>;
     return <div key={key} className="it"><header><b>{head}</b>{ctl(i)}</header>{inner}</div>;
@@ -227,23 +229,29 @@ function ListField({ f, v, path }: { f: Doc; v: Doc[]; path: string }) {
     <div className={'lst' + (hours ? ' hours' : flat ? ' flat' : '')}>
       <span className="lb">{f.label}</span>
       {v.map(item)}
-      {f.fixed || v.length >= f.max ? null : f.presets ? <Presets path={path} /> : <button className="btn sm" type="button" onClick={() => C.add(path)}><Ic n="plus" />{f.addLabel || 'Add'}</button>}
+      {f.fixed || v.length >= f.max ? null : f.presets ? <Presets path={path} deal={f.presets === 'deal'} /> : <button className="btn sm" type="button" onClick={() => C.add(path)}><Ic n="plus" />{f.addLabel || 'Add'}</button>}
       {f.help ? <p className="hint" style={{ marginTop: 6 }}>{f.help}</p> : null}
     </div>
   );
 }
 
-// the choices of a dish: add a ready-made shared section (made the first time), or a question of the dish's own
-function Presets({ path }: { path: string }) {
+// the choices of a dish: add a ready-made shared section (made the first time), or a question of the dish's own;
+// the picks of a meal deal the same way: Crust, Toppings, Sauce …, or any other pick
+function Presets({ path, deal }: { path: string; deal?: boolean }) {
   const { D, E, A } = useEd(), C = useChange(), [busy, setBusy] = useState('');
   const add = async (which: string) => {
     setBusy(which);
     try {
       const g = await A.preset(which); if (!g) return;
-      C.upd(path, (a) => [...(a || []), { ...blank(spec(D, E.type, path).of), group: g, title: '' }]);
+      const row = { ...blank(spec(D, E.type, path).of), group: g, pick: '' };
+      if (!deal) { C.upd(path, (a) => [...(a || []), { ...row, title: '' }]); return; }
+      // crusts not made in the deal's pizza size, or kept out of deals, start left out; toppings can go on a half
+      const N = A.data(), G = (N.content.groups || []).find((x: Doc) => x.key === g) || {}, sz = (E.val.pizzaSize || 3) - 1;
+      const not = which === 'crusts' ? new Set((N.content.builder.crusts || []).filter((c: Doc) => c.noDeal || c.hidden || ((c.only || []).length && !c.only.map(Number).includes(sz))).map((c: Doc) => String(c.name).toLowerCase())) : new Set();
+      C.upd(path, (a) => [...(a || []), { ...row, kind: 'group', pick: G.pick || '', name: which === 'toppings' ? 'Toppings' : G.name || '', half: which === 'toppings', leave: (G.options || []).filter((o: Doc) => not.has(String(o.name).toLowerCase())).map((o: Doc) => o.key) }]);
     } finally { setBusy(''); }
   };
-  return <div className="presets"><span className="hint">Add a section:</span>{PRESETS.map(([k, n, h]) => <button key={k} type="button" className="btn sm" title={h} disabled={!!busy} onClick={() => add(k)}><Ic n="plus" />{busy === k ? 'Adding…' : n}</button>)}<button className="btn sm" type="button" onClick={() => C.add(path)}><Ic n="plus" />Your own question</button></div>;
+  return <div className="presets"><span className="hint">Add a section:</span>{(deal ? DEAL_PRESETS : PRESETS).map(([k, n, h]) => <button key={k} type="button" className="btn sm" title={h} disabled={!!busy} onClick={() => add(k)}><Ic n="plus" />{busy === k ? 'Adding…' : n}</button>)}<button className="btn sm" type="button" onClick={() => C.add(path)}><Ic n="plus" />{deal ? 'Add a pick' : 'Your own question'}</button></div>;
 }
 
 // ---------------------------------------------------------------- the words and pictures of a page
