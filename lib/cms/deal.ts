@@ -48,6 +48,7 @@ export function dealProblem(raw: Doc, codes = 0): string {
   const d = normalDeal(raw);
   if (d.kind === 'bundle' && !(d.price > 0)) return 'Give the deal a price.';
   if (d.kind === 'bundle') for (const p of Array.isArray(d.parts) ? d.parts : []) if (p && p.kind === 'own' && !(p.choices || []).some((c: Doc) => c && String(c.name || '').trim())) return `Give the pick “${p.name || 'Your own list of choices'}” at least one choice.`;
+  if (d.kind === 'bundle') for (const p of Array.isArray(d.parts) ? d.parts : []) if (p && p.kind === 'group' && !p.group) return `Choose the shared group for the pick “${p.name || 'Shared option group'}”.`;
   if (d.kind === 'code') {
     if (!d.rule) return 'Choose what the deal does.';
     if (!d.code && !d.auto && !codes) return 'Give the deal a code, for example PIZZA10, or switch on “Apply by itself”.';

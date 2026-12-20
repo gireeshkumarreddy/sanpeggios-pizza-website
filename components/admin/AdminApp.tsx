@@ -186,6 +186,7 @@ export default function AdminApp() {
     },
     updEd(fn) { setEd((e) => { const n = e && fn(e); edRef.current = n; return n; }); },
     editorNow: () => edRef.current,
+    data: () => DRef.current!,
   };
   // one set of functions for the whole life of the page, always running the latest code above
   const latest = useRef(actionsNow);

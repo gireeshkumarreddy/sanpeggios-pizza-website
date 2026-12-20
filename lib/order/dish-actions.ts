@@ -3,9 +3,10 @@
 // openCater and openZoom in the old site/js/app.js. The open sheet's working state (the old IS, SI, DS, SS, UP and CB)
 // travels with the sheet as its "st" prop; the builder's (the old B) is kept in dish/build.ts.
 import {
-  S, D, ITEM, DEAL, keepCode, tryCode, lineFits, dealStop, pic, clone, track, combosFor, pizzaCfg, simpleCfg, needs, lineTitle, upSeen, save, addLine, totals, money, dealDesc, nearest, here, breadAns, out,
+  S, D, ITEM, DEAL, keepCode, tryCode, lineFits, dealStop, pic, clone, track, combosFor, pizzaCfg, simpleCfg, needs, askFor, lineTitle, upSeen, save, addLine, totals, money, dealDesc, nearest, here, breadAns, out,
   STORE, dist, liveOrders,
 } from './engine';
+import { ruleItems, ruleDeals } from './deal-rules';
 import { openSheet, closeSheet, go, toast, sheetOpen, reduce } from './ui';
 import { crew, fly } from './fx';
 import { needStore } from './actions';
@@ -84,7 +85,14 @@ export function addDeal(id: string, from?: Element | null) {
       if (ask) {
         save(); simpleSheet(ask.it, null, null, { sel: ask.sel, qty: ask.qty });
         const g = needs(ask.it)[0];
-        setTimeout(() => toast({ img: ask.it.img, t: W("Choose a {item}", { item: g.n.toLowerCase() }), s: `${ask.qty > 1 ? ask.qty + ' × ' : ''}${ask.it.n} for ${d.code || d.title}${d.code ? W(", saved on your bag") : ''}.`, ms: 3600, top: true }), 380);
+        setTimeout(() => toast({ img: ask.it.img, t: askFor(g), s: `${ask.qty > 1 ? ask.qty + ' × ' : ''}${ask.it.n} for ${d.code || d.title}${d.code ? W(", saved on your bag") : ''}.`, ms: 3600, top: true }), 380);
+        return;
+      }
+      // a code for a meal deal: that deal opens, so the customer can make its choices and add it (the code waits on the bag)
+      const md = rule && !d.adds && !S.cart.some((l: any) => lineFits(l, ruleItems(rule))) ? ruleDeals(rule).map((k: string) => DEAL[k.slice(5)]).find((x: any) => x && !x.off && !x.dine && here(x)) : null;
+      if (md) {
+        save(); openDeal(md.id);
+        setTimeout(() => toast({ img: md.img, t: d.code ? W("{item} is saved on your bag", { item: d.code }) : d.title, s: W("Make your choices, then add {deal}.", { deal: md.title }), ms: 3600, top: true }), 380);
         return;
       }
       save(); closeSheet(); fly(from); setTimeout(() => crew('deal', id), 420);
@@ -162,7 +170,7 @@ export const DEF: Record<string, any[]> = { family: [null, ['Pepperoni'], null],
 export const FLAVS = () => { const g = ITEM.wings && ITEM.wings.groups.find((x: any) => x.k === 'flav'); return g ? g.ch.map((x: any) => x.n) : ['Mild Buffalo']; };
 // a combo's pizzas start as cheese pizzas; nothing else is chosen for the customer: the house pizza, the soda, the wing
 // flavour, the side and the breadsticks wait for their pick (a list of the deal's own with one answer it must have is that answer)
-export const dealCfg = (id: string) => { const d = DEAL[id] || {}, def = DEF[id], ps = d.parts || []; return { p: ps.map((p: any, i: number) => p.kind === 'top1' || p.kind === 'top2' ? (def && Array.isArray(def[i]) ? clone(def[i]) : []) : p.kind === 'side' ? {} : p.kind === 'own' ? (p.ch.length === 1 && !p.opt ? { c: 0 } : {}) : '') }; };
+export const dealCfg = (id: string) => { const d = DEAL[id] || {}, def = DEF[id], ps = d.parts || []; return { p: ps.map((p: any, i: number) => p.kind === 'top1' || p.kind === 'top2' ? (def && Array.isArray(def[i]) ? clone(def[i]) : []) : p.kind === 'side' ? {} : p.kind === 'group' ? { g: p.one && p.ch.length === 1 ? [p.ch[0].k] : [] } : p.kind === 'own' ? (p.ch.length === 1 && !p.opt ? { c: 0 } : {}) : '') }; };
 // the first choice of a meal deal still to make: its place in the deal and what to ask for ("a soda")
 export function dealNeeds(d: any, cfg: any): { i: number; t: string } | null {
   const p = (cfg && cfg.p) || [];
@@ -173,6 +181,7 @@ export function dealNeeds(d: any, cfg: any): { i: number; t: string } | null {
     if (x.kind === 'flav' && !v) return { i, t: W("a flavour") };
     if (x.kind === 'bread' && !breadAns(v)) return { i, t: W("breadsticks or none") };
     if (x.kind === 'side') { const sd = D.SIDES.find((s: any) => s.k === (v || {}).k); if (!(v || {}).k) return { i, t: W("a side") }; if (sd && sd.wings && !v.f) return { i, t: W("a wing flavour") }; }
+    if (x.kind === 'group' && (x.one || x.min) && x.ch.some((c: any) => !out(c)) && !D.dealPicks(d, x, v).some((y: any) => !out(y.c))) return { i, t: x.n.toLowerCase() };
     if (x.kind === 'own') { const c = (v || {}).c; if (c == null) return { i, t: x.n.toLowerCase() }; const ch = x.ch[c]; if (ch && ch.then && !v.f) return { i, t: ch.then === 'soda' ? W("a soda") : W("a flavour") }; }
   }
   return null;

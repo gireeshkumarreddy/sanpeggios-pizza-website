@@ -3,7 +3,7 @@
 import { fillBuilder, SAUCE_LOOKS, OWN_SAUCES, CHEESES } from '@/lib/cms/builder';
 import { setWords } from '@/lib/cms/words';
 import { normalDeal, PIZZA_KEYS } from '@/lib/cms/deal';
-import { makeRule } from './deal-rules';
+import { makeRule, isDealKey } from './deal-rules';
 import { stockMap, refOf, isOut, leftOf, priceAt, soldAt, type StockMap } from '@/lib/cms/stock';
 
 // createMenu(cms): the built-in menu with the owner's CMS content applied (the same on the server and in the browser)
@@ -185,6 +185,10 @@ export function createMenu(cms?: any): any {
     { k: 't6', n: 'Traditional wings, 6 pcs', add: 4.99, wings: true, dip: 'Ranch' }, { k: 'b12', n: 'Boneless wings, 12 pcs', add: 6.49, wings: true, dip: 'Ranch' }, { k: 't12', n: 'Traditional wings, 12 pcs', add: 10, wings: true, dip: 'Ranch' }];
   const DIP = .75;   // the starting value; SP.DIP once the CMS is read
   const dealSize = d => d && d.size != null ? d.size : 2;
+  // a shared group in a deal (Crust, Toppings, Sauce …): the answers chosen that are still offered, where each goes, and its price at the deal's pizza size
+  // (cfg.p[i].g: an answer's key, or "key|left" / "key|right" for one half, at half the price)
+  const halfP = p => Math.floor(p * PZ.half + 1e-9) / 100;
+  const dealPicks = (d, pt, v) => ((v && Array.isArray(v.g) && v.g) || []).map(e => { const [k, w0] = xPart(e), c = pt.ch.find(x => x.k === k), w = pt.half ? w0 : 'whole'; if (!c) return null; const p = choiceP(c, dealSize(d)); return { e, c, w, p: w === 'whole' ? p : halfP(p) }; }).filter(Boolean);
   function dealPrice(l) {
     const d = DEAL[l.id]; if (!d) return 0; const c = l.cfg || {}, sz = dealSize(d); let p = d.price + extrasP(l, sz);
     Object.values<any>(c.c || {}).forEach(k => { const cr = crusts.find(x => x.k === k); if (cr && crustOK(cr, null, sz)) p += crustAdd(cr, null); });
@@ -194,6 +198,7 @@ export function createMenu(cms?: any): any {
       const v = (c.p || [])[i] || {};
       if (pt.kind === 'side') { const sd = SIDES.find(x => x.k === v.k); if (sd) p += sd.add + (+v.dip > 0 ? Math.min(+v.dip, 9) * SP.DIP : 0); }
       if (pt.kind === 'own') { const ch = (pt.ch || [])[v.c]; if (ch) p += ch.add || 0; }
+      if (pt.kind === 'group') dealPicks(d, pt, v).forEach(x => { p += x.p; });
     });
     return r2(p);
   }
@@ -220,7 +225,7 @@ export function createMenu(cms?: any): any {
   }
 
   const SP: any = {
-    items, tops, sizes, house, deals, codes, promos, stores, cats, mcat, catering, byo, crusts, ITEM, DEAL, r2, PZ, SAUCE, CHEESE, defSauce, defCheese, defCrust, sauceLook, cheeseLook, crustLook, sauceP, cheeseP, choiceP, choiceOK, sizesOf, sizeOK, crustOK, crustAdd, SIDES, DIP, dealSize, pizzaCfg, simpleCfg, unit, topP, topAt, topOK, dealExtras, xPart, crustN,
+    items, tops, sizes, house, deals, codes, promos, stores, cats, mcat, catering, byo, crusts, ITEM, DEAL, r2, PZ, SAUCE, CHEESE, defSauce, defCheese, defCrust, sauceLook, cheeseLook, crustLook, sauceP, cheeseP, choiceP, choiceOK, sizesOf, sizeOK, crustOK, crustAdd, SIDES, DIP, dealSize, dealPicks, halfP, pizzaCfg, simpleCfg, unit, topP, topAt, topOK, dealExtras, xPart, crustN,
     wingDip: 'Additional ranch dip',
     sauces: ['Homemade red', 'Alfredo', 'BBQ', 'Pesto', 'Mild Buffalo', 'Tikka masala'],
     cheeses: ['Regular', 'Light', 'Extra', 'None'],
@@ -294,7 +299,7 @@ export function createMenu(cms?: any): any {
   const fill = (a, list) => { a.length = 0; a.push(...list); };
   const same = (o, n) => { Object.keys(o).forEach(k => delete o[k]); Object.assign(o, n); };
   // the dish a deal's picture and "add it for me" button use: the first single dish, or a cheese pizza for "any large pizza"
-  const dishOf = k => k === '_pizza' || k[0] === '_' ? 'cheese' : k.startsWith('cat:') ? '' : k.split('@')[0];
+  const dishOf = k => isDealKey(k) ? '' : k === '_pizza' || k[0] === '_' ? 'cheese' : k.startsWith('cat:') ? '' : k.split('@')[0];
   const firstDish = d => d.dish && d.dish[0] !== '_' ? d.dish : dishOf((d.buyItems || [])[0] || (d.items || [])[0] || 'cat:');
   // what the deal's button puts in the bag: [dish, how many, its size]; nothing when the customer has a whole section to choose from
   const bagAdds = (d, IT) => {
@@ -310,6 +315,11 @@ export function createMenu(cms?: any): any {
     const GRP = Object.fromEntries((c.groups || []).filter(g => g && g.key).map(g => [g.key, g]));
     // a shared answer's prices: an empty box (-1) is the first price there is; all the same = one price for every size
     const fillP = (p) => { const a = (p || []).map(Number), f = a.find(x => x >= 0); if (f == null) return []; const o = a.map(x => (x >= 0 ? x : f)); return o.every(x => x === o[0]) ? [o[0]] : o; };
+    const ansOf = (o) => ({ n: o.name, ...(o.ref ? { ref: o.ref } : {}), ...(o.prices && o.prices.length ? { p: o.prices.length === 1 ? +o.prices[0] : o.prices.map(Number) } : {}), ...(o.sizes && o.sizes.length ? { only: o.sizes.map(Number) } : {}) });
+    // a shared group's answers, less the ones left out here
+    const sharedOf = (sh, out) => { const leave = new Set(out || []); return (sh.options || []).filter(o => o && o.name && !leave.has(o.key)).map(o => ({ ...o, prices: fillP(o.prices), ref: 'opt:' + sh.key + ':' + o.key })); };
+    // how many the customer picks: exactly one, at least one (min), one or none, or any
+    const howOf = (pick, max) => pick === 'one' ? { one: true } : pick === 'upto1' ? { max: 1 } : { ...(max > 1 ? { max } : {}), ...(pick === 'req' ? { min: 1 } : {}) };
     const firstSauce = ((c.builder.sauces || []).find(x => x && x.name && !x.hidden) || { name: 'Homemade red' }).name;
     const LEG = { wings: 'wings', breads: 'wings', salads: 'wings', extras: 'wings', pastas: 'pasta', calzones: 'pasta', subs: 'pasta', desserts: 'sweets', beverages: 'sweets' };
     const its = [...c.dishes].sort(by).filter(d => CAT[d.section]).map(d => {
@@ -323,11 +333,9 @@ export function createMenu(cms?: any): any {
         if (sz.length) i.groups.push({ k: 'size', n: 'Size', one: true, ch: sz.map(x => ({ n: x.name, p: num(x.price, 0) })) });
         (d.choices || []).forEach((g, gi) => {
           // a shared group (Additional toppings, Dips …): its answers, less the ones this dish leaves out; its own price for this dish where set
-          const sh = g.group && GRP[g.group], leave = new Set(g.leave || []);
-          const src = sh ? (sh.options || []).filter(o => o && o.name && !leave.has(o.key)).map(o => ({ ...o, prices: fillP(o.prices), ref: 'opt:' + sh.key + ':' + o.key })) : (g.options || []);
-          const ch = src.filter(o => o.name).map(o => ({ n: o.name, ...(o.ref ? { ref: o.ref } : {}), ...(o.prices && o.prices.length ? { p: o.prices.length === 1 ? +o.prices[0] : o.prices.map(Number) } : {}), ...(o.sizes && o.sizes.length ? { only: o.sizes.map(Number) } : {}) }));
+          const sh = g.group && GRP[g.group], src = sh ? sharedOf(sh, g.leave) : (g.options || []), ch = src.filter(o => o.name).map(ansOf);
           const pick = g.pick || (sh && sh.pick) || 'many', max = num(g.max ?? (sh && sh.max), 0);
-          if (ch.length) i.groups.push({ k: g.key || 'c' + gi, n: g.title || (sh && sh.name) || 'Choices', ...(pick === 'one' ? { one: true } : pick === 'upto1' ? { max: 1 } : max > 1 ? { max } : {}), ch });
+          if (ch.length) i.groups.push({ k: g.key || 'c' + gi, n: g.title || (sh && sh.name) || 'Choices', ...howOf(pick, max), ch });
         });
         if (!i.groups.length || !i.groups[0].one || !i.groups[0].ch.some(x => choiceP(x, 0) > 0)) return null;
       }
@@ -343,21 +351,24 @@ export function createMenu(cms?: any): any {
       ...(x.notFor && x.notFor.length ? { not: x.notFor } : {}), ...(x.dishAdds && x.dishAdds.some(y => y && y.dish) ? { per: Object.fromEntries(x.dishAdds.filter(y => y && y.dish).map(y => [y.dish, num(y.add, 0)])) } : {}) }));
     const PICK = Object.fromEntries(((c.dealSetup && c.dealSetup.picks) || []).filter(x => x && x.key).map(x => [x.key, x]));
     const day = SP.today(), wd = SP.wday();
-    const cd = {}, pm = {};
+    // a deal's pick that uses a shared group: its answers made at the deal's pizza size, known by their own ids so a saved bag keeps them
+    const groupPart = (p, size) => { const sh = GRP[p.group]; if (!sh) return null; const how: any = howOf(p.pick || sh.pick || 'many', num(p.max ?? sh.max, 0)), ch = sharedOf(sh, p.leave).map(o => ({ k: o.key || o.name, ...ansOf(o) })).filter(o => choiceOK(o, size)); return { n: p.name || sh.name, kind: 'group', ...how, ...(p.half && !how.one && how.max !== 1 ? { half: true } : {}), ch }; };
+    const cd = {}, pm = {}, MD = Object.fromEntries(c.deals.map(d => ['deal:' + d.key, d]));
     const ds = [...c.deals].sort(by).map(d0 => {
       const d = normalDeal(d0), ended = d.hidden || (d.starts && d.starts > day) || (d.ends && d.ends < day), today = !d.days.length || d.days.map(Number).includes(wd), live = !ended && (d.kind === 'dine' || today);
-      const x: any = { id: d.key, ad: d.photo && d.photo.url ? 'u:' + d.photo.url : d.ad || null, img: d.image || (d.kind === 'code' ? (IT[firstDish(d)] || {}).img || null : 'pepperoni'), title: d.title, tag: d.tag || '', line: d.line || '', off: !live, days: d.days.map(Number), from: d.from || '', until: d.until || '', modes: d.modes };
+      const x: any = { id: d.key, ad: d.photo && d.photo.url ? 'u:' + d.photo.url : d.ad || null, img: d.image || (d.kind === 'code' ? (IT[firstDish(d)] || {}).img || (MD[[...d.buyItems, ...d.items, ...d.include].find(isDealKey)] || {}).image || null : 'pepperoni'), title: d.title, tag: d.tag || '', line: d.line || '', off: !live, days: d.days.map(Number), from: d.from || '', until: d.until || '', modes: d.modes };
       if (d.price != null && d.kind !== 'code') x.price = +d.price; if (d.was) x.was = +d.was; if (d.chefLine) x.chef = d.chefLine;
       if (d.stores.length) x.only = d.stores;
       if (d.kind === 'bundle') {
         // a pick of the deal's own ("Your own list of choices"): its answers, each with an extra price, and a flavour to ask after it
         // a pick saved under Deal types and picks ("p.<key>") is a list of choices like the deal's own
-        x.parts = (d.parts || []).map(p0 => { const sv = String(p0.kind || '').startsWith('p.') ? PICK[p0.kind.slice(2)] : null; if (String(p0.kind || '').startsWith('p.') && !sv) return null; const p = sv ? { ...p0, kind: 'own', optional: sv.optional, choices: sv.choices } : p0; return p.kind !== 'own' ? { n: p.name, kind: p.kind }
+        x.size = d.pizzaSize >= 1 && d.pizzaSize <= 4 ? d.pizzaSize - 1 : 2;
+        x.parts = (d.parts || []).map(p0 => { if (p0.kind === 'group') return groupPart(p0, x.size); const sv = String(p0.kind || '').startsWith('p.') ? PICK[p0.kind.slice(2)] : null; if (String(p0.kind || '').startsWith('p.') && !sv) return null; const p = sv ? { ...p0, kind: 'own', optional: sv.optional, choices: sv.choices } : p0; return p.kind !== 'own' ? { n: p.name, kind: p.kind }
           : { n: p.name, kind: 'own', opt: !!p.optional, ch: (p.choices || []).filter(o => o && o.name).map(o => ({ n: o.name, add: num(o.add, 0), ...(o.then === 'flav' || o.then === 'soda' ? { then: o.then } : {}) })) }; }).filter(Boolean)
-          .filter(p => p.kind !== 'own' || p.ch.length);
+          .filter(p => (p.kind !== 'own' && p.kind !== 'group') || p.ch.length);
         // Family night's ad promises breadsticks: with no side or breadsticks pick of its own, the customer still says yes or no
         if (d.key === 'family' && !x.parts.some(p => p.kind === 'side' || p.kind === 'bread')) x.parts.push({ n: 'Breadsticks', kind: 'bread' });
-        x.size = d.pizzaSize >= 1 && d.pizzaSize <= 4 ? d.pizzaSize - 1 : 2; if (!(x.price > 0)) x.off = true;
+        if (!(x.price > 0)) x.off = true;
       }
       if (d.modes.length === 1 && d.modes[0] === 'dinein') x.dine = true;   // at the counter only: shown, never ordered online
       if (d.kind === 'code') {

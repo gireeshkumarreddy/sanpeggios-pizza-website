@@ -92,10 +92,11 @@ const OPT: Record<string, (D: Data) => Opt[]> = {
   dish: (D) => sorted(D, 'category').flatMap((c) => sorted(D, 'dish').filter((d) => d.section === c.key).map((d) => [d.key, d.name] as Opt)),
   topping: (D) => sorted(D, 'topping').map((t) => [t.key, t.name]),
   sauce: (D) => D.content.builder.sauces.map((s: Doc) => [s.name, s.name]),
-  // whole sections, pizzas by size, and every dish (with each of its sizes)
+  // whole sections, pizzas by size, the meal deals, and every dish (with each of its sizes)
   dishOrGroup: (D) => {
     const C = sorted(D, 'category').filter((c) => c.key !== 'build'), G = 'Whole menu sections', Z = 'Pizzas by size', SZ = ['small', 'medium', 'large', 'X-large'];
     return [...C.map((c) => ['cat:' + c.key, `Everything in ${c.name}`, G, `anything in ${c.name}`] as Opt), ['_pizza', 'Any pizza', Z, 'any pizza'], ...['_small', '_medium', '_large', '_xlarge'].map((k, i) => [k, `Any ${SZ[i]} pizza`, Z, `any ${SZ[i]} pizza`] as Opt),
+      ['_deal', 'Any meal deal', 'Deals', 'any meal deal'], ...sorted(D, 'deal').filter((d) => d.kind === 'bundle').map((d) => ['deal:' + d.key, d.title, 'Deals', d.title] as Opt),
       ...sorted(D, 'category').flatMap((c) => sorted(D, 'dish').filter((d) => d.section === c.key).flatMap((d) => { const z = d.kind === 'simple' ? d.sizes || [] : []; return [[d.key, z.length > 1 ? `${d.name}, any size` : d.name, c.name, d.name] as Opt, ...(z.length > 1 ? z.map((s: Doc, i: number) => [`${d.key}@${i}`, `${d.name}, ${s.name}`, c.name, `${s.name} ${d.name}`] as Opt) : [])]; }))];
   },
   day: () => [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [0, 'Sunday']],
@@ -104,7 +105,7 @@ const OPT: Record<string, (D: Data) => Opt[]> = {
   dishSizeIndex: () => [0, 1, 2, 3, 4, 5].map((i) => [i, `Size ${i + 1}`]),
   group: (D) => sorted(D, 'group').map((g) => [g.key, g.name]),
   // the deal lists: the built-in ones under their own names, then the owner's own (hidden ones left out)
-  dealPick: (D) => ((D.content.dealSetup || {}).picks || []).filter((p: Doc) => !p.hidden).map((p: Doc) => [/^(spec|top1|top2|side|bread|soda|flav|own)$/.test(p.key) ? p.key : 'p.' + p.key, p.name]),
+  dealPick: (D) => ((D.content.dealSetup || {}).picks || []).filter((p: Doc) => !p.hidden).map((p: Doc) => [/^(spec|top1|top2|side|bread|soda|flav|group|own)$/.test(p.key) ? p.key : 'p.' + p.key, p.name]),
   dealType: (D) => ((D.content.dealSetup || {}).types || []).filter((p: Doc) => !p.hidden).map((p: Doc) => [p.key === p.as || ['bundle', 'code', 'dine'].includes(p.key) ? p.key : `${p.as}~${p.key}`, p.name]),
 };
 // the answers of one shared group (for "Leave out of this dish")

@@ -29,6 +29,7 @@ export type Actions = {
   remove(): Promise<void>;
   updEd(fn: (e: Editor) => Editor): void;
   editorNow(): Editor | null;
+  data(): Data;
   // a store's stock: one dish, topping or shared answer at one store
   stock(store: string, ref: string, set: Doc, msg: string, undo?: Doc): Promise<void>;
   // a shared group from a preset (made the first time), and a new dish filled from a template

@@ -25,10 +25,16 @@ export function makeRule(raw: Doc, o: { freeOver: number } = { freeOver: 40 }): 
   } as Rule;
 }
 
-// ------------------------------------------------------------------ which items: a dish, a dish in one size ("wings@1"), a menu section ("cat:wings"), a pizza size ("_large"), any pizza ("_pizza")
+// ------------------------------------------------------------------ which items: a dish, a dish in one size ("wings@1"), a menu section ("cat:wings"), a pizza size ("_large"), any pizza ("_pizza"), a meal deal ("deal:family"), any meal deal ("_deal")
 const isPizza = (l: any) => l.kind === 'pizza' || l.kind === 'byo';
+export const isDealKey = (k: string) => k === '_deal' || k.startsWith('deal:');
+// the items a rule is about, and the meal deals among them
+export const ruleItems = (r: Rule): string[] => [...(r.kind === 'bogo' ? [...r.buy, ...r.get] : []), ...((r.kind === 'percent' || r.kind === 'amount') && r.scope === 'items' ? r.items : []), ...r.include];
+export const ruleDeals = (r: Rule): string[] => ruleItems(r).filter(isDealKey);
 export function matches(l: any, key: string, item: (id: string) => any): boolean {
-  if (l.free || l.kind === 'deal' || l.kind === 'fixed') return false;
+  if (l.free || l.kind === 'fixed') return false;
+  if (l.kind === 'deal') return key === '_deal' || key === 'deal:' + l.id;
+  if (isDealKey(key)) return false;
   if (key === '_pizza') return isPizza(l);
   if (key[0] === '_') return isPizza(l) && l.cfg.size === PIZZA_KEYS.indexOf(key);
   if (key.startsWith('cat:')) { const it = item(l.id); return !!it && it.mc === key.slice(4); }
@@ -42,7 +48,7 @@ type Piece = { id: string; l: any; p: number };
 function pieces(bag: Bag, keys: string[] | null, used?: Set<string>, not = false): Piece[] {
   const out: Piece[] = [];
   bag.lines.forEach((l) => {
-    if (l.free || (keys ? l.kind === 'deal' || l.kind === 'fixed' || any(l, keys, bag.item) === not : false)) return;
+    if (l.free || (keys ? l.kind === 'fixed' || (not && l.kind === 'deal') || any(l, keys, bag.item) === not : false)) return;   // “everything except …” leaves meal deals out
     const p = bag.unit(l); for (let i = 0; i < l.qty; i++) { const id = `${l.uid}#${i}`; if (!used || !used.has(id)) out.push({ id, l, p }); }
   });
   return out;
@@ -73,7 +79,9 @@ function gate(r: Rule, b: Bag): string {
   const m = modeProblem(r.modes.length ? r.modes : r.kind === 'delivery' ? ['delivery'] : [], b.mode); if (m) return m;
   if (r.newOnly && !b.first) return W('only works on your first website order');
   const t = timeProblem(r as any, b.at); if (t) return t;
-  if (!r.combine && b.lines.some((l) => l.kind === 'deal')) return W('can’t be used with a meal deal');
+  // alone on the order: no meal deal beside it, but the meal deals it is made for are fine
+  const mine = ruleDeals(r), other = r.combine ? null : b.lines.find((l) => l.kind === 'deal' && !any(l, mine, b.item));
+  if (other) { const d = mine.length ? b.item('deal:' + other.id) : null; return d ? W('can’t be used with {deal}', { deal: d.n }) : W('can’t be used with a meal deal'); }
   if (r.over > 0 && b.sub < r.over) return r.kind === 'delivery' ? `needs ${money(r.over - b.sub)} more for free delivery` : `needs ${money(r.over - b.sub)} more in your bag`;
   if (r.max > 0 && b.sub > r.max) return `works on orders up to ${money(r.max)}`;
   if (r.include.length && !b.lines.some((l) => any(l, r.include, b.item))) return `needs ${and(r.include.map((k: string) => itemName(k, b.item)), 'or')} in your bag`;
@@ -82,7 +90,8 @@ function gate(r: Rule, b: Bag): string {
 
 // the name of a dish or group in a message ("12 pcs Boneless wings", "a large pizza")
 export function itemName(k: string, item: (id: string) => any): string {
-  if (k === '_pizza') return W('a pizza'); const s = PIZZA_KEYS.indexOf(k); if (s >= 0) return [W('a small pizza'), W('a medium pizza'), W('a large pizza'), W('an X-large pizza')][s];
+  if (k === '_pizza') return W('a pizza'); if (k === '_deal') return W('a meal deal'); if (isDealKey(k)) { const d = item(k); return d ? d.n : W('its meal deal'); }
+  const s = PIZZA_KEYS.indexOf(k); if (s >= 0) return [W('a small pizza'), W('a medium pizza'), W('a large pizza'), W('an X-large pizza')][s];
   if (k.startsWith('cat:')) { const c = item('cat:' + k.slice(4)); return c ? W('something from {section}', { section: c.n }) : W('something else'); }
   const [id, size] = k.split('@'), it = item(id); if (!it) return W('its dish');
   const g = size != null && it.groups && it.groups.find((x: any) => x.k === 'size'), z = g && g.ch[+size]; return z ? `${z.n} ${it.n}` : it.n;
