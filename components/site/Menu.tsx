@@ -6,11 +6,16 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { scope, cl, reduced } from '@/lib/site/scope';
 import { add as addToBag } from '@/lib/site/bag';
 import { W } from '@/lib/cms/words';
+import { pic, fit } from '@/lib/site/pics';
 
 export type WheelItem = { ring: string; kick: string; title: string; desc: string; price: string; img: string; href: string; cta: string };
 export type PieData = { n: string; d: string; x: number; g: string; img: string; shown: string };
 const money = (v: number) => '$' + v.toFixed(2);
 const abs = (u: string) => (u.startsWith('assets/') ? '/' + u : u);
+// how wide the pictures are drawn: the dish in the wheel, a pizza in the lineup, the pizza in "watch it build"
+const DISH = '(max-width: 590px) 63vw, (max-width: 899px) 370px, (max-width: 1440px) 29.5vw, 425px';
+const PIE = '(max-width: 366px) 220px, (max-width: 599px) 60vw, (max-width: 814px) 220px, (max-width: 1555px) 27vw, 420px';
+const WIB = '(max-width: 487px) 78vw, (max-width: 899px) 380px, (max-width: 1212px) 35.2vw, 420px';
 const tokens = (d: string) => d.split(/,\s*|\s+&\s+|\s+and\s+/i).map(t => t.replace(/^and\s+/i, '').trim()).filter(Boolean);
 
 // letters flip in, words never break apart; the last word of a multi-word title is drawn as an outline
@@ -56,7 +61,7 @@ function DishImg({ d, onGone }: { d: Dish; onGone: (id: number) => void }) {
     a.onfinish = () => onGone(d.id);
     return () => { a.onfinish = null; };
   }, [d.leaving, d.id, onGone]);
-  return <img ref={ref} className={'mw-img' + (d.first ? ' drop' : '')} src={d.src} alt={d.alt} decoding="async" {...(d.first ? { width: 1300, height: 1301, fetchPriority: 'high' as const } : {})} />;
+  return <img ref={ref} className={'mw-img' + (d.first ? ' drop' : '')} {...pic(d.src, DISH)} alt={d.alt} decoding="async" {...(d.first ? { width: 1300, height: 1301, fetchPriority: 'high' as const } : {})} />;
 }
 
 export function MenuWheel({ wheel, kick, title, desc, spin, go, dish }: WheelProps) {
@@ -218,7 +223,8 @@ function WatchItBuild({ open, onClose }: { open: Wib | null; onClose: () => void
     const tk = tokens(open.pie.d), all = ['Dough, sauce & cheese', ...tk], per = reduce ? 0 : 820, n = tk.length, PER = Math.max(6, Math.round(64 / Math.max(n, 1)));
     setSteps(all.map(t => ({ t, on: false, done: false })));
     const mark = (j: number, k: 'on' | 'done') => setSteps(s => s.map((x, i) => (i === j ? { ...x, [k]: true } : x)));
-    fin.onload = redraw; fin.src = open.pie.img; redraw();
+    // the finished pizza at the size the canvas is shown (never more than the canvas itself)
+    fin.onload = redraw; fin.src = fit(open.pie.img, Math.min(c.width, (stage.current ? stage.current.clientWidth : c.width) * devicePixelRatio)); redraw();
     mark(0, 'on'); S.later(() => mark(0, 'done'), per * .6);
     tk.forEach((t, j) => S.later(() => {
       mark(j + 1, 'on');
@@ -238,7 +244,7 @@ function WatchItBuild({ open, onClose }: { open: Wib | null; onClose: () => void
         <div className="wib-copy"><p className="kicker wib-kick">{p ? p.g + (p.x ? ` · +$${p.x}` : '') : ''}</p>
           <h2 id="wib-title">{p ? <>{words.slice(0, -1).join(' ') || p.n}{p.n.includes(' ') ? <> <em>{words[words.length - 1]}</em></> : null}</> : <>Watch it <em>{W("build.")}</em></>}</h2>
           <ol className="wib-steps">{steps.map((s, i) => <li key={(p ? p.n : '') + run + '-' + i} className={[s.on ? 'on' : '', s.done ? 'done' : ''].filter(Boolean).join(' ') || undefined}>{s.t}</li>)}</ol></div>
-        <div className="wib-stage" ref={stage}><img className="wib-base" src="/assets/img/cheese-pie.webp" alt="" /><canvas className="wib-canvas" width={900} height={900} ref={cv}></canvas><div className="wib-drop" ref={drop}></div></div>
+        <div className="wib-stage" ref={stage}><img className="wib-base" {...pic('/assets/img/cheese-pie.webp?v=44', WIB)} alt="" /><canvas className="wib-canvas" width={900} height={900} ref={cv}></canvas><div className="wib-drop" ref={drop}></div></div>
         <div className="wib-side"><p className="wib-price">{open ? money(open.price) : ''}</p><p className="wib-size">{open ? open.sizeLabel : ''}</p>
           <p className="pills"><button type="button" className={'pill pill-red wib-add' + (added ? ' added' : '')} onClick={() => { if (!open) return; pick(`${open.pie.n} · ${open.sizeLabel}`, open.price, open.pie.img, stage.current); flash(); }}>{W("Add to my picks")}{' '}<span aria-hidden="true">+</span></button>
             <button type="button" className="pill pill-line wib-replay" onClick={() => setRun(r => r + 1)}>{W("Replay")}{' '}<span aria-hidden="true">↻</span></button></p></div>
@@ -329,7 +335,7 @@ export function PizzaLineup({ pies, sizes, specialty, gourmet, watch, addLabel, 
           </div>
         </div>
         <div className="mpz-track" tabIndex={0} aria-roledescription="carousel" aria-label="Specialty and gourmet pizzas. Use the arrow keys to roll them." ref={track}>
-          <div className="mpz-rail">{pies.map((x, i) => <button type="button" className="mpz-pie" data-i={i} tabIndex={-1} aria-label={x.n} aria-current={cur === i ? 'true' : 'false'} key={i}><img src={x.shown} alt="" loading={i < 3 ? 'eager' : 'lazy'} draggable={false} /></button>)}</div>
+          <div className="mpz-rail">{pies.map((x, i) => <button type="button" className="mpz-pie" data-i={i} tabIndex={-1} aria-label={x.n} aria-current={cur === i ? 'true' : 'false'} key={i}><img {...pic(x.shown, PIE)} alt="" loading="lazy" draggable={false} /></button>)}</div>
           <button type="button" className="mpz-arrow mpz-prev" aria-label="Previous pizza" onClick={() => api.current && api.current.goTo(curRef.current - 1)}><span aria-hidden="true">‹</span></button>
           <button type="button" className="mpz-arrow mpz-next" aria-label="Next pizza" onClick={() => api.current && api.current.goTo(curRef.current + 1)}><span aria-hidden="true">›</span></button>
         </div>

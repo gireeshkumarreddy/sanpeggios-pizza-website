@@ -5,6 +5,7 @@ import { Jump } from '@/lib/site/markup';
 import { t, img } from '@/lib/site/texts';
 import { money } from '@/lib/site/model';
 import { pageData, pageMeta } from '@/lib/site/page';
+import { pic } from '@/lib/site/pics';
 
 export const revalidate = 10;
 const SLUG = 'build';
@@ -29,9 +30,9 @@ export default async function Build() {
         <div className="wrap">
           <SecHead kicker="Not sure yet?" h2="Or pick a *favourite.*" />
           <div className="bd-links">
-            <a className="bd-link rv" href="/menu#m-pies"><img src="/assets/img/favs/supreme.webp?v=9" alt="" loading="lazy" /><span><b>Specialty &amp; gourmet</b>{site.specialty.length + site.gourmet.length} house pizzas, one price per size</span><i className="pill pill-red">Menu <b></b></i></a>
-            <a className="bd-link rv" href="/catering"><img src="/assets/img/menu/wings.webp" alt="" loading="lazy" /><span><b>Catering</b>Feeding a crowd? Party pizzas from {from}</span><i className="pill pill-red">Catering <b></b></i></a>
-            <a className="bd-link rv" href="/offers"><img src="/assets/img/pizza-m.webp" alt="" loading="lazy" /><span><b>This week’s deals</b>Spin the pizza for 50% off and more</span><i className="pill pill-red">Offers <b></b></i></a>
+            <a className="bd-link rv" href="/menu#m-pies"><img {...pic('/assets/img/favs/supreme.webp?v=9', '92px')} alt="" loading="lazy" /><span><b>Specialty &amp; gourmet</b>{site.specialty.length + site.gourmet.length} house pizzas, one price per size</span><i className="pill pill-red">Menu <b></b></i></a>
+            <a className="bd-link rv" href="/catering"><img {...pic('/assets/img/menu/wings.webp', '92px')} alt="" loading="lazy" /><span><b>Catering</b>Feeding a crowd? Party pizzas from {from}</span><i className="pill pill-red">Catering <b></b></i></a>
+            <a className="bd-link rv" href="/offers"><img {...pic('/assets/img/pizza-m.webp', '92px')} alt="" loading="lazy" /><span><b>This week’s deals</b>Spin the pizza for 50% off and more</span><i className="pill pill-red">Offers <b></b></i></a>
           </div>
         </div>
       </section>

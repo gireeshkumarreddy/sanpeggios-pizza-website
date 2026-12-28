@@ -2,6 +2,7 @@
 // and the admin. Falls back to the copy built into the site (content.json), so a page is never blank.
 import BUILT_IN_JSON from './content.json';
 import { QUERY } from './query';
+import { forPublic } from './public';
 
 export const PROJECT = '2d40mtza';
 export const API = 'v2025-02-19';
@@ -75,7 +76,7 @@ async function ask(host: string, { token = '', wait = 6000, revalidate = 10 }: L
 // the copy built into the site, used when the store cannot be reached (a fresh copy each time, so nothing changes it)
 export const builtIn = (): Content => JSON.parse(JSON.stringify(BUILT_IN));
 
-// for pages: the content, or the built-in copy when the store cannot be reached
+// for pages: the public copy of the content (lib/cms/public.ts), or of the built-in copy when the store cannot be reached
 export async function content(): Promise<Content> {
-  try { return await load({ wait: 4000 }); } catch (e) { console.error('content', (e as Error).message); return builtIn(); }
+  try { return forPublic(await load({ wait: 4000 })); } catch (e) { console.error('content', (e as Error).message); return forPublic(builtIn()); }
 }

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { add as addToBag, getSP } from '@/lib/site/bag';
 import { ORDER } from '@/lib/site/links';
 import { W } from '@/lib/cms/words';
+import { pic } from '@/lib/site/pics';
 
 type Size = { inches: string; name: string; price: number; top: number };
 type Rule = { k: string; add: number; only?: number[] };
@@ -12,6 +13,7 @@ type Props = { sizes: Size[]; crusts: { key: string; name: string; note: string 
 type Drop = { id: number; name: string; src: string; style: React.CSSProperties; out: boolean };
 
 const money = (v: number) => '$' + v.toFixed(2);
+const PIE = '(max-width: 899px) 93vw, (max-width: 1420px) 43vw, 610px';   // the pizza at its biggest size fills the ring
 const FILE: Record<string, string> = Object.fromEntries(Object.entries({ Pepperoni: 'pepperoni', 'Black Olives': 'olive', 'Green Olives': 'olive', 'Green Peppers': 'pepper', 'Banana Peppers': 'pepper', 'Hot Peppers': 'chilli', Jalapeños: 'chilli', Mushrooms: 'mushroom', 'Sun-Dried Tomatoes': 'tomato', Spinach: 'basil' }).map(([k, v]) => [k.toLowerCase(), v]));
 const fileOf = (n: string) => FILE[n.toLowerCase()];
 
@@ -62,7 +64,7 @@ export default function Builder({ sizes, crusts, rules, tops, pie, steps }: Prop
   return (
     <div className="wrap mb-grid">
       <div className="mb-stage">
-        <div className="mb-ring" id="mb-ring"><img src={pie} alt="A cheese pizza that grows with the size you pick" id="mb-pie" ref={pieRef} style={{ width: frac * 100 + '%', height: frac * 100 + '%' }} /><span className="mb-in" id="mb-in" ref={inch}>{s.in}”</span></div>
+        <div className="mb-ring" id="mb-ring"><img {...pic(pie, PIE)} alt="A cheese pizza that grows with the size you pick" id="mb-pie" ref={pieRef} style={{ width: frac * 100 + '%', height: frac * 100 + '%' }} /><span className="mb-in" id="mb-in" ref={inch}>{s.in}”</span></div>
         <div className="mb-layer" id="mb-layer" aria-hidden="true" style={{ inset: (1 - frac) / 2 * 100 + '%' }}>
           {drops.map(d => <img key={d.id} src={d.src} alt="" style={d.style} className={d.out ? 'out' : undefined} />)}
         </div>

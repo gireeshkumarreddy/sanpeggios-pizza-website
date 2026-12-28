@@ -14,7 +14,7 @@ import {
   CK, resetCheckout, markField, fieldTyped, cardTyped, setTip, tipTyped, noteTyped, setDrop, setCurb, carTyped, coPay, review, payWallet, redeemTog, openAccount,
   type AlertAct,
 } from '@/lib/order/bag-actions';
-import { I, PromiseCard, SumRows } from '../bits';
+import { rwWhy, I, PromiseCard, SumRows } from '../bits';
 import { W } from '@/lib/cms/words';
 
 const COIN = <img className="rw-ic" src="/assets/img/app/rewards-coin.webp" alt="" width={40} height={40} />;
@@ -47,7 +47,7 @@ function NoteBlock() {
 // R5: points: use the reward here, or what this order earns
 function RwRow({ t }: { t: any }) {
   const p = S.profile.points, earn = earnPts(t.sub, t.disc);
-  if (p >= R.reward && R.rewardOff > 0) return <button className="reward-row rw-tog" type="button" role="switch" aria-checked={!!S.redeem} data-act="redeem-tog" onClick={redeemTog}>{COIN}<span className="grow"><b>{W("Use")}{" "}{R.reward} {" "}{W("of your")}{" "}{p} points</b><small>{W("{value} · this order still earns {value2}", { value: rwGift(), value2: earn })}</small></span><span className="sw" aria-hidden="true"><i /></span></button>;
+  if (p >= R.reward && R.rewardOff > 0) return <button className="reward-row rw-tog" type="button" role="switch" aria-checked={!!S.redeem} data-act="redeem-tog" onClick={redeemTog}>{COIN}<span className="grow"><b>{W("Use")}{" "}{R.reward} {" "}{W("of your")}{" "}{p} points</b><small>{rwWhy(t) || W("{value} · this order still earns {value2}", { value: rwGift(), value2: earn })}</small></span><span className="sw" aria-hidden="true"><i /></span></button>;
   return <p className="reward-row">{COIN}<span className="grow">{W("You have")}{' '}<b>{p} points</b>. This order earns <b>{earn}</b>{p < R.reward && p + earn >= R.reward ? W(", enough for {reward} next time", { reward: rwGift() }) : ''}.</span></p>;
 }
 // the box above the form: a declined card, a store that did not take the order, no connection

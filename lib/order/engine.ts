@@ -17,19 +17,27 @@ const syncStore = () => { if (D && S && D.at !== (S.store || null)) D.atStore(S.
 export const emit = () => { syncStore(); version++; subs.forEach(f => f()); };
 
 // set up with the CMS content (the server and the browser start from the same content, so the first drawing matches)
+// the content the menu was made from, and the deals kept off the website that a typed code brought in (lib/cms/public.ts)
+let CMS: any = null; const EXTRA: any[] = [];
+const withExtra = (c: any) => (c && EXTRA.length ? { ...c, deals: [...(c.deals || []).filter((d: any) => !EXTRA.some(x => x.key === d.key)), ...EXTRA] } : c);
 export function initEngine(cms: any) {
-  D = createMenu(cms); R = D.rules; ITEM = D.ITEM; TOP = D.TOP; STORE = D.STORE; DEAL = D.DEAL; LIVE = !!(D.set && D.set.live);
+  CMS = cms; D = createMenu(withExtra(cms)); R = D.rules; ITEM = D.ITEM; TOP = D.TOP; STORE = D.STORE; DEAL = D.DEAL; LIVE = !!(D.set && D.set.live);
   D.where = () => (S && S.store) || null;
   if (browser) (window as any).SP = D;   // the menu, open to the page as before (outside tools and the test scripts read it)
   if (!S) S = fresh();
   limits();
+}
+// a code the server knows brought its deal (and the meal deals it leads to), which the public copy leaves out: they join the menu
+export function addDeals(docs: any[]) {
+  const add = (docs || []).filter((d: any) => d && d.key && !DEAL[d.key] && !EXTRA.some(x => x.key === d.key)); if (!add.length || !CMS) return;
+  EXTRA.push(...add); D.apply(withExtra(CMS)); D.at = undefined; STORE = D.STORE; TOP = D.TOP; emit();
 }
 // the limits that follow the CMS settings
 const limits = () => { QTY_MAX = R.maxQty || 20; HOLD = (R.cancelS ?? 10) * 1000; if (S) { if (!R.curb) S.curb = false; if (!R.door) S.drop = 'hand'; } };
 // the points an order earns: a point (or as set) for every dollar of food after discounts
 export const earnPts = (sub: number, disc: number) => Math.floor((sub - disc) * (R && R.pts != null ? R.pts : 1) + 1e-9);
 // a fresh copy of the CMS arrived (the visit started from a saved copy): swap it in
-export function applyContent(cms: any) { D.apply(cms); D.at = undefined; STORE = D.STORE; TOP = D.TOP; LIVE = !!(D.set && D.set.live); limits(); emit(); }
+export function applyContent(cms: any) { CMS = cms; D.apply(withExtra(cms)); D.at = undefined; STORE = D.STORE; TOP = D.TOP; LIVE = !!(D.set && D.set.live); limits(); emit(); }
 
 export const r2 = n => Math.round(n * 100) / 100;
 export const money = n => '$' + r2(n).toFixed(2);
@@ -60,13 +68,19 @@ export const okLine = l => { try {
 export let dropN = 0;   // dishes taken out of a saved bag because they left the menu
 export let RECHECK: any = null, bagOld = 0, cartSig = '[]';
 export const setRecheck = (v: any) => { RECHECK = v; };
-export const load = () => { try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}')); if (!Array.isArray(S.cart)) S.cart = []; { const n0 = S.cart.length; S.cart = S.cart.filter(okLine); dropN = n0 - S.cart.length; } if (!Array.isArray(S.orders)) S.orders = []; if (!Array.isArray(S.favs)) S.favs = []; if (!Array.isArray(S.codes)) S.codes = []; if (!S.promo || typeof S.promo !== 'object') S.promo = {}; } catch (e) { S = fresh(); } };
+// the saved state as this page last read or wrote it: another tab, or this page coming back from the browser's Back button,
+// may have changed it since, and then this page reads it again instead of writing its older copy over it (A)
+let RAW = '';
+const stored = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return RAW; } };
+export const changedElsewhere = () => stored() !== RAW;
+export const load = () => { try { RAW = stored(); S = Object.assign(fresh(), JSON.parse(RAW || '{}')); if (!Array.isArray(S.cart)) S.cart = []; { const n0 = S.cart.length; S.cart = S.cart.filter(okLine); dropN = n0 - S.cart.length; } if (!Array.isArray(S.orders)) S.orders = []; if (!Array.isArray(S.favs)) S.favs = []; if (!Array.isArray(S.codes)) S.codes = []; if (!S.promo || typeof S.promo !== 'object') S.promo = {}; } catch (e) { S = fresh(); } };
 // an old order or favourite may hold a dish that was removed from the menu since: it stays in the list, by name only
 export const known = l => l.kind === 'fixed' || (l.kind === 'deal' ? !!DEAL[l.id] : !!ITEM[l.id] && (l.kind === 'simple' || (l.cfg && D.sizes[l.cfg.size] && D.crusts.some(x => x.k === l.cfg.crust) && Object.keys(l.cfg.tops || {}).every(k => TOP[k]))));
 export const keepKnown = o => { o.lines = (o.lines || []).map(l => known(l) ? l : { kind: 'fixed', id: 'gone', n: W('No longer on the menu'), unit: 0, img: '/assets/img/app/cheese.webp', qty: l.qty || 1, uid: l.uid || uid() }); };
 // read this browser's saved state (only in the browser, after the first drawing), with the same repairs as before
 export function loadState() {
   load();
+  addDeals(Object.values<any>(S.promo || {}).flatMap(p => (p && Array.isArray(p.docs) ? p.docs : [])));
   S.orders.forEach(keepKnown); (S.favs || []).forEach(keepKnown); if (S.store && (!STORE[S.store] || STORE[S.store].off)) S.store = null; if (S.store && S.mode === 'delivery' && STORE[S.store].delivery === false) S.mode = 'pickup';
   cartSig = JSON.stringify(S.cart);
   if (S.when && S.when < Date.now()) S.when = null;
@@ -75,9 +89,17 @@ export function loadState() {
   if (S.cart.length && !S.bagAt) S.bagAt = Date.now();
   if (S.cart.length && Date.now() - S.bagAt > 7 * 864e5) { S.cart = []; clearCodes(); S.bagAt = 0; cartSig = '[]'; persist(); }
   bagOld = S.cart.length ? S.bagAt : 0;
+  // a code (or the points reward) used on an earlier visit is not used again by itself: each order starts without one,
+  // unless it was used in the last half hour (a second tab opened right away keeps it)
+  let first = false; try { first = !sessionStorage.getItem(VISIT); sessionStorage.setItem(VISIT, '1'); } catch (e) { /* private mode */ }
+  if (first && (typedCodes().length || S.redeem) && !(S.codeAt && Date.now() - S.codeAt < 30 * 6e4)) { clearCodes(); S.redeem = false; persist(); }
   emit();
 }
-export const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode: the app still works for this visit */ } };
+const VISIT = 'sp:visit';
+export const persist = () => {
+  if (RAW && changedElsewhere()) { loadState(); return; }   // this page's copy is older than the saved one: the saved one wins, so what was removed stays removed
+  try { RAW = JSON.stringify(S); localStorage.setItem(KEY, RAW); } catch (e) { /* private mode: the app still works for this visit */ }
+};
 // every change to the state goes through save(): it is kept in the browser and the screens re-draw
 export const save = () => { const c = JSON.stringify(S.cart); if (c !== cartSig) { cartSig = c; S.bagAt = S.cart.length ? Date.now() : 0; bagOld = 0; dropN = 0; if (!S.cart.length) RECHECK = null; } persist(); emit(); };
 
@@ -94,6 +116,8 @@ export const clearCodes = () => { S.code = ''; S.codes = []; S.promo = {}; };
 export const ruleOf = (k: string): Rule | null => D.codes[k] || (S.promo && S.promo[k] && D.promos[S.promo[k].deal]) || null;
 // deals the server said are used up, for this visit: key -> what to say
 export const SPENT: Record<string, string> = {};
+// typed codes the server is being asked about (a code kept from before that is private now): not called unknown meanwhile
+export const CHECKING = new Set<string>();
 // the time an order would be for: the one picked, now, or the first slot after opening when the store is closed
 let slotMemo = { k: '', t: 0 };
 export function orderAt(): number {
@@ -102,15 +126,15 @@ export function orderAt(): number {
 }
 // a typed code goes on the order; the ones typed before it stay when they can all be used together
 export function keepCode(v: string) {
-  const r = ruleOf(v), was = typedCodes().filter(k => k !== v); S.codes = r && r.combine ? was.filter(k => { const x = ruleOf(k); return x && x.combine; }) : []; S.code = v;
+  const r = ruleOf(v), was = typedCodes().filter(k => k !== v); S.codes = r && r.combine ? was.filter(k => { const x = ruleOf(k); return x && x.combine; }) : []; S.code = v; S.codeAt = Date.now();
 }
 export function dropCode(v: string) { const l = typedCodes().filter(k => k !== v); S.code = l[0] || ''; S.codes = l.slice(1); save(); }
-const catOf = (id: string) => id.startsWith('deal:') ? (DEAL[id.slice(5)] ? { n: DEAL[id.slice(5)].title } : null) : id.startsWith('cat:') ? (D.CATS && D.CATS[id.slice(4)]) || D.cats.find((c: any) => c.k === id.slice(4)) || null : ITEM[id];
+const catOf = (id: string) => id.startsWith('deal:') ? (DEAL[id.slice(5)] ? { n: DEAL[id.slice(5)].title, alone: dealAlone(DEAL[id.slice(5)]) } : null) : id.startsWith('cat:') ? (D.CATS && D.CATS[id.slice(4)]) || D.cats.find((c: any) => c.k === id.slice(4)) || null : ITEM[id];
 export const theBag = (): Bag => ({ lines: S.cart, unit, item: catOf, sub: r2(S.cart.reduce((a, l) => a + unit(l) * l.qty, 0)), mode: S.mode, store: S.store || null, storeNames, at: orderAt(), first: !S.orders.length, fee: R.fee, freeOver: R.freeOver });
 type Try = Result & { k: string; rule: Rule; typed: boolean };
 export function tryCode(k: string, b: Bag = theBag()): Try {
   const rule = ruleOf(k) || (k[0] === '#' ? D.promos[k.slice(1)] : null), typed = typedCodes().includes(k), no = (msg: string) => ({ k, rule, typed, ok: false, disc: 0, free: false, save: 0, msg, hits: [] });
-  if (!rule) return no(W('isn’t a code we know')) as Try;
+  if (!rule) return no(CHECKING.has(k) ? W('is being checked…') : W('isn’t a code we know')) as Try;
   if (SPENT[k]) return no(SPENT[k]) as Try;
   return { k, rule, typed, ...evaluate(rule, b) };
 }
@@ -124,20 +148,32 @@ export function totals() {
   const typed = typedCodes().map(k => tryCode(k, b)), seen = new Set(typed.filter(x => x.rule).map(x => x.rule.id));
   const tries = S.cart.length ? [...typed, ...Object.values<Rule>(D.promos).filter(r => r.auto && !seen.has(r.id)).map(r => tryCode(r.key, b))] : [];
   const good = tries.filter(x => x.ok && x.save > 0).sort((x, y) => y.save - x.save || (+y.typed) - (+x.typed));
-  const mix = together(good.filter(x => x.rule.combine), b), sum = (a: Try[]) => r2(a.reduce((n, x) => n + x.save, 0));
-  const use: Try[] = good[0] && good[0].save > sum(mix) + .004 ? [good[0]] : mix, has = (x: Try) => use.some(u => u.rule.id === x.rule.id);
+  // one offer per order (the owner's setting, on unless switched off): the one that saves the most, never two together (G)
+  const one = oneOffer(), mix = one ? [] : together(good.filter(x => x.rule.combine), b), sum = (a: Try[]) => r2(a.reduce((n, x) => n + x.save, 0));
+  let use: Try[] = good[0] && (one || good[0].save > sum(mix) + .004) ? [good[0]] : mix;
+  // the points reward is an offer too: with one offer per order it is used only when it saves more than the deal (and never
+  // beside a meal deal); otherwise the points stay for next time
+  let rwNo = '', rwWon = '';
+  const rw0 = S.redeem && R.rewardOff > 0 && S.profile && S.profile.points >= R.reward ? Math.min(sub, R.rewardOff) : 0;
+  if (one && rw0 > 0) { if (S.cart.some(l => l.kind === 'deal')) rwNo = 'meal'; else if (use.length && rw0 > sum(use) + .004) { rwWon = dealLabel(use[0]); use = []; } else if (use.length) rwNo = dealLabel(use[0]); }
+  const has = (x: Try) => use.some(u => u.rule.id === x.rule.id);
   const deals = use.map(x => ({ k: x.k, id: x.rule.id, label: dealLabel(x), n: x.rule.n, disc: x.disc, free: x.free, save: x.save, auto: !x.typed, limited: x.rule.limited || !!(S.promo && S.promo[x.k]) }));
   const last = S.code ? typed.find(x => x.k === S.code) || tryCode(S.code, b) : null, lost = typed.find(x => x.ok && !has(x)) || good.find(x => !has(x)) || null;
   const disc = r2(Math.min(sub, use.reduce((a, x) => a + x.disc, 0))), free = use.some(x => x.free);
-  const rw = S.redeem && R.rewardOff > 0 && S.profile && S.profile.points >= R.reward ? Math.min(r2(sub - disc), R.rewardOff) : 0;
+  const rw = rw0 > 0 && !rwNo ? Math.min(r2(sub - disc), R.rewardOff) : 0;
   const base = r2(sub - disc - rw);
   const fee = S.mode === 'delivery' && S.cart.length && !free ? R.fee : 0;
   const tip = S.cart.length && S.tip && (S.mode === 'delivery' || R.tipPickup) ? r2(S.tip.amt != null ? Math.max(0, +S.tip.amt || 0) : base * (+S.tip.p || 0) / 100) : 0;
   const tax = r2(base * R.tax), svc = S.cart.length ? r2(base * (R.service || 0)) : 0;
   return { sub, disc, deals, code: deals.map(x => x.label).join(' + '), dn: deals.map(x => x.n).join(' + '), ok: !!use.length, save: sum(use), auto: !!use.length && !use.some(x => x.typed), typed: last, bad: typed.filter(x => !x.ok),
     runner: use.length && lost && lost.save > 0 ? { k: dealLabel(lost), save: lost.save } : null,
-    msg: last && !last.ok ? last.msg : '', fee, feeSaved: free && S.mode === 'delivery' ? R.fee : 0, tax, svc, rw, tip, total: r2(base + fee + svc + tax + tip), count };
+    msg: last && !last.ok ? last.msg : '', rwNo, rwWon, fee, feeSaved: free && S.mode === 'delivery' ? R.fee : 0, tax, svc, rw, tip, total: r2(base + fee + svc + tax + tip), count };
 }
+// one offer per order (on unless the owner switched it off), and whether a meal deal has to be the only offer on the order
+export const oneOffer = () => !!(D && D.set && D.set.oneOffer);
+export const dealAlone = (d: any) => !!d && (oneOffer() || !d.combine);
+// a meal deal that cannot go in the bag beside the meal deals already there (one offer per order), or null
+export const mealClash = (id: string, skip?: string) => { const d = DEAL[id], o = S.cart.find(l => l.kind === 'deal' && l.uid !== skip); return o && (dealAlone(d) || dealAlone(DEAL[o.id])) ? o : null; };
 // C2: the next step that would save more than the deal already on: one more of a "buy some, get some" deal, or enough for free delivery
 export type Hint = { key: string; uid?: string; text?: string; more?: number; over?: number; sub?: number };
 export function dealHints(t: any): Hint[] {
@@ -273,7 +309,22 @@ export function addLine(l: any) {
 }
 // ------------------------------------------------------------------ combos: the add-ons that go with what was chosen
 export const pairsOf = id => { const P = D.pairs, it = ITEM[id]; if (P[id] && P[id].length) return P[id]; if (!it) return P._deal; if (it.cat === 'pizza' || it.cat === 'build') return P._pizza; return P['_' + ({ pastas: 'pasta', calzones: 'calzone', subs: 'sub', desserts: 'dessert', beverages: 'drink' })[D.mcat(it)]] || P._pizza; };
-export const combosFor = (ids, n = 3) => { const out: any[] = []; for (const id of ids) for (const a of pairsOf(id)) if (ITEM[a] && !ITEM[a].off && !D.soldOut(ITEM[a], S.store) && here(ITEM[a]) && !out.includes(a) && !ids.includes(a) && !S.cart.some(l => l.id === a)) out.push(a); return out.slice(0, n); };
+// "Make it a combo": n add-ons that go with what was chosen. At least one comes from the owner's list for it (its own, else
+// its kind's); the rest are picked at random from that list, its kind's list and the add-ons for any bag. The pick stays
+// put for the visit and changes with the next visit or order (B)
+let MIX = 0;
+const mixSeed = () => { if (!MIX) { try { MIX = +(sessionStorage.getItem('sp:mix') || 0); if (!MIX) { MIX = 1 + Math.floor(Math.random() * 1e9); sessionStorage.setItem('sp:mix', String(MIX)); } } catch (e) { MIX = 1 + Math.floor(Math.random() * 1e9); } } return MIX + ((S && S.orders && S.orders.length) || 0) * 7919; };
+const mixRank = (id: string) => { let h = mixSeed() >>> 0; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 2654435761) >>> 0; return h; };
+export const combosFor = (ids, n = 3) => {
+  const seen: string[] = [], ok = (a: string) => ITEM[a] && !ITEM[a].off && !D.soldOut(ITEM[a], S.store) && here(ITEM[a]) && !seen.includes(a) && !ids.includes(a) && !S.cart.some(l => l.id === a);
+  const take = (list: string[]) => list.filter(a => ok(a) && seen.push(a) > 0), mix = (a: string[]) => a.sort((x, y) => mixRank(x) - mixRank(y));
+  const own = mix(take(ids.flatMap(pairsOf)));
+  if (own.length > n) return own.slice(0, n);   // the owner listed more than fit: only theirs, a different few each visit
+  const fill = take([...ids.flatMap(kindPairs), ...(D.addons || [])]);
+  return [...own.slice(0, 1), ...mix([...own.slice(1), ...fill])].slice(0, n);   // always one of theirs, the rest at random
+};
+// the list for a dish's kind of food, when it has a list of its own (pairsOf gives that one)
+const kindPairs = (id: string): string[] => { const P = D.pairs, it = ITEM[id]; if (!it) return P._deal || []; if (it.cat === 'pizza' || it.cat === 'build') return P._pizza || []; return P['_' + ({ pastas: 'pasta', calzones: 'calzone', subs: 'sub', desserts: 'dessert', beverages: 'drink' } as any)[D.mcat(it)]] || P._pizza || []; };
 export const sideName = id => D.side[id] || ITEM[id].n.toLowerCase();
 export const sideShort = id => sideName(id).replace(/^(a|an|the) /, '').replace(/^./, c => c.toUpperCase());
 // add-ons with a choice to make (wings flavour, salad dressing, dip): the customer picks it, nothing is picked for them;

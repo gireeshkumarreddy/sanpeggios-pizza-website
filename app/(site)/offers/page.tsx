@@ -35,7 +35,7 @@ export default async function Offers() {
             {site.ads.map((a, i) => (
               <li className="rv" key={i}>
                 <a href={a.cta === 'Find a store' ? '/locations' : APP.deals}>
-                  <img src={abs(ad(a.img, '-s'))} srcSet={`${abs(ad(a.img, '-s'))} 360w, ${abs(ad(a.img, ''))} 720w`} sizes="(max-width: 599px) 46vw, 300px" alt={a.caption} width={360} height={450} loading="lazy" />
+                  <img src={abs(ad(a.img, '-s'))} srcSet={`${abs(ad(a.img, '-s'))} 360w, ${abs(ad(a.img, ''))} 720w`} sizes="(max-width: 899px) 46vw, (max-width: 1420px) 22vw, 312px" alt={a.caption} width={360} height={450} loading="lazy" />
                   <span>{a.caption}</span><b>{a.cta} →</b>
                 </a>
               </li>

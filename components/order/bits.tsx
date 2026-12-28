@@ -110,6 +110,8 @@ function TryInstead({ it }: { it: any }) {
   return <button className="try-alt" type="button" data-act="item" data-id={close.id} aria-label={`${it.n} is sold out. Try ${close.n} instead`} onClick={() => { track('sold_out_look', { item_id: it.id, instead: close.id }); openItem(close.id); }}><span>{W("Try")}</span><b>{close.n}</b><I n="right" /></button>;
 }
 
+// one offer per order: why the points reward is not used on this order, or which deal it took the place of (G)
+export const rwWhy = (t: any) => !S.redeem ? '' : t.rwNo === 'meal' ? W("Rewards can’t be used with a meal deal. Your points stay for next time.") : t.rwNo ? W("{deal} saves more than your reward, so we used {deal}. Your points stay for next time.", { deal: t.rwNo }) : t.rwWon ? W("Your reward saves more than {deal}, so we used the reward.", { deal: t.rwWon }) : '';
 // ------------------------------------------------------------------ deal cards (the ad artwork with its button)
 export function AdCard({ d, i }: { d: any; i: number }) {
   // the card gives a little punch when its button is tapped (the animation restarts on every tap)
@@ -118,13 +120,25 @@ export function AdCard({ d, i }: { d: any; i: number }) {
     <article className="adcard fx" style={{ '--d': `${(i % 4) * 60}ms` } as CSSProperties} data-id={d.id}>
       <button className="ad-hit" type="button" data-act="deal-open" data-id={d.id} aria-label={`${d.title}: see the offer`} onClick={() => openDeal(d.id)} />
       {hasAd(d) ? <img src={adSrc(d)} alt={`${d.title}. ${d.line}`} width={360} height={450} {...(i < 2 ? {} : { loading: 'lazy' as const, fetchPriority: 'low' as const })} decoding="async" /> : <AdDrawn d={d} />}
-      <div className="ad-foot"><span className="ad-tag">{ui.mounted && !d.dine && hoursTxt(d) && dealStop({ ...d, modes: [] }) ? hoursTxt(d) : d.tag}</span><button className="chip add" type="button" data-act="deal" data-id={d.id} onClick={e => { const c = e.currentTarget.closest('.adcard'); punch(c); addDeal(d.id, c?.querySelector('img')); }}>{dealAct(d)}</button></div>
+      <div className="ad-foot">{(() => { const tg = ui.mounted && !d.dine && hoursTxt(d) && dealStop({ ...d, modes: [] }) ? hoursTxt(d) : d.tag; return tg ? <span className="ad-tag">{tg}</span> : null; })()}<button className="chip add" type="button" data-act="deal" data-id={d.id} onClick={e => { const c = e.currentTarget.closest('.adcard'); punch(c); addDeal(d.id, c?.querySelector('img')); }}>{dealAct(d)}</button></div>
     </article>
   );
 }
 
-// the card of a deal saved without a picture: its own words on the brand red
-export const AdDrawn = ({ d }: { d: any }) => <div className="ad-drawn" role="img" aria-label={`${d.title}. ${d.line || ''}`}><span className="otag"><I n="tag" />{W("Offer")}</span><b>{d.title}</b>{d.line ? <small>{d.line}</small> : null}</div>;
+// the card of a deal saved without a picture: its own words (or what it is, when it has none) on the brand red, with the
+// photo of its dish, or a pizza, coming in from the corner
+// the dish photo on a deal card that has no picture of its own: the first dish the deal is for, else a pizza
+const DRAWN: Record<string, string> = { delivery: 'superduper', bundle: 'pepperoni' };
+const drawnImg = (d: any): string => {
+  if (d.img) return d.img;
+  const r: any = D.promos[d.id] || {}, keys: string[] = [r.dish, ...(r.get || []), ...(r.buy || []), ...(r.items || []), ...(r.include || [])].filter((k: any) => typeof k === 'string' && k);
+  for (const k of keys) {
+    const id = k.split('@')[0], it = ITEM[id] || (id.startsWith('cat:') ? Object.values<any>(ITEM).find((x: any) => x.cat === id.slice(4) && x.img) : null);
+    if (it && it.img) return it.img;
+  }
+  return DRAWN[r.kind] || 'pepperoni';
+};
+export const AdDrawn = ({ d }: { d: any }) => { const say = d.line || d.say || ''; return <div className="ad-drawn" role="img" aria-label={`${d.title}. ${say}`}><img className="ad-dish" src={img(drawnImg(d))} alt="" loading="lazy" decoding="async" width={360} height={360} /><span className="otag"><I n="tag" />{W("Offer")}</span><b>{d.title}</b>{say ? <small>{say}</small> : null}</div>; };
 // the red OFFER tag on a dish's picture (as on the stores' Toast site)
 export const OfferTag = () => <span className="otag"><I n="tag" />{W("Offer")}</span>;
 // a dish that is an offer of its own (a combo made as a dish), next to the deal cards at the top of the menu

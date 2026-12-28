@@ -1,6 +1,7 @@
 // Extra codes of a deal and how often a deal was used. Both are kept in the content store under private ids ("promo.…",
 // "promouse.…", "promocount.…"), which its public API never returns, so nobody can read the codes or the counts.
-//   promo.<deal>       { deal, codes: [{ code, note, starts, ends, single, off }] }
+//   promo.<deal>       { deal, codes: [{ code, note, starts, ends, single, off }], main }   main = the deal's main code when it is
+//                      not shown on the website (codeShown in lib/cms/deal.ts): then it is kept here, not on the deal
 //   promocount.<deal>  { deal, used: ["claim|code|customer"] }   customer = the phone number, scrambled with the server's secret
 //   promouse.<claim>   { deals, at }   one order's uses, so cancelling it can give them back
 // The uses are kept in the counter itself and read by its id, never by a search: a search can be a moment behind, and then
@@ -22,13 +23,19 @@ export async function allCodes(): Promise<Record<string, Code[]>> {
   const l: any[] = await query('*[_type == "promo"]{deal, codes}');
   return Object.fromEntries(l.map((x) => [x.deal, x.codes || []]));
 }
-export const codesOf = async (deal: string): Promise<Code[]> => (await query('*[_id == $id][0].codes', { id: 'promo.' + deal })) || [];
-export const saveCodes = (deal: string, codes: Code[]) => mutate([{ createOrReplace: { _id: 'promo.' + deal, _type: 'promo', deal, codes: codes.map((c) => ({ ...c, _key: c._key || key(), _type: 'row' })) } }]);
+// the main codes kept here: deal -> code
+export async function allMains(): Promise<Record<string, string>> {
+  const l: any[] = await query('*[_type == "promo" && defined(main) && main != ""]{deal, main}');
+  return Object.fromEntries(l.map((x) => [x.deal, x.main]));
+}
+export const promoOf = async (deal: string): Promise<{ codes: Code[]; main: string }> => { const p = await query('*[_id == $id][0]{codes, main}', { id: 'promo.' + deal }); return { codes: (p && p.codes) || [], main: (p && p.main) || '' }; };
+export const codesOf = async (deal: string): Promise<Code[]> => (await promoOf(deal)).codes;
+export const saveCodes = (deal: string, codes: Code[], main = '') => mutate([{ createOrReplace: { _id: 'promo.' + deal, _type: 'promo', deal, codes: codes.map((c) => ({ ...c, _key: c._key || key(), _type: 'row' })), ...(main ? { main } : {}) } }]);
 // a code may belong to one deal only: the first one that is already taken, or ''
 export async function takenCode(codes: string[], deal: string): Promise<string> {
   if (!codes.length) return '';
-  const r = await query('{"a": *[_type == "deal" && archived != true && key != $d && code in $c && !(_id in path("drafts.**"))].code, "b": *[_type == "promo" && deal != $d && count(codes[code in $c]) > 0 && count(*[_type == "deal" && key == ^.deal && archived != true]) > 0].codes[code in $c].code}', { c: codes, d: deal });
-  return [...(r.a || []), ...(r.b || [])][0] || '';
+  const r = await query('{"a": *[_type == "deal" && archived != true && key != $d && code in $c && !(_id in path("drafts.**"))].code, "b": *[_type == "promo" && deal != $d && count(codes[code in $c]) > 0 && count(*[_type == "deal" && key == ^.deal && archived != true]) > 0].codes[code in $c].code, "m": *[_type == "promo" && deal != $d && main in $c && count(*[_type == "deal" && key == ^.deal && archived != true]) > 0].main}', { c: codes, d: deal });
+  return [...(r.a || []), ...(r.b || []), ...(r.m || [])][0] || '';
 }
 
 // ------------------------------------------------------------------ how often deals and codes were used
@@ -61,11 +68,12 @@ async function look(uses: Use[], phone: unknown) {
   const me = who(phone), day = todayCt(), refused: Refusal[] = [], need: Use[] = [], seen: Record<string, { rev: string; used: string[] } | null> = {};
   const all = await docs([...new Set(uses.map((u) => u.deal))].flatMap((d) => ['deal-' + d, 'promo.' + d, 'promocount.' + d]));
   for (const u of uses) {
-    const d = all['deal-' + u.deal], n = all['promocount.' + u.deal], own = ((all['promo.' + u.deal] || {}).codes || []).find((c: Code) => c.code === u.code) as Code | undefined, no = (msg: string) => refused.push({ ...u, msg });
+    const d = all['deal-' + u.deal], n = all['promocount.' + u.deal], pr = all['promo.' + u.deal] || {}, own = (pr.codes || []).find((c: Code) => c.code === u.code) as Code | undefined, no = (msg: string) => refused.push({ ...u, msg });
+    const main = (d && d.code) || pr.main || '';
     if (!d || d.archived || d.hidden || (d.starts && d.starts > day) || (d.ends && d.ends < day)) { no('has ended'); continue; }
-    if (u.code && u.code !== d.code && !own) { no('isn’t a code we know'); continue; }
-    if (own && u.code !== d.code) { const s = codeStatus(own, day); if (s !== 'Active') { no(s === 'Starts later' ? 'doesn’t work yet' : 'has ended'); continue; } }
-    const single = !!(own && own.single && u.code !== d.code);
+    if (u.code && u.code !== main && !own) { no('isn’t a code we know'); continue; }
+    if (own && u.code !== main) { const s = codeStatus(own, day); if (s !== 'Active') { no(s === 'Starts later' ? 'doesn’t work yet' : 'has ended'); continue; } }
+    const single = !!(own && own.single && u.code !== main);
     if (!single && !(d.limitTotal > 0) && !(d.limitCustomer > 0)) continue;   // nothing to count
     const used: string[] = (n && n.used) || [], l = used.map(part), mine = me ? l.filter((x) => x.me === me).length : 0;
     if (single && l.some((x) => x.code === u.code)) { no('has already been used'); continue; }
@@ -102,8 +110,12 @@ export async function release(id: string) {
   }
 }
 
-// a code somebody typed that is not one of the public ones: which deal it belongs to
+// a code somebody typed that is not one of the public ones: which deal it belongs to (one of its own codes, its main code
+// kept here, or a main code still on a deal kept off the website)
 export async function findCode(code: string): Promise<{ deal: string; code: Code } | null> {
-  const r = await query('*[_type == "promo" && count(codes[code == $c]) > 0]{deal, "c": codes[code == $c][0], "on": count(*[_type == "deal" && key == ^.deal && archived != true && hidden != true && !(_id in path("drafts.**"))])}', { c: code });
-  const x = (r as any[]).find((y) => y.on) || null; return x ? { deal: x.deal, code: x.c } : null;
+  const on = 'count(*[_type == "deal" && key == ^.deal && archived != true && hidden != true && !(_id in path("drafts.**"))])';
+  const r = await query(`{"own": *[_type == "promo" && count(codes[code == $c]) > 0]{deal, "c": codes[code == $c][0], "on": ${on}}, "main": *[_type == "promo" && main == $c]{deal, "on": ${on}}, "doc": *[_type == "deal" && code == $c && archived != true && hidden != true && !(_id in path("drafts.**"))][0].key}`, { c: code }) as any;
+  const x = (r.own || []).find((y: any) => y.on); if (x) return { deal: x.deal, code: x.c };
+  const m = (r.main || []).find((y: any) => y.on); if (m) return { deal: m.deal, code: { code } };
+  return r.doc ? { deal: r.doc, code: { code } } : null;
 }

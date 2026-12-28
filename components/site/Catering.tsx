@@ -6,11 +6,16 @@ import { startRide } from '@/lib/site/ride';
 import { scope, finePointer, reduced } from '@/lib/site/scope';
 import Form, { type Field } from './Form';
 import { W } from '@/lib/cms/words';
+import { pic } from '@/lib/site/pics';
 
 type Tier = { key: string; name: string; people: string; from: number; price: string; img: string; value: number };
 type Block = { key: string; name: string; title: string; img: string; note: string; rows: [string, string, string][] };
 
 const smooth = (): ScrollBehavior => (reduced() ? 'auto' : 'smooth');
+// how wide the pictures are drawn: the rider, a dish beside the catering menu, a party pack
+const RIDER = '(max-width: 634px) 82vw, (max-width: 899px) 520px, (max-width: 1600px) 40vw, 640px';
+const ART = '(max-width: 500px) 64vw, (max-width: 899px) 320px, (max-width: 1368px) 38vw, 520px';
+const PACK = '(max-width: 899px) 74px, 112px';
 export const Wheels = () => <>{['rear', 'front'].flatMap(w => [<img key={w} className={`wheel w-${w}`} src={`/assets/img/wheel-${w}.webp`} alt="" />, <img key={w + 'b'} className={`wheel w-${w} wblur`} src={`/assets/img/wheel-${w}-blur.webp`} alt="" />])}</>;
 
 // ------------------------------------------------------------------ the ride
@@ -33,9 +38,9 @@ export function Ride({ copy, tiers, shout, adds, openMenu }: { copy: ReactNode; 
         </div>
         <div className="road" aria-hidden="true"><i className="road-dash"></i></div>
         <div className="streaks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        <div className="rider" aria-hidden="true"><span className="puffs"></span><Wheels /><img className="rb rb-shut" src="/assets/img/rider-body.webp" alt="" width={1400} height={1208} /><img className="rb rb-open" src="/assets/img/rider-open-body.webp" alt="" width={1400} height={1208} /><span className="steam"><i></i><i></i><i></i></span></div>
+        <div className="rider" aria-hidden="true"><span className="puffs"></span><Wheels /><img className="rb rb-shut" {...pic('/assets/img/rider-body.webp', RIDER)} alt="" width={1400} height={1208} /><img className="rb rb-open" {...pic('/assets/img/rider-open-body.webp', RIDER)} alt="" width={1400} height={1208} /><span className="steam"><i></i><i></i><i></i></span></div>
         <div className="ride-packs">
-          {tiers.map((t, i) => <button type="button" className={`pack p${i}`} data-tab="pizzas" key={t.key} onClick={() => pack(i)}><img src={'/' + t.img} alt="" loading="lazy" /><b>{t.name}</b><span>{t.people} people</span><strong>{t.price}</strong><em>{W("per 14” pizza")}</em></button>)}
+          {tiers.map((t, i) => <button type="button" className={`pack p${i}`} data-tab="pizzas" key={t.key} onClick={() => pack(i)}><img {...pic('/' + t.img, PACK)} alt="" loading="lazy" /><b>{t.name}</b><span>{t.people} people</span><strong>{t.price}</strong><em>{W("per 14” pizza")}</em></button>)}
         </div>
         <div className="ride-feed"><p className="ride-shout">{shout}</p><p className="ride-adds">{adds}</p><a className="pill pill-cream" href="#cmenu">{openMenu} <b></b></a></div>
         <p className="ride-hint" aria-hidden="true">{W("Scroll to ride")}{' '}<span>↓</span></p>
@@ -93,13 +98,13 @@ export function CateringMenu({ head, tiers, blocks, adds, note }: { head: ReactN
       </div>
       <div className="cm-panels" ref={panels}>
         <div className="cm-panel" role="tabpanel" id="cmp-pizzas" aria-labelledby="cmt-pizzas" hidden={tab !== 'pizzas'}>
-          <div className="cm-art"><img src="/assets/img/menu/superduper.webp" alt="A loaded Super-Duper Supreme pizza" loading="lazy" /></div>
+          <div className="cm-art"><img {...pic('/assets/img/menu/superduper.webp', ART)} alt="A loaded Super-Duper Supreme pizza" loading="lazy" /></div>
           <div className="cm-copy"><h3>{W("14” pizzas,")}{' '}<em>{W("per pizza.")}</em></h3><p>{note}</p>
             <div className="tiers" ref={tiersBox}>
               {tiers.map((t, i) => (
                 <button type="button" className="tier" data-n={t.from} aria-pressed={pressed === i} key={t.key} onClick={() => { setPressed(i); fill(i); }} onPointerEnter={() => { if (finePointer()) fill(i); }}>
                   <span className="tier-name">{t.name}</span><span className="tier-range">{t.people} people</span><strong>{t.price}</strong><span className="tier-each">{W("per 14” pizza")}</span>
-                  <span className="tier-pies" aria-hidden="true">{gen[i] ? Array.from({ length: Math.min(t.from, 24) }, (_, j) => <img key={gen[i] + '-' + j} src="/assets/img/pizza-m.webp" alt="" style={{ '--dl': j * 35 + 'ms' } as React.CSSProperties} />) : null}</span>
+                  <span className="tier-pies" aria-hidden="true">{gen[i] ? Array.from({ length: Math.min(t.from, 24) }, (_, j) => <img key={gen[i] + '-' + j} {...pic('/assets/img/pizza-m.webp', '22px')} alt="" style={{ '--dl': j * 35 + 'ms' } as React.CSSProperties} />) : null}</span>
                 </button>
               ))}
             </div>
@@ -107,7 +112,7 @@ export function CateringMenu({ head, tiers, blocks, adds, note }: { head: ReactN
         </div>
         {blocks.map(b => (
           <div className="cm-panel" role="tabpanel" id={`cmp-${b.key}`} aria-labelledby={`cmt-${b.key}`} hidden={tab !== b.key} key={b.key}>
-            <div className="cm-art"><img src={b.img.startsWith('http') ? b.img : '/' + b.img} alt="" loading="lazy" /></div>
+            <div className="cm-art"><img {...pic(b.img.startsWith('http') ? b.img : '/' + b.img, ART)} alt="" loading="lazy" /></div>
             <div className="cm-copy"><h3>{b.title}</h3><p>{b.note}</p><ul className="ccards" data-nofade="">{b.rows.map(([n, s, p], i) => <li className="ccard" key={i} style={{ '--n': i } as React.CSSProperties}><span>{n}{s ? <small>{s}</small> : null}</span><b>{p}</b></li>)}</ul></div>
           </div>
         ))}
@@ -134,9 +139,9 @@ export function Plan({ top, pills, tiers, fields, title, sub, button }: PlanProp
     <div className="wrap form-grid">
       <div className="form-side rv">
         {top}
-        <div className={'plan-pack' + (on ? ' on' : '')} id="plan-pack" aria-live="polite" data-tiers={JSON.stringify(tiers)}><img src="/assets/img/favs/supreme.webp?v=9" alt="" /><div><b>{b}</b><span>{s}</span></div><strong ref={st}>{total}</strong></div>
+        <div className={'plan-pack' + (on ? ' on' : '')} id="plan-pack" aria-live="polite" data-tiers={JSON.stringify(tiers)}><img {...pic('/assets/img/favs/supreme.webp?v=9', '(max-width: 599px) 54px, 70px')} alt="" loading="lazy" /><div><b>{b}</b><span>{s}</span></div><strong ref={st}>{total}</strong></div>
         {pills}
-        <div className="mini-road" aria-hidden="true"><div className={'rider mini' + (mini ? ' ' + mini : '')}><Wheels /><img className="rb rb-shut" src="/assets/img/rider-body.webp" alt="" loading="lazy" /><span className="puffs"></span></div></div>
+        <div className="mini-road" aria-hidden="true"><div className={'rider mini' + (mini ? ' ' + mini : '')}><Wheels /><img className="rb rb-shut" {...pic('/assets/img/rider-body.webp', '170px')} alt="" loading="lazy" /><span className="puffs"></span></div></div>
       </div>
       <Form id="plan-form" form="catering" dest="the catering team" fields={fields} title={title} sub={sub} button={button}
         onField={(k, v) => { if (k === 'people') setPeople(v); }} onReset={() => setPeople('')}

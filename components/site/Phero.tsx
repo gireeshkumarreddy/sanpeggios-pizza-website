@@ -3,8 +3,11 @@
 // that points down the page. The words come in already written (and already edited by the owner) from the page.
 import { useEffect, useRef, type ReactNode } from 'react';
 import { scope, finePointer, reduced } from '@/lib/site/scope';
+import { pic } from '@/lib/site/pics';
 
 const TOPS = ['pepperoni-1', 'basil-2', 'mushroom-1', 'olive-2', 'tomato-1', 'pepper-2'];
+// how wide the two photos' cards are, and their shape: the big 4:3 one and the small square one
+const CARDS: [string, number][] = [['(max-width: 899px) 68vw, (max-width: 1420px) 31vw, 440px', 4 / 3], ['(max-width: 899px) 46vw, (max-width: 1420px) 20.7vw, 294px', 1]];
 
 type Props = {
   rows: string; kicker: ReactNode; h1: ReactNode; lede: ReactNode; pills: ReactNode;
@@ -68,7 +71,7 @@ export default function Phero({ rows, kicker, h1, lede, pills, imgs, badge, shor
         <div className="phero-art">
           {imgs.map(([src, alt], i) => (
             <div className={`phero-float f${i + 1}`} key={i}>
-              <figure className="phero-card"><img src={src} alt={alt} {...(i === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} decoding="async" /></figure>
+              <figure className="phero-card"><img {...pic(src, ...CARDS[i ? 1 : 0])} alt={alt} {...(i === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} decoding="async" /></figure>
             </div>
           ))}
           {TOPS.map((t, i) => <img key={t} className={`phero-top t${i}`} src={`/assets/img/toppings/${t}.webp`} alt="" aria-hidden="true" />)}

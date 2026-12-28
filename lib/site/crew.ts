@@ -19,11 +19,12 @@ export const crew = () => current;
 // stage coordinates of each drawing (from assets/sprites/sprites.json): x, y, w, h
 const P: Record<string, number[]> = { 'L-brow1': [611, 402, 22, 14], 'L-brow2': [572, 425, 18, 19], 'L-eye': [593, 432, 16, 27], 'L-hat': [445, 243, 238, 202], 'L-base': [420, 319, 346, 542],
   'M-brow1': [809, 340, 25, 12], 'M-brow2': [858, 347, 24, 15], 'M-eye': [856, 359, 18, 25], 'M-arm': [893, 105, 295, 417], 'M-hat': [751, 208, 265, 147], 'M-base': [637, 290, 318, 506],
-  'R-brow1': [1093, 410, 26, 12], 'R-brow2': [1139, 432, 16, 28], 'R-eye': [1112, 444, 24, 23], 'R-hat': [1072, 262, 244, 211], 'R-base': [891, 365, 322, 485] };
+  'R-brow1': [1093, 410, 26, 12], 'R-brow2': [1139, 432, 16, 28], 'R-eye': [1112, 444, 24, 23], 'R-hat': [1072, 262, 244, 211], 'R-base': [891, 365, 322, 485],
+    'hand-L': [438, 778, 96, 83], 'hand-R': [1079, 780, 55, 64] };   // the hands from the logo, so the chefs look the same everywhere
 const CHEFS: Record<string, { parts: string[]; hat: number[]; arm?: number[]; box: number[]; slot: number }> = {
-  L: { parts: ['L-base', 'L-brow1', 'L-brow2', 'L-eye', 'L-hat'], hat: [585, 372], box: [420, 243, 346, 618], slot: .06 },
+  L: { parts: ['L-base', 'hand-L', 'L-brow1', 'L-brow2', 'L-eye', 'L-hat'], hat: [585, 372], box: [420, 243, 346, 618], slot: .06 },
   M: { parts: ['M-base', 'M-brow1', 'M-brow2', 'M-eye', 'M-arm', 'M-hat'], hat: [852, 318], arm: [914, 484], box: [637, 105, 551, 691], slot: .36 },
-  R: { parts: ['R-base', 'R-brow1', 'R-brow2', 'R-eye', 'R-hat'], hat: [1150, 418], box: [891, 262, 425, 588], slot: .7 },
+  R: { parts: ['R-base', 'hand-R', 'R-brow1', 'R-brow2', 'R-eye', 'R-hat'], hat: [1150, 418], box: [891, 262, 425, 588], slot: .7 },
 };
 const LINES: Record<string, string> = {
   tikka: 'Chicken Tikka Masala? Spicy pick, good choice!', superduper: 'Ten toppings! You mean business.', 'mr-meaty': 'Mr. Meaty! A person of taste.',
@@ -58,7 +59,7 @@ export function startCrew(): () => void {
     const fig = el.querySelector('.cf-fig') as HTMLElement; fig.style.width = bw + 'px'; fig.style.height = bh + 'px';
     for (const p of d.parts) {
       const [x, y, w, h] = P[p], im = new Image(); im.src = `/assets/sprites/${p}.webp`; im.alt = ''; im.draggable = false; im.decoding = 'async';
-      im.className = 'cf-' + p.slice(2).replace(/\d$/, '');
+      im.className = p.startsWith('hand') ? 'cf-hand' : 'cf-' + p.slice(2).replace(/\d$/, '');
       Object.assign(im.style, { left: x - bx + 'px', top: y - by + 'px', width: w + 'px', height: h + 'px' });
       if (p.endsWith('hat')) im.style.transformOrigin = `${d.hat[0] - x}px ${d.hat[1] - y}px`;
       if (p === 'M-arm' && d.arm) im.style.transformOrigin = `${d.arm[0] - x}px ${d.arm[1] - y}px`;

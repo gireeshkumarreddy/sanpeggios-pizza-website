@@ -5,6 +5,7 @@
 import {
   S, D, ITEM, DEAL, keepCode, tryCode, lineFits, dealStop, pic, clone, track, combosFor, pizzaCfg, simpleCfg, needs, askFor, lineTitle, upSeen, save, addLine, totals, money, dealDesc, nearest, here, breadAns, out,
   STORE, dist, liveOrders,
+ mealClash,
 } from './engine';
 import { ruleItems, ruleDeals } from './deal-rules';
 import { openSheet, closeSheet, go, toast, sheetOpen, reduce } from './ui';
@@ -103,6 +104,9 @@ export function addDeal(id: string, from?: Element | null) {
       return;
     }
     if (ds && !ds.editUid && comboWaits(ds.cb)) return;
+    // one offer per order: a second meal deal can take the place of the one in the bag (G)
+    const clash = mealClash(id, ds && ds.editUid ? ds.editUid : undefined);
+    if (clash) { const swap = () => { S.cart = S.cart.filter((x: any) => x.uid !== clash.uid); save(); addDeal(id, from); }; toast({ img: d.img, t: W("One offer per order"), s: W("{deal} is already in your bag. Swap it for {other}?", { deal: DEAL[clash.id].title, other: d.title }), acts: [[W("Swap"), swap]], ms: 8000, top: true }); return; }
     const l = { kind: 'deal', id, cfg: ds ? clone(ds.cfg) : dealCfg(id), qty: 1 };
     if (ds && ds.editUid) { const i = S.cart.findIndex((x: any) => x.uid === ds.editUid); if (i >= 0) S.cart[i] = { ...l, uid: ds.editUid }; save(); closeSheet(); return; }
     const dl = addLine(l), extra = ds ? addCombo(ds.cb) : []; fly(from || document.querySelector('#sheet .ad-big')); closeSheet();

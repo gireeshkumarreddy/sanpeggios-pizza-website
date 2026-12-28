@@ -7,10 +7,12 @@ import { ORDER } from '@/lib/site/links';
 import { Jump } from '@/lib/site/markup';
 import type { Deal } from '@/lib/site/model';
 import { W } from '@/lib/cms/words';
+import { pic } from '@/lib/site/pics';
 
 const C = 320, R = 280;
 const rad = (a: number) => a * Math.PI / 180, pt = (a: number, r: number) => [C + Math.cos(rad(a)) * r, C + Math.sin(rad(a)) * r];
 const smooth = (): ScrollBehavior => (reduced() ? 'auto' : 'smooth');
+const PIE = '(max-width: 606px) 75vw, (max-width: 899px) 455px, (max-width: 1099px) 36.2vw, (max-width: 1440px) 31vw, 446px';   // how wide the deal pizza is drawn
 
 export function CodeButton({ name, code }: { name: string; code: string }) {
   const [copied, setCopied] = useState(false);
@@ -103,14 +105,14 @@ export function SpinSection({ deals, labels, copy, spinIt, seeAll, sideKick, pie
       <div className="spin-wheel-wrap" data-nofade="">
         <div className={'spin-wheel' + (used ? ' used' : '')} id="spin-wheel" role="button" tabIndex={0} aria-label="The deal pizza. Press Enter to spin it, or drag it round." ref={wheel}>
           <div className="sw-rot" ref={rot}>
-            <img className="sw-pie" src={pie} alt="" draggable={false} fetchPriority="high" />
+            <img className="sw-pie" {...pic(pie, PIE)} alt="" draggable={false} fetchPriority="high" />
             <svg className="sw-svg" viewBox="0 0 640 640" aria-hidden="true">
               <g className="sw-holes">{geo.map((g, i) => <path key={i} className={'sw-hole' + (sel === i ? ' on' : '')} d={g.hole} />)}</g>
               <g className="sw-lines">{geo.map((g, i) => <line key={i} className="sw-line" x1={C} y1={C} x2={g.ex} y2={g.ey} />)}</g>
             </svg>
             {geo.map((g, i) => {
               const a = rad(g.a);
-              return <img key={i} className={'sw-slice' + (sel === i ? ' up' : '')} data-i={i} src={pie} alt="" draggable={false}
+              return <img key={i} className={'sw-slice' + (sel === i ? ' up' : '')} data-i={i} {...pic(pie, PIE)} alt="" draggable={false}
                 style={{ clipPath: g.clip, transform: sel === i ? `translate(${(Math.cos(a) * 9).toFixed(2)}%, ${(Math.sin(a) * 9).toFixed(2)}%) scale(1.06)` : undefined }} />;
             })}
             <svg className="sw-svg" viewBox="0 0 640 640" aria-hidden="true">

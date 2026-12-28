@@ -5,12 +5,14 @@ import { Jump } from '@/lib/site/markup';
 import { t, tp, img } from '@/lib/site/texts';
 import { money, priceVariants } from '@/lib/site/model';
 import { pageData, pageMeta } from '@/lib/site/page';
+import { pic } from '@/lib/site/pics';
 
 export const revalidate = 10;
 const SLUG = 'menu';
 export const generateMetadata = () => pageMeta(SLUG, 'MENU | Sanpeggio’s Pizza | Pizza, Wings, Pasta & More', 'Homestyle pizza, neighborhood favorites, pastas, calzones, salads, subs, wings, breads and desserts.');
 const abs = (u: string) => (u.startsWith('assets/') ? '/' + u : u);
 const pad = (n: number) => String(n).padStart(2, '0');
+const SCENE = '(max-width: 578px) 76vw, (max-width: 899px) 440px, (max-width: 1264px) 44.3vw, 560px';   // how wide a scene's dish is drawn
 
 export default async function Menu() {
   const site = await pageData(SLUG);
@@ -56,7 +58,7 @@ export default async function Menu() {
                 ) : null}
                 {l.note ? <p className="mnote">{tp(l.note)}</p> : null}
               </div>
-              <div className="msc-art"><button type="button" className="msc-dish" aria-label={`Spin the ${l.title.toLowerCase()} photo`}><img src={img(src)} alt={alt} loading="lazy" draggable={false} /></button><span className="msc-tip" aria-hidden="true">Drag to spin</span></div>
+              <div className="msc-art"><button type="button" className="msc-dish" aria-label={`Spin the ${l.title.toLowerCase()} photo`}><img {...pic(img(src), SCENE)} alt={alt} loading="lazy" draggable={false} /></button><span className="msc-tip" aria-hidden="true">Drag to spin</span></div>
             </div>
             {site.bands[l.key] ? <div className="msc-band" aria-hidden="true"><div className="msc-band-in">{(site.bands[l.key] + ' ').repeat(6)}</div></div> : null}
           </section>

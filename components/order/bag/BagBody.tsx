@@ -11,7 +11,7 @@ import { ui } from '@/lib/order/ui';
 import { quickAdd } from '@/lib/order/actions';
 import { checkout, qty, remove, edit, favLine, bogoMore, comboNo, swap, redeem, applyCode, MAX_MSG } from '@/lib/order/bag-actions';
 import { openStore } from '@/lib/order/dish-actions';
-import { I, PromiseCard, SumRows, Bar, img, LineRows } from '../bits';
+import { rwWhy, I, PromiseCard, SumRows, Bar, img, LineRows } from '../bits';
 import { W } from '@/lib/cms/words';
 
 // C2: what is one step away, only when it would beat the deal already on: free delivery, a second dish at half price
@@ -86,12 +86,13 @@ export default function BagBody({ pane, sheet }: { pane?: boolean; sheet?: boole
     ? <><div className="empty" style={{ padding: '20px 0' }}><img src={img('cheese')} alt="" style={{ width: 120 }} /><p>{W("Your bag is empty. Tap + on anything to add it.")}</p></div>{S.store && ui.route.name !== 'order' && !sheet ? <PromiseCard /> : null}</>
     : <div className="empty"><img src={img('cheese')} alt="" /><h2>{W("Your bag is empty")}</h2><p>{W("Tap + on any pizza and it lands here, with the total always on screen.")}</p><a className="btn" href={P('menu')}>{W("Browse the menu")}{' '}<I n="right" /></a></div>;
   const sugg = bagSugg();
-  const canRedeem = S.profile && S.profile.points >= R.reward && !S.cart.some((l: any) => l.free) && !t.rw;
+  const canRedeem = S.profile && S.profile.points >= R.reward && !S.cart.some((l: any) => l.free) && !t.rw && !S.redeem, why = rwWhy(t);
   return <>
     <PromiseCard /><OldNote /><RecheckNote t={t} />
     <div className="lines">{S.cart.map((l: any) => <Line key={l.uid} l={l} />)}</div>
     <SoldRows /><StopRows />
     <BagHints t={t} />
+    {why ? <p className="note" data-rw-why><I n="tag" /><span>{why}</span></p> : null}
     {canRedeem ? <button className="reward-row" type="button" data-act="redeem" onClick={redeem}><img className="rw-ic" src="/assets/img/app/rewards-coin.webp" alt="" width={40} height={40} /><span className="grow">{W("Use")}{" "}{R.reward} points: {rwGift()}</span><span className="link">{W("Add")}</span></button> : null}
     {sugg.length ? <><div className="k-row"><p className="k">{W("Make it a combo · tap + to add")}</p><button className="link" type="button" data-act="combo-no" onClick={comboNo}>{W("No thanks")}</button></div>
       <div className="addons">{sugg.map(id => { const it = ITEM[id]; return <div className="addon" key={id}><img src={img(it.img)} alt="" loading="lazy" fetchPriority="low" decoding="async" /><b>{it.n}</b><small>{fromPrice(it).replace('from ', '')}</small><button className="plus" type="button" data-act="quick" data-id={id} aria-label={`Add ${it.n}`} onClick={e => quickAdd(id, e.currentTarget)}><I n="plus" /></button></div>; })}</div></> : null}

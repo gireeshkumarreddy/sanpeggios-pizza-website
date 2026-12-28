@@ -1,7 +1,9 @@
-// GET /api/content      -> the whole menu, prices, deals, stores, catering and settings as JSON (public, read only)
+// GET /api/content      -> the menu, prices, deals, stores, catering and settings as JSON (public, read only): the public
+//                          copy (lib/cms/public.ts), without switched-off deals or the ones kept off the website
 // GET /api/content?js=1 -> the same as a script that sets window.SP_CMS (kept for older pages and outside tools)
 // Kept at the network edge for 10 seconds. If the store cannot be reached, the built-in copy goes out.
 import { load, builtIn } from '@/lib/cms/store';
+import { forPublic } from '@/lib/cms/public';
 
 export const dynamic = 'force-dynamic';
 const LINE = new RegExp('[' + String.fromCharCode(0x2028, 0x2029) + ']', 'g');   // line separators break a script
@@ -11,7 +13,7 @@ export async function GET(req: Request) {
   let c, ok = true;
   try { c = await load({ wait: js ? 2500 : 6000 }); } catch (e) { console.error('content', (e as Error).message); ok = false; c = builtIn(); }
   const pages = Object.fromEntries(Object.entries<any>(c.pages || {}).map(([k, p]) => [k, js ? { hidden: p.hidden } : p]));
-  const body = JSON.stringify({ ...c, pages }).replace(/</g, '\\u003c').replace(LINE, ' ');
+  const body = JSON.stringify(forPublic({ ...c, pages })).replace(/</g, '\\u003c').replace(LINE, ' ');
   return new Response(js ? (ok ? `window.SP_CMS=${body};` : '/* content store not reachable: the built-in menu is used */') : body, {
     headers: {
       'content-type': js ? 'text/javascript; charset=utf-8' : 'application/json; charset=utf-8',

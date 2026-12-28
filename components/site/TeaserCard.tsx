@@ -4,9 +4,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { scope, reduced } from '@/lib/site/scope';
 import { APP } from '@/lib/site/links';
 import { W } from '@/lib/cms/words';
+import { pic } from '@/lib/site/pics';
 
 const KINDS: [string, number, number, number][] = [['pepperoni', 4, 7, .135], ['mushroom', 3, 5, .125], ['olive', 4, 7, .07], ['pepper', 3, 5, .15], ['basil', 4, 4, .12]];
 const money = (v: number) => '$' + v.toFixed(2);
+// how wide the little pizza is drawn
+const PIE = '(max-width: 485px) 66vw, (max-width: 899px) 320px, (max-width: 1448px) 29vw, 420px';
 
 export default function TeaserCard({ copy, base, top, startPrice, pie }: { copy: ReactNode; base: number; top: number; startPrice: string; pie: string }) {
   const card = useRef<HTMLAnchorElement>(null), layer = useRef<HTMLDivElement>(null), price = useRef<HTMLElement>(null);
@@ -41,7 +44,7 @@ export default function TeaserCard({ copy, base, top, startPrice, pie }: { copy:
   return (
     <a className="tz" href={APP.build} aria-label="Build your own pizza. Open the builder" ref={card}>
       {copy}
-      <div className="tz-pie" aria-hidden="true"><div className="tz-spin"><img src={pie} alt="" loading="lazy" width={1100} height={1106} /><div className="tz-layer" ref={layer}></div></div></div>
+      <div className="tz-pie" aria-hidden="true"><div className="tz-spin"><img {...pic(pie, PIE)} alt="" loading="lazy" width={1100} height={1106} /><div className="tz-layer" ref={layer}></div></div></div>
       <div className="tz-steps" aria-hidden="true">
         <span className="tz-step"><i>1</i>{W("Size")}<b>14”</b></span>
         <span className="tz-step"><i>2</i>{W("Crust")}<b>NY</b></span>

@@ -3,6 +3,7 @@
 // across the "why" section, and the favourites list where the pizza following the pointer turns into the dish it is over.
 import { scope, $, $$, cl, mix, reduced, finePointer } from './scope';
 import { ptr } from './play';
+import { fit } from './pics';
 
 const map = (p: number, a: number, b: number) => cl((p - a) / (b - a));
 const E = {
@@ -16,7 +17,8 @@ const KIND: Record<string, [number, number, number]> = { pepperoni: [.14, 4, 1],
 const DROPS = ['pepperoni', 'basil', 'mushroom', 'olive', 'tomato', 'pepperoni', 'pepper', 'olive', 'basil', 'mozzarella', 'mushroom', 'pepperoni', 'olive', 'tomato', 'basil', 'chilli', 'pepper', 'mozzarella'];
 // the picture of each falling topping, in order
 export const TOPPINGS = (() => { const used: Record<string, number> = {}; return DROPS.map(k => { used[k] = (used[k] || 0) % KIND[k][1] + 1; return `/assets/img/toppings/${k}-${used[k]}.webp`; }); })();
-const favSrc = (k: string) => `/assets/img/favs/${k}.webp?v=9`;
+// a favourite's picture at the size of the disc that follows the pointer
+const favSrc = (k: string, px: number) => fit(`/assets/img/favs/${k}.webp?v=9`, px);
 
 export function startScene(): () => void {
   const S = scope(), reduce = reduced(), body = document.body;
@@ -139,40 +141,39 @@ export function startScene(): () => void {
 
   // ------------------------------------------------------------------ favourites: the pizza following the pointer turns into whichever dish it is over
   const favList = $('#fav-list'), disc = $('#fav-disc');
-  if (favList && disc) {
+  if (favList && disc && finePointer() && !reduce) {
+    const px = () => disc.offsetWidth * devicePixelRatio;
     // fetch the six pizzas before the list is reached, so every swap is instant
-    S.io((es, ob) => { if (!es[0].isIntersecting) return; ob.disconnect(); $$('#fav-list a[data-pizza]').forEach(a => { const i = new Image(); i.src = favSrc(a.dataset.pizza); }); }, { rootMargin: '600px 0px' }).observe(favList);
-    if (finePointer() && !reduce) {
-      const spin = $('.fd-spin', disc), name = $('.fd-name', disc);
-      let front = $('.fd-a', disc), back = $('.fd-b', disc), cur: string | null = null;
-      let dx = 0, dy = 0, tx = 0, ty = 0, rot = 0, on = false, dh = 0;
-      const dish = (a: HTMLElement) => {
-        const k = a.dataset.pizza; if (!k || k === cur) return;
-        const first = !cur; cur = k;
-        back.src = favSrc(k); back.style.zIndex = 2; front.style.zIndex = 1;
-        back.getAnimations().forEach((x: Animation) => x.cancel()); front.getAnimations().forEach((x: Animation) => x.cancel());
-        if (first) back.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 1, fill: 'forwards' });
-        else {
-          back.animate([{ opacity: 0, transform: 'rotate(-150deg) scale(.3)' }, { opacity: 1, transform: 'rotate(14deg) scale(1.07)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3, .7, .3, 1)', fill: 'forwards' });
-          front.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'rotate(160deg) scale(.45)' }], { duration: 360, easing: 'cubic-bezier(.5, 0, .9, .4)', fill: 'forwards' });
-        }
-        [front, back] = [back, front];
-        const h3 = a.querySelector('h3') as HTMLElement;
-        name.textContent = h3.getAttribute('aria-label') || h3.textContent;
-        name.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: .6 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'ease-out' });
-      };
-      const follow = () => {
-        dx += (tx - dx) * .16; dy += (ty - dy) * .16; rot += (tx - dx) * .06 + .35;
-        disc.style.transform = `translate3d(${dx + 40}px, ${dy - dh / 2}px, 0)`; spin.style.transform = `rotate(${rot}deg)`;
-        if (on) S.raf(follow);
-      };
-      $$('#fav-list a[data-pizza]').forEach(a => S.on(a, 'pointerenter', () => dish(a)));
-      S.on(favList, 'pointermove', (e: PointerEvent) => {
-        tx = e.clientX; ty = e.clientY;
-        if (!on) { on = true; dx = tx; dy = ty; dh = disc.offsetWidth; disc.classList.add('on'); const a = e.target instanceof Element ? e.target.closest('a[data-pizza]') as HTMLElement | null : null; if (a) dish(a); S.raf(follow); }
-      });
-      S.on(favList, 'pointerleave', () => { on = false; disc.classList.remove('on'); });
-    }
+    S.io((es, ob) => { if (!es[0].isIntersecting) return; ob.disconnect(); $$('#fav-list a[data-pizza]').forEach(a => { const i = new Image(); i.src = favSrc(a.dataset.pizza, px()); }); }, { rootMargin: '600px 0px' }).observe(favList);
+    const spin = $('.fd-spin', disc), name = $('.fd-name', disc);
+    let front = $('.fd-a', disc), back = $('.fd-b', disc), cur: string | null = null;
+    let dx = 0, dy = 0, tx = 0, ty = 0, rot = 0, on = false, dh = 0;
+    const dish = (a: HTMLElement) => {
+      const k = a.dataset.pizza; if (!k || k === cur) return;
+      const first = !cur; cur = k;
+      back.src = favSrc(k, px()); back.style.zIndex = 2; front.style.zIndex = 1;
+      back.getAnimations().forEach((x: Animation) => x.cancel()); front.getAnimations().forEach((x: Animation) => x.cancel());
+      if (first) back.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 1, fill: 'forwards' });
+      else {
+        back.animate([{ opacity: 0, transform: 'rotate(-150deg) scale(.3)' }, { opacity: 1, transform: 'rotate(14deg) scale(1.07)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3, .7, .3, 1)', fill: 'forwards' });
+        front.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'rotate(160deg) scale(.45)' }], { duration: 360, easing: 'cubic-bezier(.5, 0, .9, .4)', fill: 'forwards' });
+      }
+      [front, back] = [back, front];
+      const h3 = a.querySelector('h3') as HTMLElement;
+      name.textContent = h3.getAttribute('aria-label') || h3.textContent;
+      name.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: .6 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'ease-out' });
+    };
+    const follow = () => {
+      dx += (tx - dx) * .16; dy += (ty - dy) * .16; rot += (tx - dx) * .06 + .35;
+      disc.style.transform = `translate3d(${dx + 40}px, ${dy - dh / 2}px, 0)`; spin.style.transform = `rotate(${rot}deg)`;
+      if (on) S.raf(follow);
+    };
+    $$('#fav-list a[data-pizza]').forEach(a => S.on(a, 'pointerenter', () => dish(a)));
+    S.on(favList, 'pointermove', (e: PointerEvent) => {
+      tx = e.clientX; ty = e.clientY;
+      if (!on) { on = true; dx = tx; dy = ty; dh = disc.offsetWidth; disc.classList.add('on'); const a = e.target instanceof Element ? e.target.closest('a[data-pizza]') as HTMLElement | null : null; if (a) dish(a); S.raf(follow); }
+    });
+    S.on(favList, 'pointerleave', () => { on = false; disc.classList.remove('on'); });
   }
 
   S.raf(frame);

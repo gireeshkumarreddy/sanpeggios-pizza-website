@@ -4,7 +4,9 @@ import type { CSSProperties } from 'react';
 // breadsticks or not, the deal's own lists), nothing chosen for the customer,
 // the combo row and the Add deal button; a code deal adds its code, a dine-in deal only explains itself.
 // The old openDeal / dealFoot; addDeal is in lib/order/dish-actions.ts.
-import { D, ITEM, money, unit, here, out, dealStop, breadAns } from '@/lib/order/engine';
+import { D, ITEM, money, unit, here, out, dealStop, breadAns, pizzaCfg } from '@/lib/order/engine';
+import { PizzaArt } from '../dish/PizzaArt';
+import { dropTops, type Art } from '@/lib/order/dish/build';
 import { whenTxt, modesTxt } from '@/lib/cms/deal';
 import { closeSheet, emitUI } from '@/lib/order/ui';
 import { addDeal, adSrc, hasAd, SODAS, FLAVS, dealNeeds } from '@/lib/order/dish-actions';
@@ -52,6 +54,22 @@ function PizzaOpts({ DS, i }: { DS: any; i: number }) {
     {crs.length > 1 ? <div className="chips" role="radiogroup" aria-label="Crust" style={{ marginTop: 8 }}>{crs.map((x: any) => <button key={x.k} type="button" className="chip" role="radio" aria-checked={cur === x.k} data-act="ds-crust" data-i={i} data-k={x.k} onClick={() => setCrust(x.k)}>{x.n}{D.crustAdd(x, null) ? <small>+{money(D.crustAdd(x, null))}</small> : null}</button>)}</div> : null}
     <button type="button" className="opt" role="checkbox" aria-checked={xc} data-act="ds-xc" data-i={i} style={{ marginTop: 8 }} onClick={() => { c.xc = { ...(c.xc || {}) }; if (xc) delete c.xc[i]; else c.xc[i] = true; emitUI(); }}><span className="box"><I n="check" /></span>{W("Extra cheese")}<em>+{money(D.byo.xcheese[sz])}</em></button>
   </>;
+}
+// a deal's pizza drawn from its choices (the drawing the builder and the pizza sheet use): plain cheese until a pizza or a topping
+// is chosen, then its toppings drop on, and each extra topping drops on, on the whole pizza or its half, as it is picked
+function DealPizza({ DS, i, x }: { DS: any; i: number; x: any }) {
+  const sz = D.dealSize(DS.d), c = DS.cfg, v = c.p[i], it = (x.kind === 'spec' && ITEM[v]) || ITEM.byo;
+  if (!it) return null;
+  const cfg: any = { ...pizzaCfg(it, sz), crust: (c.c && c.c[i]) || D.defCrust(null, sz) };
+  if (x.kind === 'spec' && !ITEM[v]) cfg.tops = {};
+  if (x.kind !== 'spec') { cfg.tops = {}; (Array.isArray(v) ? v : []).forEach((n: string) => { const t = D.tops.find((y: any) => y.n === n); if (t) cfg.tops[t.k] = { w: 'whole', x: cfg.tops[t.k] ? 2 : 1 }; }); }
+  ((c.x && c.x[i]) || []).forEach((e: string) => { const [k, w] = D.xPart(e), had = cfg.tops[k]; cfg.tops[k] = !had ? { w, x: 1 } : had.w === w ? { ...had, x: 2 } : had; });
+  if (c.xc && c.xc[i]) cfg.cheese = 'Extra';
+  const all: Record<number, Art & { sig?: string }> = (DS.art = DS.art || {}), sig = JSON.stringify([cfg.tops, cfg.cheese, cfg.crust]);
+  let A = all[i];
+  if (!A) { A = all[i] = { cfg, step: 4, sig }; dropTops(A, new Set(Object.keys(cfg.tops))); }
+  else if (A.sig !== sig) { const was = A.cfg.tops || {}; dropTops(A, new Set(Object.keys(cfg.tops).filter(k => JSON.stringify(was[k]) !== JSON.stringify(cfg.tops[k])))); A.cfg = cfg; A.sig = sig; }
+  return <PizzaArt B={A} className="ds-pz" style={{ '--pz': '148px' } as CSSProperties} />;
 }
 // a flavour to choose, nothing chosen at first: "Select flavour" / "Select soda"
 function FlavPick({ list, v, label, act, i, set }: { list: string[]; v: string; label: string; act: string; i: number; set: (f: string) => void }) {
@@ -106,14 +124,14 @@ export default function DealSheet({ st: DS }: { st: any }) {
   const pizzas = D.items.filter((y: any) => (y.kind === 'pizza' || (y.kind === 'byo' && y.id !== 'byo')) && D.sizeOK(y, sz) && here(y));
   const secs = [...new Set(pizzas.map((y: any) => y.sec))] as string[];
   const field = (x: any, i: number) => {
-    if (x.kind === 'spec') return <div key={i} className="grp" data-part={i}><label className="field pick"><span>{x.n} <Req ok={!!p[i] && pizzas.some((y: any) => y.id === p[i])} /></span><select data-dp={i} value={pizzas.some((y: any) => y.id === p[i]) ? p[i] : ''} aria-required="true" onChange={e => { set(i, e.target.value); emitUI(); }}><option value="" disabled>{W("Select pizza")}</option>{secs.map(sc => <optgroup key={sc} label={sc}>{pizzas.filter((y: any) => y.sec === sc).map((y: any) => <option key={y.id} value={y.id}>{y.n}</option>)}</optgroup>)}</select></label><PizzaOpts DS={DS} i={i} /><XTops DS={DS} i={i} /></div>;
+    if (x.kind === 'spec') return <div key={i} className="grp" data-part={i}><label className="field pick"><span>{x.n} <Req ok={!!p[i] && pizzas.some((y: any) => y.id === p[i])} /></span><select data-dp={i} value={pizzas.some((y: any) => y.id === p[i]) ? p[i] : ''} aria-required="true" onChange={e => { set(i, e.target.value); emitUI(); }}><option value="" disabled>{W("Select pizza")}</option>{secs.map(sc => <optgroup key={sc} label={sc}>{pizzas.filter((y: any) => y.sec === sc).map((y: any) => <option key={y.id} value={y.id}>{y.n}</option>)}</optgroup>)}</select></label><DealPizza DS={DS} i={i} x={x} /><PizzaOpts DS={DS} i={i} /><XTops DS={DS} i={i} /></div>;
     if (x.kind === 'soda') return <div key={i} className="grp" data-part={i}><label className="field pick"><span>{x.n} <Req ok={!!p[i]} /></span><select data-dp={i} value={p[i] || ''} aria-required="true" onChange={e => { set(i, e.target.value); emitUI(); }}><option value="" disabled>{W("Select soda")}</option>{SODAS().map((f: string) => <option key={f} value={f}>{f}</option>)}<option value="none">{W("No soda, thanks")}</option></select></label></div>;
     if (x.kind === 'side') return <SidePick key={i} DS={DS} i={i} n={x.n} />;
     if (x.kind === 'bread') return <BreadPick key={i} DS={DS} i={i} n={x.n} />;
     if (x.kind === 'own') return <OwnPick key={i} DS={DS} i={i} x={x} />;
     if (x.kind === 'group') return <GroupPick key={i} DS={DS} i={i} x={x} />;
     if (x.kind === 'flav') return <div key={i} className="grp" data-part={i}><label className="field pick"><span>{x.n} <Req ok={!!p[i]} /></span><select data-dp={i} value={p[i] || ''} aria-required="true" onChange={e => { set(i, e.target.value); emitUI(); }}><option value="" disabled>{W("Select flavour")}</option>{FLAVS().map((f: string) => <option key={f} value={f}>{f}</option>)}</select></label></div>;
-    return <div key={i} className="grp" data-part={i}><p className="k">{x.n} · {x.kind === 'top2' ? W("up to two toppings") : W("one topping")}{sz !== 2 ? ` · ${D.sizes[sz].in} ${D.sizes[sz].n}` : ''}</p><div className="two">{[0, ...(x.kind === 'top2' ? [1] : [])].map(j => <label key={j} className="field"><span className="sr">{W("Topping {value}", { value: j + 1 })}</span><select data-dp={i} data-j={j} defaultValue={(p[i] || [])[j] || ''} onChange={e => set(i, e.target.value, j)}><TopOpts /></select></label>)}</div><PizzaOpts DS={DS} i={i} /><XTops DS={DS} i={i} /></div>;
+    return <div key={i} className="grp" data-part={i}><p className="k">{x.n} · {x.kind === 'top2' ? W("up to two toppings") : W("one topping")}{sz !== 2 ? ` · ${D.sizes[sz].in} ${D.sizes[sz].n}` : ''}</p><div className="two">{[0, ...(x.kind === 'top2' ? [1] : [])].map(j => <label key={j} className="field"><span className="sr">{W("Topping {value}", { value: j + 1 })}</span><select data-dp={i} data-j={j} defaultValue={(p[i] || [])[j] || ''} onChange={e => { set(i, e.target.value, j); emitUI(); }}><TopOpts /></select></label>)}</div><DealPizza DS={DS} i={i} x={x} /><PizzaOpts DS={DS} i={i} /><XTops DS={DS} i={i} /></div>;
   };
   const notNow = promo ? <button className="btn line" type="button" data-act="close" onClick={() => closeSheet()}>{W("Not now")}</button> : null;
   const foot = d.dine ? <><a className="btn line" href="/locations">{W("Find a store")}</a><button className="btn" type="button" data-act="close" onClick={() => closeSheet()}>{W("Got it")}</button></>
@@ -123,7 +141,7 @@ export default function DealSheet({ st: DS }: { st: any }) {
   return <>
     <Head t={d.title} k={promo ? W("Today’s offer") : d.dine ? W("Dine-in offer") : d.promo ? (d.code ? (W("Online offer · code") + " ") + d.code : W("Online offer · no code needed")) : (W("Online deal ·") + " ") + money(d.price) + (d.was ? ' (was ' + money(d.was) + ')' : '')} />
     {promo || !hasAd(d) ? null : <div className="sh-pic ad"><SharpImg className="ad-big" src={adSrc(d)} want={adSrc(d, true)} alt={alt} /></div>}
-    <div className="sh-body">{promo && hasAd(d) ? <img className="ad-big" src={adSrc(d, true)} alt={alt} /> : null}<p className="it-d">{d.line}</p>
+    <div className="sh-body ds-body">{promo && hasAd(d) ? <img className="ad-big" src={adSrc(d, true)} alt={alt} /> : null}<p className="it-d">{d.line}</p>
       {d.parts && !promo ? d.parts.map(field) : null}
       {d.parts && !promo ? <ReqNote cfg={DS.cfg} /> : null}
       {when || modes ? <p className="note" style={{ marginTop: 12 }} data-when><I n="clock" /><span>{when ? `${when}${d.from ? W(", Central time") : ''}.` : ''}{modes ? `${when ? ' ' : ''}For ${modes} orders.` : ''}{stop ? <> <b>{W("It {value}.", { value: stop })}</b></> : null}</span></p> : null}

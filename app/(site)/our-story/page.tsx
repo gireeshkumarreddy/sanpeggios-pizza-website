@@ -4,6 +4,7 @@ import { Scrub, Count, Stack } from '@/components/site/Story';
 import { Jump } from '@/lib/site/markup';
 import { t, ts, img } from '@/lib/site/texts';
 import { pageData, pageMeta } from '@/lib/site/page';
+import { pic } from '@/lib/site/pics';
 
 export const revalidate = 10;
 const SLUG = 'our-story';
@@ -17,6 +18,10 @@ const CHAPTERS = [
   ['The promise', 'We make what matters: food that feels familiar yet special, made fresh daily, served with warmth, and always dependable. Happiness is handmade. That is the promise we bake into every pizza.', 'assets/img/toss-shirt.webp', 'A pizza maker in a Happiness is Handmade shirt tossing dough', 'cream'],
   ['Founders note', 'Pat, Mike, and Tim built this place from hunger and heart. Today, their belief guides us: make honest food, treat people well, and never stop caring about how a meal is made.', 'assets/img/pages/story-bg.webp', 'A newspaper clipping showing the founders Pat Sanford, Tim Pegg and Mike Sanford', 'ink'],
 ];
+// how wide a chapter's photo and a team photo are drawn (both cut to fill their box: a chapter's is 16:10 on phones and
+// about 1.1:1 at its narrowest on wider screens, a team card's 3:4)
+const CHAP = '(max-width: 401px) 352px, (max-width: 899px) 87.7vw, (max-width: 1400px) 42.3vw, 595px';
+const TEAM_W = '(max-width: 899px) 46vw, (max-width: 1414px) 22.2vw, 314px';
 const INTRO = 'The story of Sanpeggio’s begins with a craving for something real. In 2000, brothers Pat and Mike Sanford and their friend Tim Pegg could not find the homestyle pizzas they missed. So they made it themselves. What started as one small pizzeria in Chelsea, Alabama, grew from a kitchen table idea into a neighborhood tradition.';
 
 export default async function OurStory() {
@@ -52,7 +57,7 @@ export default async function OurStory() {
             {CHAPTERS.map(([title, p, src, alt, tone], i) => (
               <article className={`chap chap-${tone}`} style={{ '--i': i } as React.CSSProperties} key={i}>
                 <div className="chap-copy"><b>0{i + 1}</b><Jump as="h2">{t(title)}</Jump><p>{t(p)}</p></div>
-                <figure className="chap-img"><img src={img(src)} alt={alt} loading="lazy" /></figure>
+                <figure className="chap-img"><img {...pic(img(src), CHAP, [1.6, 1.6, 1.1])} alt={alt} loading="lazy" /></figure>
               </article>
             ))}
           </Stack>
@@ -63,9 +68,9 @@ export default async function OurStory() {
         <div className="wrap">
           <SecHead kicker="Our team" h2="The people behind *every pie.*" />
           <ul className="team">
-            {TEAM.map(([pic, n, role]) => (
-              <li className="tcard rv" data-tilt="" key={pic}>
-                <figure><img src={img(`assets/img/pages/${pic}.webp?v=44`)} alt={n} loading="lazy" /></figure>
+            {TEAM.map(([photo, n, role]) => (
+              <li className="tcard rv" data-tilt="" key={photo}>
+                <figure><img {...pic(img(`assets/img/pages/${photo}.webp?v=44`), TEAM_W, 3 / 4)} alt={n} loading="lazy" /></figure>
                 <div><Jump as="h3" data-jump="">{t(n)}</Jump><p>{t(role)}</p></div>
               </li>
             ))}

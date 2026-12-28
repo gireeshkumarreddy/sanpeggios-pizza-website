@@ -6,6 +6,7 @@ import { scope, reduced } from '@/lib/site/scope';
 import Form, { type Field } from './Form';
 import type { Loc } from '@/lib/site/model';
 import { W as Wd } from '@/lib/cms/words';
+import { pic } from '@/lib/site/pics';
 
 const W = 790, H = 740;
 const P = (lat: number, lon: number) => [40 + (lon + 86.92) / .38 * 720, 70 + (33.68 - lat) / .40 * 640];
@@ -60,7 +61,7 @@ export function FMap({ locs, mini, city = '' }: { locs: Loc[]; mini?: boolean; c
       {locs.map((l, i) => { const [x, y] = P(l.lat, l.lon); return (
         <button type="button" className={'fpin' + (LEFT.has(l.key) ? ' fl' : '') + (on === i ? ' on' : '')} key={l.key} style={{ left: `${(x / W * 100).toFixed(2)}%`, top: `${(y / H * 100).toFixed(2)}%`, '--d': `${i * 110}ms` } as React.CSSProperties}
           aria-label={`${l.name}: ${l.address}, ${l.city}`} onPointerEnter={() => hold(i)} onPointerLeave={() => { held.current = false; }} onFocus={() => hold(i)} onBlur={() => { held.current = false; }} onClick={() => hold(i)}>
-          <i><img src={`/assets/img/favs/${F_PINS[l.key] || 'supreme'}.webp?v=9`} alt="" /></i><span><b>{l.name}</b><small>{l.city}</small></span>
+          <i><img {...pic(`/assets/img/favs/${F_PINS[l.key] || 'supreme'}.webp?v=9`, '56px')} alt="" /></i><span><b>{l.name}</b><small>{l.city}</small></span>
         </button>
       ); })}
       <button type="button" className={'fpin ghost' + (mini && city ? ' mine' : '')} id={mini ? 'ghost-mini' : 'ghost-pin'} ref={ghost} style={{ left: `${gx.toFixed(2)}%`, top: `${gy.toFixed(2)}%`, '--d': '900ms' } as React.CSSProperties}
@@ -89,7 +90,7 @@ export function WhyBoxes({ items, first }: { items: { title: string; line: strin
         {items.map((it, i) => (
           <li className={open === i ? 'on' : undefined} key={i}>
             <button type="button" className="fbox" aria-expanded={open === i} aria-controls="fwhy-text" data-i={i} onClick={() => setOpen(i)}>
-              <span className="fb-in"><b>0{i + 1}</b><span>{it.box}</span></span><span className="fb-lid"><img src="/assets/img/logo.png" alt="" loading="lazy" /></span>
+              <span className="fb-in"><b>0{i + 1}</b><span>{it.box}</span></span><span className="fb-lid"><img {...pic('/assets/img/logo.png', '(max-width: 899px) 33vw, (max-width: 1440px) 15.4vw, 218px')} alt="" loading="lazy" /></span>
             </button>
             <p className="fb-label">{it.label}</p>
           </li>
