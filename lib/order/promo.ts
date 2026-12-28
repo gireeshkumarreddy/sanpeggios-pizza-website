@@ -1,6 +1,6 @@
 // What only the server knows about deals: the codes given out one by one, and how often a deal with a limit was used
 // (app/api/promo). Nothing is asked for an order without such a code or deal.
-import { S, totals, SPENT, typedCodes, ruleOf, emit } from './engine';
+import { S, totals, SPENT, CHECKING, typedCodes, ruleOf, emit, addDeals, save } from './engine';
 import { W } from '@/lib/cms/words';
 
 export type Refusal = { deal: string; code: string; msg: string };
@@ -32,6 +32,15 @@ export function forgetSpent() { const k = Object.keys(SPENT); if (!k.length) ret
 // a typed code that is not on the website: is it one that was given out?
 export async function findCode(code: string): Promise<{ ok: boolean; msg?: string; unknown?: boolean } | null> {
   const r = await askPromo('code', { code, phone: phoneNow() }); if (!r) return null;
-  if (r.ok) S.promo = { ...Object.fromEntries(Object.entries(S.promo || {}).filter(([k]) => typedCodes().includes(k))), [code]: { deal: r.deal } };
+  if (r.ok) { const docs = Array.isArray(r.docs) && r.docs.length ? r.docs : null; S.promo = { ...Object.fromEntries(Object.entries(S.promo || {}).filter(([k]) => typedCodes().includes(k))), [code]: { deal: r.deal, ...(docs ? { docs } : {}) } }; if (docs) addDeals(docs); }
   return r;
+}
+// a code kept on the bag from before that the website's data no longer names (its deal is off the website, or its code is
+// private now): the server is asked again, so the code keeps working instead of showing as unknown
+export async function recheckCodes() {
+  const todo = typedCodes().filter(k => !ruleOf(k) && !(S.promo && S.promo[k])); if (!todo.length) return;
+  todo.forEach(k => CHECKING.add(k)); emit();
+  let found = 0;
+  for (const k of todo) { const r = await findCode(k); CHECKING.delete(k); if (r && r.ok) found++; }
+  if (found) save(); emit();   // the bag shows the code as known again (its deal may already be on the page)
 }

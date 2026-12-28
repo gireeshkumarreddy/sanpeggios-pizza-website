@@ -3,6 +3,7 @@ import { PageHero, FormBlock, field } from '@/components/site/bits';
 import { Jump } from '@/lib/site/markup';
 import { t } from '@/lib/site/texts';
 import { pageData, pageMeta } from '@/lib/site/page';
+import { pic } from '@/lib/site/pics';
 
 export const revalidate = 10;
 const SLUG = 'join-team';
@@ -23,7 +24,7 @@ export default async function JoinTeam() {
             <p className="kicker">{t('Careers')}</p>
             <Jump as="h2">{t('Toss dough. *Make friends.*')}</Jump>
             <p>{t(`Also email us at [${hr}](mailto:${hr}).`)}</p>
-            <img className="form-pie" src="/assets/img/favs/veggie.webp?v=9" alt="" aria-hidden="true" loading="lazy" />
+            <img className="form-pie" {...pic('/assets/img/favs/veggie.webp?v=9', '260px')} alt="" aria-hidden="true" loading="lazy" />
           </div>
           <FormBlock id="job-form" form="jobs" dest={hr} title="Apply *here.*" fields={[
             field('Name', 'name', 'text', true), field('Email', 'email', 'email'), field('Phone', 'phone', 'tel'), field('Location', 'location', 'select', true, names, false, 'Choose Location'),

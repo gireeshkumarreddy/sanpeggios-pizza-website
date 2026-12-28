@@ -5,6 +5,7 @@
 import { crew } from './crew';
 import { reduced } from './scope';
 import { APP } from './links';
+import { copies, fit } from './pics';
 
 const KEY = 'sp-app';
 export type Line = { kind: string; id: string; n?: string; unit?: number; img?: string; cfg?: any; qty?: number; free?: boolean; uid?: string };
@@ -45,12 +46,19 @@ type Note = { title: string; sub: string };
 const noters = new Set<(n: Note) => void>();
 export function onAdded(fn: (n: Note) => void) { noters.add(fn); return () => { noters.delete(fn); }; }
 
+// the copy of the picture the page already shows, so it flies at once; else the one this size needs
+function flySrc(src: string, px: number) {
+  const mine = new Set((copies(src) || []).map(([u]) => new URL(u, location.href).href));
+  const shown = [...document.images].find(i => i.complete && mine.has(i.currentSrc));
+  return shown ? shown.currentSrc : fit(src, px);
+}
+
 function fly(from: Element | null | undefined, src: string) {
   const bar = document.querySelector('.abar'), pill = document.querySelector('.bar-cta .pill-cream');
   const tgt = bar && getComputedStyle(bar).display !== 'none' ? bar.querySelector('.abar-bag') : pill;
   if (!from || !tgt || reduced()) return;
   const r = from.getBoundingClientRect(), t = tgt.getBoundingClientRect(), s = Math.min(Math.max(r.width, 60), 180);
-  const im = new Image(); im.src = src; im.alt = ''; im.className = 'abar-fly';
+  const im = new Image(); im.src = flySrc(src, s * devicePixelRatio); im.alt = ''; im.className = 'abar-fly';
   Object.assign(im.style, { width: s + 'px', height: s + 'px', left: r.left + r.width / 2 - s / 2 + 'px', top: r.top + r.height / 2 - s / 2 + 'px' });
   document.body.append(im);
   const dx = t.left + t.width / 2 - (r.left + r.width / 2), dy = t.top + t.height / 2 - (r.top + r.height / 2);

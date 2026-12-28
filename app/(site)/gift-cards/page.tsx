@@ -4,6 +4,7 @@ import { GiftCard } from '@/components/site/Widgets';
 import { Jump } from '@/lib/site/markup';
 import { t } from '@/lib/site/texts';
 import { pageData, pageMeta } from '@/lib/site/page';
+import { pic } from '@/lib/site/pics';
 
 export const revalidate = 10;
 const SLUG = 'gift-cards';
@@ -23,7 +24,7 @@ export default async function GiftCards() {
         <div className="wrap gift-grid">
           <div className="gcard-wrap rv">
             <GiftCard>
-              <span className="gface gfront"><img src="/assets/img/logo.png" alt="" /><b>{t('Gift card')}</b><i>{t('Happiness is handmade')}</i></span>
+              <span className="gface gfront"><img {...pic('/assets/img/logo.png', '(max-width: 899px) 27.2vw, (max-width: 1120px) 13.8vw, 154px')} alt="" /><b>{t('Gift card')}</b><i>{t('Happiness is handmade')}</i></span>
               <span className="gface gback"><b>{t('Good at all seven Sanpeggio’s locations')}</b><i>{t('Pizza · Wings · Pasta · Catering')}</i><span className="gstripe"></span></span>
               <span className="gshine" aria-hidden="true"></span>
             </GiftCard>

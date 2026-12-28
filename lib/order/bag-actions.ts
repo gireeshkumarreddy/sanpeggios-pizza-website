@@ -5,6 +5,7 @@ import {
   nearCode, simpleCfg, addLine, quickLine, swapCfg, setRecheck, track, upSeen, digits, fmtPhone, CHECK, FIELD, DECLINE, HOLD, CO,
   wallets, payAtOK, cardOn, earnPts, asapOK, nextSlot, SRC, rwGift, miles, subscribe, tipProblem, tipAmount, QTY_MAX, setOnCap,
   typedCodes, clearCodes, keepCode, ruleOf,
+ dealAlone, DEAL,
 } from './engine';
 import { ui, openSheet, closeSheet, go, isWide, emitUI, toast, reduce, subscribeUI } from './ui';
 import { bump } from './fx';
@@ -53,6 +54,7 @@ setOnCap(l => setTimeout(() => maxToast(l), 0));   // more of a dish than fits o
 export function qty(id: string, d: number) {
   const l = line(id); if (!l) return;
   if (d > 0 && l.qty + d > QTY_MAX) { maxToast(l); return; }
+  if (d > 0 && l.kind === 'deal' && dealAlone(DEAL[l.id])) { toast({ img: DEAL[l.id].img, t: W("One offer per order"), s: W("{deal} can be used once on an order.", { deal: DEAL[l.id].title }), top: ui.bagSheet }); return; }
   const before = clone(S.cart); l.qty += d; const gone = l.qty < 1;
   if (gone) S.cart = S.cart.filter((x: any) => x !== l); save();
   if (gone) toast({ t: W("Removed: {item}", { item: lineTitle(l) }), acts: [[W("Undo"), () => { S.cart = before; save(); }]], ms: 5000, top: ui.bagSheet });
@@ -81,8 +83,8 @@ export function swap(id: string, itemId: string) {
 // R7: the heart on a line in the bag (a custom pizza too)
 export function favLine(id: string) { const l = line(id); if (l) toggleFav({ ...clone(l), qty: 1, uid: undefined }); }
 // R5: points for the reward (money off, or the free dish in the bag)
-export function redeem() { if (R.rewardOff > 0) { S.redeem = true; save(); } else addLine({ kind: 'simple', id: R.rewardItem, cfg: simpleCfg(ITEM[R.rewardItem]), qty: 1, free: true }); }
-export function redeemTog() { S.redeem = !S.redeem; persist(); emitUI(); }
+export function redeem() { if (R.rewardOff > 0) { S.redeem = true; S.codeAt = Date.now(); save(); } else addLine({ kind: 'simple', id: R.rewardItem, cfg: simpleCfg(ITEM[R.rewardItem]), qty: 1, free: true }); }
+export function redeemTog() { S.redeem = !S.redeem; S.codeAt = Date.now(); persist(); emitUI(); }
 // C1, C3: a typed code: one everybody can see, or one the server knows; a near miss offers the code it was probably meant to be
 export function applyCode(raw: string) {
   const v = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24), top = ui.bagSheet;
@@ -97,14 +99,14 @@ export function applyCode(raw: string) {
     const m = nearCode(v);
     toast(m ? { t: W("{code} isn’t a code. Did you mean {code2}?", { code: v, code2: m }), s: D.codes[m].n, acts: [[W("Use {code}", { code: m }), () => useCode(m)]], ms: 7000, top }
       : !r ? { t: W("We could not check that code"), s: W("Please check your connection and try again."), top }
-        : { t: W("That code isn’t valid"), s: Object.keys(D.codes).length ? W("This week: {codes}.", { codes: Object.keys(D.codes).join(', ') }) : W("Check it and type it again."), top });
+        : { t: W("That code isn’t valid"), s: W("Check it and type it again."), top });   // the codes that work are never listed (H)
   });
 }
 let ASKED = '';
 function useCode(v: string) {
   const top = ui.bagSheet; keepCode(v); save(); const t = totals(), r = ruleOf(v), on = t.deals.find((x: any) => x.id === (r && r.id)), bad = t.bad.find((x: any) => x.k === v);
   toast(on ? { t: `${v} applied`, s: t.deals.length > 1 ? W("You save {price} with {count} deals", { price: money(t.save), count: t.deals.length }) : W("You save {price}", { price: money(t.save) }), top } : bad ? { t: W("{code} is saved on your bag", { code: v }), s: `It ${bad.msg}.`, top }
-    : t.ok ? { t: W("{code} saves you more", { code: t.code }), s: W("We kept {code}. The two can’t be used together.", { code: t.code }), top } : { t: W("{code} is saved on your bag", { code: v }), s: W("Add something to your bag to use it."), top });
+    : t.ok ? { t: W("{code} saves you more", { code: t.code }), s: W("{code} saves more than {other}, so we used {code}. One offer per order.", { code: t.code, other: v }), top } : { t: W("{code} is saved on your bag", { code: v }), s: W("Add something to your bag to use it."), top });
 }
 // E5, E7: the order goes to another store; the bag is checked against it
 export function switchStore(id: string) {

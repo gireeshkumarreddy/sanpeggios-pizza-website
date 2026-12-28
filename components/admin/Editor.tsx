@@ -9,6 +9,7 @@ import { dealWords, dealProblem } from '@/lib/cms/deal';
 import { BUILT, thumb, options, labels, dayName, toNum, blank, setIn, getIn, spec, upload, groupOpts, type Data, type Doc } from './lib';
 import { PRESETS, DEAL_PRESETS, TEMPLATES } from '@/lib/cms/presets';
 import { DEAL_TYPES, DEAL_PICKS } from '@/lib/cms/schema';
+import { onSite } from '@/lib/cms/deal';
 const BUILT_DEAL = new Set<string>([...(DEAL_TYPES as string[][]), ...(DEAL_PICKS as string[][])].map((x) => x[0]));   // the built-in deal types and picks: rename or hide, never remove
 
 // whether a field shows for this document: some only for one kind of dish, some only for one kind of deal
@@ -23,7 +24,7 @@ export function visible(f: Doc, val: Doc, F: Doc): boolean {
   return !(f.hide && f.hide.every(([k, v]: [string, string]) => v.split('|').includes(String(at(k)))));
 }
 // "How much" says what the number is: a % off, an amount off, or the price
-const naming = (f: Doc, k: string, val: Doc): Doc => (k !== 'percent' || val.kind !== 'code' ? f : { ...f, help: '', label: ({ percent: 'Percent off', amount: 'Dollars off', price: 'Price of each' } as Doc)[val.rule === 'bogo' ? val.getKind || 'percent' : val.rule] || f.label, money: (val.rule === 'bogo' ? val.getKind || 'percent' : val.rule) !== 'percent' });
+const naming = (f: Doc, k: string, val: Doc): Doc => (k === 'onSite' ? { ...f, def: onSite({ ...val, onSite: undefined }) } : k !== 'percent' || val.kind !== 'code' ? f : { ...f, help: '', label: ({ percent: 'Percent off', amount: 'Dollars off', price: 'Price of each' } as Doc)[val.rule === 'bogo' ? val.getKind || 'percent' : val.rule] || f.label, money: (val.rule === 'bogo' ? val.getKind || 'percent' : val.rule) !== 'percent' });
 
 // ---------------------------------------------------------------- the sheet
 export function Sheet({ D, E, A }: { D: Data; E: Editor; A: Actions }) {

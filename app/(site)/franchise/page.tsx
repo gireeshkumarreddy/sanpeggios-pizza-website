@@ -5,6 +5,7 @@ import { FMap, WhyBoxes, Register } from '@/components/site/Franchise';
 import { Jump } from '@/lib/site/markup';
 import { t, img } from '@/lib/site/texts';
 import { pageData, pageMeta } from '@/lib/site/page';
+import { pic } from '@/lib/site/pics';
 
 export const revalidate = 10;
 const SLUG = 'franchise';
@@ -40,7 +41,7 @@ export default async function Franchise() {
 
       <section className="s-look">
         <div className="wrap look-grid">
-          <figure className="look-img rv" data-tilt=""><img className="rise" src={img('assets/img/pages/facade-banner.webp')} alt="A Sanpeggio’s restaurant building" loading="lazy" /></figure>
+          <figure className="look-img rv" data-tilt=""><img className="rise" {...pic(img('assets/img/pages/facade-banner.webp'), '(max-width: 899px) 94vw, (max-width: 1360px) 44.3vw, 624px', 4 / 3)} alt="A Sanpeggio’s restaurant building" loading="lazy" /></figure>
           <div><SecHead kicker="What we look for" h2="Partners who *care.*" /><ul className="ticks">{LOOK.map(l => <li className="tick rv" key={l}><span className="tick-box" aria-hidden="true"></span>{t(l)}</li>)}</ul></div>
         </div>
       </section>

@@ -8,6 +8,7 @@ import { Fades, Reveals, Play, Chefs } from './Effects';
 import { Jump } from '@/lib/site/markup';
 import { t, tp } from '@/lib/site/texts';
 import { ORDER } from '@/lib/site/links';
+import { pic } from '@/lib/site/pics';
 import type { Site } from '@/lib/site/model';
 
 export function Closing({ site }: { site: Site }) {
@@ -21,7 +22,7 @@ export function Closing({ site }: { site: Site }) {
         <p className="toy-hint rv">{t('Psst, the toppings below are yours to toss around')}</p>
       </div>
       <footer className="foot wrap">
-        <a className="foot-logo" href={ORDER} aria-label="Home"><img src="/assets/img/logo.png" alt="" width={1610} height={993} loading="lazy" /></a>
+        <a className="foot-logo" href={ORDER} aria-label="Home"><img {...pic('/assets/img/logo.png', '104px')} alt="" width={1610} height={993} loading="lazy" /></a>
         <nav aria-label="Footer">{site.nav.map(([h, l]) => <Jump as="a" key={h} href={h}>{l}</Jump>)}</nav>
         <ul className="foot-more">
           {site.more.map(([h, l]) => <li key={h}><Jump as="a" href={h}>{l}</Jump></li>)}

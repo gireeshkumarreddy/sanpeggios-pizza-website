@@ -1,11 +1,14 @@
 // POST {op, ...}: the codes and limits only the server may know.
-//   code     {code, phone?}         a typed code that is not public -> {ok, deal, code} or {ok: false, msg}
+//   code     {code, phone?}         a typed code that is not public -> {ok, deal, code, docs} or {ok: false, msg}
+//                                   docs = the deal and the meal deals it leads to, when they are kept off the website
 //   check    {uses, phone?}         can these deals still be used -> {ok, refused: [{deal, code, msg}]}
 //   claim    {uses, phone}          the same, and counted: asked once, when the order is placed -> {ok, id, refused}
 //   release  {id}                   an order cancelled in its first seconds gives its uses back
 // uses = [{deal, code}]. The answers never say which codes exist or how often a deal was used.
 import { everyMethod, send, jsonBody, fail, clientIp, sameOrigin } from '@/lib/admin/http';
 import { checkUses, claim, release, findCode, type Use } from '@/lib/admin/promo';
+import { load } from '@/lib/cms/store';
+import { dealsFor } from '@/lib/cms/public';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +28,9 @@ export const { GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS } = everyMethod(asyn
     const hit = await findCode(code);
     if (!hit) { mine.push(now); wrong.set(ip, mine); if (wrong.size > 5000) wrong.clear(); return send(200, { ok: false, unknown: true, msg: 'isn’t a code we know' }); }
     const no = await checkUses([{ deal: hit.deal, code }], phone);
-    return send(200, no.length ? { ok: false, code, msg: no[0].msg } : { ok: true, deal: hit.deal, code });
+    if (no.length) return send(200, { ok: false, code, msg: no[0].msg });
+    let docs: unknown[] = []; try { docs = dealsFor(await load({ wait: 4000 }), hit.deal, code); } catch (e) { console.error('promo docs', (e as Error).message); }
+    return send(200, { ok: true, deal: hit.deal, code, docs });
   }
   if (b.op === 'check' || b.op === 'claim') {
     const l = Array.isArray(b.uses) ? b.uses.slice(0, 8) : [], uses: Use[] = l.map((x: any) => ({ deal: String(x && x.deal), code: String((x && x.code) || '') }));

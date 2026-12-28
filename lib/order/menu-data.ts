@@ -1,8 +1,8 @@
 /* Sanpeggio's ordering app: menu, stores and deals. Prices from the current sanpeggiopizza.com menu.
    Sample values (to be replaced by the store system): prep times, opening hours, delivery fee, tax rate, reward rules. */
 import { fillBuilder, SAUCE_LOOKS, OWN_SAUCES, CHEESES } from '@/lib/cms/builder';
-import { setWords } from '@/lib/cms/words';
-import { normalDeal, PIZZA_KEYS } from '@/lib/cms/deal';
+import { setWords, W as say } from '@/lib/cms/words';
+import { onSite, normalDeal, offTxt, cashTxt, PIZZA_KEYS } from '@/lib/cms/deal';
 import { makeRule, isDealKey } from './deal-rules';
 import { stockMap, refOf, isOut, leftOf, priceAt, soldAt, type StockMap } from '@/lib/cms/stock';
 
@@ -252,7 +252,7 @@ export function createMenu(cms?: any): any {
       tips: [15, 20, 22], tipPickup: true, curb: true, door: true, payAt: false, payAtMax: 0, maxQty: 20, cancelS: 10, days: 7, slot: 15, buffer: 10, pts: 1, join: 25 },
     // switches and wording that the owner can change in the CMS (the values here are the ones the site starts with)
     hiddenPages: [],
-    set: { ordering: true, pausedText: '', noticeOn: false, notice: '', noticeLink: '', popDeal: true, popCatering: true, noteCatering: true, dotCatering: true, checkoutCombo: true, chefs: true, heroTitle: '', heroLine: '', heroPhoto: null, live: false },
+    set: { ordering: true, pausedText: '', noticeOn: false, notice: '', noticeLink: '', popDeal: true, popCatering: true, noteCatering: true, dotCatering: true, checkoutCombo: true, chefs: true, oneOffer: true, heroTitle: '', heroLine: '', heroPhoto: null, live: false },
     cater: { kicker: 'Birthdays, game days, office lunches', line: 'Feed 5 to 50+. 14” pizzas, wings by the 50, pans of pasta and salad.', popTitle: 'Party coming up?', note: 'Per 14” pizza. 24-hour notice preferred, pick up only.', photo: null },
   };
 
@@ -353,6 +353,16 @@ export function createMenu(cms?: any): any {
     const day = SP.today(), wd = SP.wday();
     // a deal's pick that uses a shared group: its answers made at the deal's pizza size, known by their own ids so a saved bag keeps them
     const groupPart = (p, size) => { const sh = GRP[p.group]; if (!sh) return null; const how: any = howOf(p.pick || sh.pick || 'many', num(p.max ?? sh.max, 0)), ch = sharedOf(sh, p.leave).map(o => ({ k: o.key || o.name, ...ansOf(o) })).filter(o => choiceOK(o, size)); return { n: p.name || sh.name, kind: 'group', ...how, ...(p.half && !how.one && how.max !== 1 ? { half: true } : {}), ch }; };
+    // what a deal saved without its own words is, in a few words: "50% off orders of $25 or more", "All for $28.49"
+    const sayOf = (d, x) => {
+      if (d.kind === 'bundle') return x.price > 0 ? say('All for {price}', { price: cashTxt(x.price) }) : '';
+      if (d.kind !== 'code') return '';
+      if ((d.rule === 'percent' || d.rule === 'amount') && d.scope === 'order') return +d.minimum > 0 ? say('{off} orders of {price} or more', { off: offTxt(d.rule, +d.percent || 0), price: cashTxt(+d.minimum) }) : say('{off} your order', { off: offTxt(d.rule, +d.percent || 0) });
+      const off = d.rule === 'percent' || d.rule === 'amount' ? offTxt(d.rule, +d.percent || 0)
+        : d.rule === 'delivery' ? say('Free delivery') : d.rule === 'free' && IT[d.dish] ? say('A free {item}', { item: IT[d.dish].n.toLowerCase() })
+          : d.rule === 'bogo' ? say('Buy {count}, get {more} {off}', { count: d.buyCount, more: d.getCount, off: offTxt(d.getKind, +d.percent || 0) }) : '';
+      return off && +d.minimum > 0 && d.rule !== 'bogo' ? say('{offer} on orders of {price} or more', { offer: off, price: cashTxt(+d.minimum) }) : off;
+    };
     const cd = {}, pm = {}, MD = Object.fromEntries(c.deals.map(d => ['deal:' + d.key, d]));
     const ds = [...c.deals].sort(by).map(d0 => {
       const d = normalDeal(d0), ended = d.hidden || (d.starts && d.starts > day) || (d.ends && d.ends < day), today = !d.days.length || d.days.map(Number).includes(wd), live = !ended && (d.kind === 'dine' || today);
@@ -360,6 +370,7 @@ export function createMenu(cms?: any): any {
       if (d.price != null && d.kind !== 'code') x.price = +d.price; if (d.was) x.was = +d.was; if (d.chefLine) x.chef = d.chefLine;
       if (d.stores.length) x.only = d.stores;
       if (d.kind === 'bundle') {
+        if (d.combine === true) x.combine = true;   // may share the order with other offers, when one offer per order is off
         // a pick of the deal's own ("Your own list of choices"): its answers, each with an extra price, and a flavour to ask after it
         // a pick saved under Deal types and picks ("p.<key>") is a list of choices like the deal's own
         x.size = d.pizzaSize >= 1 && d.pizzaSize <= 4 ? d.pizzaSize - 1 : 2;
@@ -374,12 +385,16 @@ export function createMenu(cms?: any): any {
       if (d.kind === 'code') {
         x.promo = true; x.code = String(d.code || '').toUpperCase();
         const r = makeRule(d, { freeOver: num(c.settings.freeDeliveryOver, 40) });
+        if (r && c.settings.oneOffer !== false) r.combine = false;   // one offer per order: no code adds to another (G)
         x.adds = d.rule === 'bogo' ? bagAdds(d, IT) : d.rule === 'free' && IT[d.dish] ? [[d.dish, 1]] : null; if (!x.adds) delete x.adds;
         if (!r || (d.rule === 'free' && !IT[d.dish])) x.off = true;
         // a rule keeps its day and hours with it, so an order for Wednesday made on Tuesday gets Wednesday's deal
         else if (!ended) { pm[d.key] = r; if (x.code) cd[x.code] = r; }
         if (!x.code && !d.auto) x.quiet = true;   // only codes given out one by one: no card on the menu
+        if (d.auto) x.auto = true;
       }
+      if (!onSite(d)) x.quiet = true;   // kept off the website: no card, still there for a code that leads to it
+      if (!x.line) x.say = sayOf(d, x);   // a deal saved without its own words says what it is on its card
       return x;
     });
     const st = [...c.stores].sort(by).map(x => ({ id: x.key, n: x.name, a: x.address, c: x.city, ph: x.phone, lat: +x.lat, lon: +x.lon, prep: num(x.minutes, 20), off: !!x.hidden, hours: x.hours || [], closed: (x.closedDates || []).map(y => y.date || y), paused: !!x.paused, pausedText: x.pausedText || '', delivery: x.delivery !== false, cardOnly: !!x.cardOnly, payMax: num(x.payAtPickupMax, 0), busy: !!x.busy, busyMin: num(x.busyMinutes, 0) }));
@@ -413,7 +428,7 @@ export function createMenu(cms?: any): any {
     const tips = (s.tips || []).map(x => +(x && x.percent)).filter(x => x > 0 && x <= 50);
     Object.assign(SP.rules, { tips: tips.length ? tips : [15, 20, 22], tipPickup: s.tipPickup !== false, curb: s.curbside !== false, door: s.dropOff !== false, payAt: s.payAtPickup === true, payAtMax: num(s.payAtPickupMax, 0),
       maxQty: Math.max(1, num(s.maxPerItem, 20)), cancelS: num(s.cancelSeconds, 10), days: Math.max(1, num(s.orderAheadDays, 7)), slot: Math.max(5, num(s.slotMinutes, 15)), buffer: num(s.bufferMinutes, 10), pts: num(s.pointsPerDollar, 1), join: num(s.joinPoints, 25) });
-    ['ordering', 'popDeal', 'popCatering', 'noteCatering', 'dotCatering', 'checkoutCombo', 'chefs'].forEach(q => { SP.set[q] = s[q] !== false; });
+    ['ordering', 'popDeal', 'popCatering', 'noteCatering', 'dotCatering', 'checkoutCombo', 'chefs', 'oneOffer'].forEach(q => { SP.set[q] = s[q] !== false; });
     ['pausedText', 'notice', 'noticeLink', 'heroTitle', 'heroLine'].forEach(q => { SP.set[q] = s[q] || ''; }); SP.set.noticeOn = !!s.noticeOn; SP.set.live = s.live === true; SP.set.heroPhoto = s.heroPhoto && s.heroPhoto.url || null;
     setWords(c.words);   // the owner's wording for buttons and messages
     same(SP.stock, stockMap(c.stock)); SP.atStore(SP.where());

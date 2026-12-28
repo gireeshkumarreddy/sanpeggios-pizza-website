@@ -3,7 +3,7 @@
 // it then reads the saved bag, store and orders, and runs every screen without loading a new page.
 import { useEffect, useRef, useState } from 'react';
 import {
-  initEngine, loadState, initSource, S, D, STORE, DEAL, addLine, persist, track, SRC, linkDeal, keepCode, ITEM, bagDay, totals, P, fromPath, subscribe, lsrc, img,
+  initEngine, loadState, changedElsewhere, initSource, S, D, STORE, DEAL, addLine, persist, track, SRC, linkDeal, keepCode, ITEM, bagDay, totals, P, fromPath, subscribe, lsrc, img,
 } from '@/lib/order/engine';
 import { bagSugg } from './bag/BagBody';
 import { ui, useApp, routeOf, setRoute, setRouteHook, onPopForSheet, go, toast, emitUI, reduce, sheetOpen, toastAge, hideToast, type Route } from '@/lib/order/ui';
@@ -19,6 +19,7 @@ import SheetHost from './SheetHost';
 import NetBar from './NetBar';
 import { VIEW } from './views';
 import { W } from '@/lib/cms/words';
+import { recheckCodes } from '@/lib/order/promo';
 
 let started = false;
 // the photos at the top of the bag, kept on this phone so a later visit straight to the bag or checkout can start
@@ -40,7 +41,7 @@ export default function OrderApp({ cms, path }: { cms: any; path: string }) {
 
   useEffect(() => {
     if (started) return; started = true;
-    initSource(); loadState(); fixProfile(); refreshMe();
+    initSource(); loadState(); fixProfile(); refreshMe(); recheckCodes();
     const qs = new URLSearchParams(location.search);
     // an old style link (#menu, #bag, #order/1042) becomes the screen's address
     const h = location.hash.slice(1);
@@ -92,14 +93,17 @@ export default function OrderApp({ cms, path }: { cms: any; path: string }) {
       e.preventDefault(); if (location.pathname !== u.pathname) history.pushState(null, '', u.pathname); setRoute(routeOf(u.pathname));
     };
     const storage = (e: StorageEvent) => { if (e.key === 'sp-app') { loadState(); fixProfile(); } };
+    // back from the browser's Back button, or a tab woken up: the bag may have changed meanwhile in another tab or page
+    const wake = () => { if (document.visibilityState !== 'hidden' && changedElsewhere()) { loadState(); fixProfile(); } };
     addEventListener('popstate', pop); document.addEventListener('click', click); addEventListener('storage', storage);
+    addEventListener('pageshow', wake); addEventListener('focus', wake); document.addEventListener('visibilitychange', wake);
     // a new screen: scroll to the top (or keep the place), put focus on it for screen readers, hush the chefs
     setRouteHook((r: Route, keep: boolean) => {
       crew('hush'); if (toastAge() > 900) hideToast();
       const y = scrollY; setTick(t => t + 1);
       requestAnimationFrame(() => { if (keep) scrollTo({ top: y }); else if (!(r.name === 'menu' && r.arg)) scrollTo({ top: 0 }); if (ui.prev !== r.name) viewRef.current?.focus({ preventScroll: true }); });
     });
-    return () => { removeEventListener('popstate', pop); document.removeEventListener('click', click); removeEventListener('storage', storage); };
+    return () => { removeEventListener('popstate', pop); document.removeEventListener('click', click); removeEventListener('storage', storage); removeEventListener('pageshow', wake); removeEventListener('focus', wake); document.removeEventListener('visibilitychange', wake); };
   }, []);
 
   // blocks marked .fx fade in as they scroll into view (after every drawing, new blocks join)

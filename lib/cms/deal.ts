@@ -25,6 +25,15 @@ export function normalDeal(d: Doc): Doc {
   return o;
 }
 
+// shown on the website (a card on the Deals page and the menu, a slice on the spin page): as the owner set it, or else every
+// deal but one that needs a typed code (F, H)
+export const onSite = (d: Doc) => (typeof d.onSite === 'boolean' ? d.onSite : !(d.kind === 'code' && d.auto === false));
+// a deal's main code is public (on the website, and in the content anyone can read) only on a switched-on deal shown on the
+// website that needs the code typed; any other main code is kept privately with the deal's other codes (lib/admin/promo.ts)
+export const codeShown = (d: Doc) => d.kind === 'code' && !d.hidden && !d.archived && onSite(d) && d.auto === false;
+// the meal deals a deal leads to (a code for a meal deal)
+export const dealRefs = (d: Doc): string[] => [...new Set(['buyItems', 'getItems', 'items', 'include'].flatMap((k) => (Array.isArray(d[k]) ? d[k] : [])).filter((k: unknown) => typeof k === 'string' && k.startsWith('deal:')).map((k: string) => k.slice(5)))];
+
 // ------------------------------------------------------------------ words
 const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 export const and = (a: string[], w = 'and') => (a.length > 1 ? `${a.slice(0, -1).join(', ')} ${w} ${a[a.length - 1]}` : a[0] || '');
@@ -41,6 +50,7 @@ export const whenTxt = (d: Doc) => [daysTxt(d.days), hoursTxt(d)].filter(Boolean
 const MODE: Doc = { pickup: 'pickup', delivery: 'delivery', dinein: 'dine-in' };
 export const modesTxt = (m: string[]) => (m && m.length && m.length < 3 ? and(['pickup', 'delivery', 'dinein'].filter((x) => m.includes(x)).map((x) => MODE[x]), 'or') : '');
 const cash = (n: unknown) => '$' + (Number.isInteger(+(n as number)) ? String(+(n as number)) : (+(n as number) || 0).toFixed(2));
+export const cashTxt = cash;
 export const offTxt = (kind: string, v: number) => (kind === 'free' ? 'free' : kind === 'percent' ? (v >= 100 ? 'free' : `${v}% off`) : kind === 'amount' ? `${cash(v)} off` : `for ${cash(v)}`);
 
 // what is wrong with a deal, in the owner's words, or '' (codes: how many extra codes it has)

@@ -6,7 +6,7 @@ import { fillDealSetup } from '@/lib/cms/presets';
 import { canMenu, atStore, meOf, team, ROLES, canTeam } from '@/lib/admin/people';
 import { types, PAGES } from '@/lib/admin/check';
 import { load } from '@/lib/cms/store';
-import { allCodes, usage } from '@/lib/admin/promo';
+import { allCodes, allMains, usage } from '@/lib/admin/promo';
 import { normalDeal } from '@/lib/cms/deal';
 import { createMenu } from '@/lib/order/menu-data';
 
@@ -27,9 +27,10 @@ function shopCheck(c: any) {
 
 export const { GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS } = everyMethod(async (req) => {
   const who = await guard(req, 'GET'), menu = canMenu(who);
-  const [content, codes, uses, people] = await Promise.all([load({ fresh: true, token: process.env.SANITY_WRITE_TOKEN }), menu ? allCodes() : {}, menu ? usage() : {}, who.role === 'staff' ? [] : team()]);
+  const [content, codes, mains, uses, people] = await Promise.all([load({ fresh: true, token: process.env.SANITY_WRITE_TOKEN }), menu ? allCodes() : {}, menu ? allMains() : {}, menu ? usage() : {}, who.role === 'staff' ? [] : team()]);
   // each deal in today's shape, with its own codes (only the admin gets to see those) and how often it was used
-  content.deals = content.deals.map((d: any) => ({ ...normalDeal(d), codes: (codes[d.key] || []).map(({ _key, code, note, starts, ends, single, off }) => ({ _key, code, note: note || '', starts: starts || '', ends: ends || '', single: !!single, off: !!off })) }));
+  // (a main code the website does not show is kept with those codes: the form shows it in its place)
+  content.deals = content.deals.map((d: any) => ({ ...normalDeal(d), ...(d.kind === 'code' && !d.code && (mains as Record<string, string>)[d.key] ? { code: (mains as Record<string, string>)[d.key] } : {}), codes: (codes[d.key] || []).map(({ _key, code, note, starts, ends, single, off }) => ({ _key, code, note: note || '', starts: starts || '', ends: ends || '', single: !!single, off: !!off })) }));
   // a store's team sees its own stores only (their stock and settings); the menu and deals are shared, to look at
   if (!menu) { content.stores = content.stores.filter((x: any) => atStore(who, x.key)); content.stock = content.stock.filter((x: any) => atStore(who, x.store)); }
   // the team accounts this person may manage (never a password)

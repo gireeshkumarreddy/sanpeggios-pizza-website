@@ -6,6 +6,7 @@ import { Jump } from '@/lib/site/markup';
 import { scope, finePointer, reduced } from '@/lib/site/scope';
 import type { Loc } from '@/lib/site/model';
 import { W } from '@/lib/cms/words';
+import { pic } from '@/lib/site/pics';
 
 // ------------------------------------------------------------------ locations: cards and map pins point at each other
 export function Stores({ locs }: { locs: Loc[] }) {
@@ -118,7 +119,7 @@ export function CoinGame({ prize, goal = 80, off = '$5' }: { prize: string; goal
       <div className="cg-top"><span>{W("Catch the coins")}</span><strong><b id="cg-pts">{score}</b>{' '}{W("/ {points} points", { points: goal })}</strong></div>
       <div className="cg-bar"><i id="cg-bar" style={{ width: Math.min(1, score / goal) * 100 + '%' }}></i></div>
       <div className="cg-field" id="cg-field" ref={field}></div>
-      <div className="cg-win" id="cg-win" hidden={!won}><img src={prize} alt="" /><strong>{W("{points} points!", { points: goal })}</strong><p>{W("That’s {off} off your next order.", { off })}</p><button type="button" className="pill pill-cream" id="cg-again" onClick={() => api.current && api.current.again()}>{W("Play again")}</button></div>
+      <div className="cg-win" id="cg-win" hidden={!won}><img {...pic(prize, '220px')} alt="" /><strong>{W("{points} points!", { points: goal })}</strong><p>{W("That’s {off} off your next order.", { off })}</p><button type="button" className="pill pill-cream" id="cg-again" onClick={() => api.current && api.current.again()}>{W("Play again")}</button></div>
       <p className="cg-tip">{W("Tap or click the falling coins")}</p>
     </div>
   );

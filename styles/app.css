@@ -203,7 +203,7 @@ html.has-store:not(.top-known):not(.app-on) #home-rest > :not(.me-top) { visibil
 .item { position: relative; padding: 10px 12px 12px; border-radius: 22px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 12px 26px rgba(77, 32, 28, .05); display: flex; flex-direction: column; transition: transform .25s var(--ease), box-shadow .25s; }
 .item:active { transform: scale(.98); }
 .item-hit { position: absolute; inset: 0; border-radius: inherit; z-index: 1; }
-.item .ph { position: relative; height: 132px; display: grid; place-items: center; }
+.item .ph { position: relative; height: 150px; display: grid; place-items: center; }
 .item .ph::before { content: ""; position: absolute; width: 124px; height: 124px; border-radius: 50%; background: var(--cream); opacity: .55; }
 .item .ph img { position: relative; width: 144px; height: 144px; object-fit: contain; filter: drop-shadow(0 12px 12px rgba(77, 32, 28, .2)); margin-top: -6px; transition: transform .7s var(--ease); }
 .item .ph .mark { position: relative; width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--cream); font: 900 46px/1 var(--disp); }
@@ -234,7 +234,7 @@ html.has-store:not(.top-known):not(.app-on) #home-rest > :not(.me-top) { visibil
 .byo-sec .item.wide .ph::before { display: none; }
 .byo-sec .item.wide .ph img { width: 100%; height: 100%; margin: 0; filter: drop-shadow(0 16px 20px rgba(0, 0, 0, .4)); }
 @container (min-width: 600px) { .byo-sec .item.wide { min-height: 236px; padding: 30px 34px; } .byo-sec .grow { max-width: 50%; } .byo-sec .item.wide h3 { font-size: clamp(42px, 6.8cqi, 54px); } .byo-sec .item.wide .meta { font-size: 16px; } .byo-sec .item.wide .ph { width: min(330px, 43cqi); right: -16px; } }
-.item.small .ph { height: 92px; } .item.small .ph img { width: 96px; height: 96px; } .item.small .ph::before { width: 84px; height: 84px; }
+.item.small .ph { height: 100px; } .item.small .ph img { width: 96px; height: 96px; } .item.small .ph::before { width: 84px; height: 84px; }
 
 /* brand area at the bottom of the menu */
 .brand { margin: 34px var(--gut) 0; }
@@ -265,7 +265,8 @@ html.has-store:not(.top-known):not(.app-on) #home-rest > :not(.me-top) { visibil
 @media (hover: hover) { .adcard:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px var(--line), 0 20px 34px rgba(77, 32, 28, .14); } .adcard:hover img { transform: scale(1.03); } }
 .adgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 var(--gut); }
 .adgrid .adcard { width: auto; }
-.adgrid .ad-foot { flex-wrap: wrap; }
+.adgrid .ad-foot { flex-wrap: wrap; justify-content: flex-start; }
+.ad-foot .chip.add { max-width: 100%; }
 .ad-big { display: block; width: 100%; max-width: 420px; max-height: 56svh; margin: 0 auto; object-fit: contain; border-radius: 16px; box-shadow: 0 14px 30px rgba(77, 32, 28, .18); }
 .sheet.promo .ad-big { max-height: 60svh; }
 .sheet.promo .sh-head .k { color: var(--red); }
@@ -500,6 +501,12 @@ body.sheet-open .sheet { transform: none; }
 .grp { margin-top: 18px; }
 .grp > .k { display: flex; justify-content: space-between; margin-bottom: 9px; }
 .grp > .k em { font-style: normal; color: var(--red); }
+/* the headings inside a deal (Pizza 1, Toppings, Crust, Side) read as headings: bold and dark, not small grey labels */
+.ds-body .grp > .k, .ds-body .field > span { font: 900 13px/1.2 var(--sans); letter-spacing: .08em; color: var(--ink); }
+.ds-body .grp > .k .req, .ds-body .field > span .req { font-size: 11px; font-weight: 800; }
+/* the deal pizza's drawing: the builder's pizza, smaller, its toppings dropping on as they are chosen */
+.ds-body .bpz.ds-pz { margin: 12px auto 4px; filter: drop-shadow(0 10px 12px rgba(77, 32, 28, .22)); }
+.ds-body .bpz.ds-pz .hl { display: none; }
 
 /* store sheet */
 .search-row { display: flex; gap: 8px; margin: 10px 0; }
@@ -709,7 +716,7 @@ body[data-view="build"] .toast { bottom: calc(180px + var(--safe)); }
   .hero-sub { max-width: 340px; font-size: 16px; margin-top: 16px; }
   .ticket { margin-top: 24px; max-width: 460px; }
   .grid { grid-template-columns: repeat(2, 1fr); gap: 16px; padding: 0 22px; }
-  .item .ph { height: 168px; } .item .ph img { width: 178px; height: 178px; } .item .ph::before { width: 150px; height: 150px; }
+  .item .ph { height: 190px; } .item .ph img { width: 178px; height: 178px; } .item .ph::before { width: 150px; height: 150px; }
   .cats { display: none; }
   .sec-h, .sub-h, .pad, .lede, .page-h, .welcome, .strip, .favs, .foot { padding-left: 22px; padding-right: 22px; }
   .usual, .brand { margin-left: 22px; margin-right: 22px; }
@@ -1494,7 +1501,10 @@ body[data-view="build"] .toast { bottom: calc(180px + var(--safe)); }
 .xt-sum b { color: var(--ink); font-weight: 700; }
 
 /* a deal saved without a picture: its own words on the brand red, the same 4:5 as the posters */
-.adcard .ad-drawn { display: flex; flex-direction: column; gap: 10px; aspect-ratio: 4 / 5; padding: 14px 14px 16px; background: radial-gradient(120% 80% at 100% 0%, #FF3A2E 0%, var(--red) 45%, var(--red-d) 100%); color: #fff; overflow: hidden; }
+.adcard .ad-drawn { display: flex; flex-direction: column; gap: 10px; aspect-ratio: 4 / 5; padding: 14px 14px 16px; background: radial-gradient(120% 80% at 100% 0%, #FF3A2E 0%, var(--red) 45%, var(--red-d) 100%); color: #fff; overflow: hidden; position: relative; isolation: isolate; }
+.adcard .ad-drawn img.ad-dish { position: absolute; z-index: -1; right: -26%; top: 10%; width: 92%; height: auto; aspect-ratio: 1; object-fit: contain; background: none; rotate: -14deg; filter: drop-shadow(0 14px 18px rgba(60, 0, 0, .35)); }
+@media (hover: hover) { .adcard:hover .ad-drawn img.ad-dish { transform: scale(1.04) rotate(4deg); } }
+.adcard .ad-drawn::after { content: ''; position: absolute; inset: 40% 0 0; z-index: -1; background: linear-gradient(to top, rgba(120, 0, 0, .55), transparent); pointer-events: none; }
 .adcard .ad-drawn .otag { align-self: flex-start; background: #fff; color: var(--red); box-shadow: none; }
 .adcard .ad-drawn b { flex: none; margin-top: auto; font: 900 27px/.94 var(--disp); text-transform: uppercase; letter-spacing: .005em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .adcard .ad-drawn small { flex: none; font: 500 12.5px/1.3 var(--sans); color: rgba(255, 255, 255, .88); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

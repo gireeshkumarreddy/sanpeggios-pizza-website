@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Jump } from '@/lib/site/markup';
 import { ORDER } from '@/lib/site/links';
 import { totals, watch, money, bagHref, type Totals } from '@/lib/site/bag';
+import { pic } from '@/lib/site/pics';
 import { W } from '@/lib/cms/words';
 
 export type HeaderMode = 'hero' | 'solid' | 'inside';
@@ -52,7 +53,7 @@ export default function Header({ active, nav, more, mode }: Props) {
   return (
     <>
       <header className={'bar' + (solid ? ' solid' : '')} id="bar">
-        <a className="brand" href={ORDER} aria-label="Sanpeggio's Pizza, home"><img src="/assets/img/logo.png" alt="Sanpeggio's Pizza" width={1610} height={993} /></a>
+        <a className="brand" href={ORDER} aria-label="Sanpeggio's Pizza, home"><img {...pic('/assets/img/logo.png', '(max-width: 852px) 75px, (max-width: 1297px) 8.8vw, 114px')} alt="Sanpeggio's Pizza" width={1610} height={993} /></a>
         <nav className="links" aria-label="Main">{nav.map(([h, l]) => <Jump as="a" key={h} href={h} {...cur(h)}>{l}</Jump>)}</nav>
         <div className="bar-cta">
           <a className="pill pill-cream" href={bagHref(bag)} rel="noopener">{pill}</a>

@@ -17,7 +17,8 @@ import { changePerson } from '@/lib/admin/teamops';
 import { presetGroup, defaultDealSetup } from '@/lib/cms/presets';
 import { query, mutate, patchDoc, key } from '@/lib/admin/sanity';
 import { check, context, whole, clean, types, PAGES, ASSET } from '@/lib/admin/check';
-import { codesOf, saveCodes, takenCode, type Code } from '@/lib/admin/promo';
+import { promoOf, saveCodes, takenCode, type Code } from '@/lib/admin/promo';
+import { codeShown } from '@/lib/cms/deal';
 import { findAddress } from '@/lib/geo';
 
 export const dynamic = 'force-dynamic';
@@ -52,16 +53,22 @@ async function find(type: string, k: string) {
   return d;
 }
 
-// a deal's extra codes are kept apart from it (privately); here they are taken out of what is saved and checked
-async function dealCodes(set: Record<string, any>, next: Record<string, any>, deal: string, unset: string[] = []): Promise<{ codes: Code[]; changed: boolean }> {
-  const changed = 'codes' in set, codes: Code[] = changed ? set.codes : deal ? await codesOf(deal) : []; delete set.codes; delete next.codes;
+// a deal's extra codes are kept apart from it (privately); here they are taken out of what is saved and checked. Its main code
+// stays on the deal only where the website shows it (codeShown); otherwise it is kept privately with the others (F, H)
+async function dealCodes(set: Record<string, any>, next: Record<string, any>, deal: string, unset: string[] = [], had = ''): Promise<{ codes: Code[]; changed: boolean; main: string; write: boolean }> {
+  const was = deal ? await promoOf(deal) : { codes: [] as Code[], main: '' };
+  const changed = 'codes' in set, codes: Code[] = changed ? set.codes : was.codes; delete set.codes; delete next.codes;
+  if (next.kind === 'code' && !('code' in set) && !next.code && was.main) next.code = was.main;   // the private main code, unchanged
   if ('modes' in set) { set.deliveryOnly = false; next.deliveryOnly = false; }   // the older switch, now one of the order types
   if ('buyItems' in set && next.rule === 'bogo') for (const k of ['dish', 'dishSize']) { delete set[k]; delete next[k]; unset.push(k); }   // the older single dish
   const main = next.kind === 'code' ? String(next.code || '') : '', l = codes.map((c) => c.code), twice = l.find((c, i) => l.indexOf(c) !== i || c === main);
   if (changed && twice) fail(400, `The code ${twice} is there twice.`);
   if (changed) codes.forEach((c) => { if (c.starts && c.ends && c.ends < c.starts) fail(400, `The code ${c.code} ends before it starts.`); });
   if (next.kind === 'code') { const t = await takenCode([...(main ? [main] : []), ...(changed ? l : [])], deal || '-'); if (t) fail(400, `Another deal already uses the code ${t}.`); }
-  return { codes, changed };
+  const keep = main && !codeShown(next) ? main : '';   // kept privately
+  if (keep) { if (had) { delete set.code; unset.push('code'); } else delete set.code; }
+  else if (main && main !== had) set.code = main;
+  return { codes, changed, main: keep, write: changed || keep !== was.main };
 }
 
 export const { GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS } = everyMethod(async (req) => {
@@ -104,12 +111,12 @@ export const { GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS } = everyMethod(asyn
     if (!Object.keys(set).length && !unset.length) fail(400, 'Nothing to save.');
     const next = { ...doc, ...set }; unset.forEach((k) => delete next[k]);
     if (b.type === 'store') await placeStore(set, next);
-    const pc = b.type === 'deal' ? await dealCodes(set, next, doc.key, unset) : null;
+    const pc = b.type === 'deal' ? await dealCodes(set, next, doc.key, unset, doc.code || '') : null;
     whole(b.type, next, pc ? pc.codes.length : 0);
     if (b.type === 'category' && next.hidden && doc.key === 'homestyle') fail(400, 'The first section has to stay.');
     if (b.type === 'dish' && next.hidden && doc.key === 'byo') fail(400, 'Build Your Own has to stay on the menu.');
     if (b.type === 'store' && next.hidden && !(await query('count(*[_type == "store" && archived != true && hidden != true && _id != $id && !(_id in path("drafts.**"))])', { id: doc._id }))) fail(400, 'Keep at least one store.');
-    if (pc && pc.changed) await saveCodes(doc.key, pc.codes);
+    if (pc && pc.write) await saveCodes(doc.key, pc.codes, pc.main);
     if (Object.keys(set).length || unset.length) await patchDoc(doc._id, set, unset);
     return send(200, { ok: true });
   }
@@ -122,11 +129,11 @@ export const { GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS } = everyMethod(asyn
     if (b.type === 'dish' && !set.section) fail(400, 'Choose the menu section.');
     const taken = new Set(await query('*[_type == $t].key', { t: b.type })), base = slug(name); let k = base, n = 2;
     while (taken.has(k) || (b.type === 'category' && k === 'build')) k = `${base.slice(0, 36)}-${n++}`;
-    const pc = b.type === 'deal' ? await dealCodes(set, set, '') : null;
-    if (pc) whole('deal', { ...START.deal, ...set }, pc.codes.length);   // a deal is checked at once: the form says what is missing
+    const pc = b.type === 'deal' ? await dealCodes(set, { ...set, hidden: true }, '') : null;
+    if (pc) whole('deal', { ...START.deal, ...set, ...(pc.main ? { code: pc.main } : {}) }, pc.codes.length);   // a deal is checked at once: the form says what is missing
     const max = await query('math::max(*[_type == $t && !(_id in path("drafts.**"))].order)', { t: b.type });
     const doc = { ...START[b.type], ...set, hidden: true, _id: idOf(b.type, k), _type: b.type, key: k, order: (max || 0) + 1 };   // stays off the site until it is switched on
-    if (pc && pc.codes.length) await saveCodes(k, pc.codes);
+    if (pc && (pc.codes.length || pc.main)) await saveCodes(k, pc.codes, pc.main);
     await mutate([{ create: doc }]);
     return send(200, { ok: true, key: k });
   }
@@ -140,6 +147,11 @@ export const { GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS } = everyMethod(asyn
       if (b.type === 'store' && !(await query('count(*[_type == "store" && archived != true && hidden != true && _id != $id && !(_id in path("drafts.**"))])', { id: doc._id }))) fail(400, 'Keep at least one store.');
     }
     await patchDoc(doc._id, { archived: b.op === 'remove' });
+    if (b.type === 'deal' && doc.kind === 'code') {   // a removed deal's main code is kept privately; a restored one goes back where it belongs
+      const p = await promoOf(doc.key), main = doc.code || p.main, show = b.op === 'restore' && codeShown({ ...doc, archived: false, code: main });
+      if (main && !show && doc.code) { await saveCodes(doc.key, p.codes, main); await patchDoc(doc._id, {}, ['code']); }
+      if (main && show && !doc.code) { await patchDoc(doc._id, { code: main }); await saveCodes(doc.key, p.codes, ''); }
+    }
     return send(200, { ok: true });
   }
 

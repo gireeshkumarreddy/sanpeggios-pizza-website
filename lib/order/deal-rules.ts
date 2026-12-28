@@ -80,7 +80,8 @@ function gate(r: Rule, b: Bag): string {
   if (r.newOnly && !b.first) return W('only works on your first website order');
   const t = timeProblem(r as any, b.at); if (t) return t;
   // alone on the order: no meal deal beside it, but the meal deals it is made for are fine
-  const mine = ruleDeals(r), other = r.combine ? null : b.lines.find((l) => l.kind === 'deal' && !any(l, mine, b.item));
+  // (a combinable code still stays off a meal deal that has to be alone)
+  const mine = ruleDeals(r), other = b.lines.find((l) => l.kind === 'deal' && !any(l, mine, b.item) && (!r.combine || (b.item('deal:' + l.id) || {}).alone));
   if (other) { const d = mine.length ? b.item('deal:' + other.id) : null; return d ? W('can’t be used with {deal}', { deal: d.n }) : W('can’t be used with a meal deal'); }
   if (r.over > 0 && b.sub < r.over) return r.kind === 'delivery' ? `needs ${money(r.over - b.sub)} more for free delivery` : `needs ${money(r.over - b.sub)} more in your bag`;
   if (r.max > 0 && b.sub > r.max) return `works on orders up to ${money(r.max)}`;
