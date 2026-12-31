@@ -46,3 +46,14 @@
 .chef.side .cf-say { left: calc(100% - 14px); bottom: 38%; translate: 0 0; transform-origin: 0 100%; }
 .chef.side .cf-say::after { left: 0; top: 72%; translate: -50% -50%; rotate: 135deg; }
 .cf-add { display: inline-block; margin-left: 4px; padding: 3px 9px; border-radius: 999px; background: #E30613; color: #fff; font: 700 12px/1.25 Inter, system-ui, sans-serif; letter-spacing: .02em; white-space: nowrap; vertical-align: 1px; }
+/* the chefs' hands on the edge they stand behind, in front of it (lib/crew-grip.ts) */
+#crew-hands { position: fixed; left: 0; right: 0; bottom: 0; height: 0; z-index: 62; pointer-events: none; }
+.cf-grip { position: absolute; bottom: 0; height: 0; opacity: 0; transform: translateY(12px); transition: opacity .1s, transform .2s, left 0s; }
+.cf-grip.up { opacity: 1; transform: none; transition: opacity .16s .18s, transform .36s .18s cubic-bezier(.34, 1.45, .5, 1), left var(--walk, 0s) linear; }
+.cf-grip.now { transition: none !important; }
+.cf-grip.flip { scale: -1 1; }
+.cf-grip img { position: absolute; max-width: none; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 3px 5px rgba(77, 32, 28, .28)); }
+.cf-grip img.r { scale: -1 1; }
+#crew-hands.edge .cf-grip img { translate: 0 -50%; }
+.chef-scene .cf-grip { left: 0; right: 0; bottom: 18%; z-index: 7; transform: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .cf-grip, .cf-grip.up { transition-duration: .01ms !important; transition-delay: 0s !important; } }

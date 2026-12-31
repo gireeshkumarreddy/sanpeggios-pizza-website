@@ -309,19 +309,35 @@ export function addLine(l: any) {
 }
 // ------------------------------------------------------------------ combos: the add-ons that go with what was chosen
 export const pairsOf = id => { const P = D.pairs, it = ITEM[id]; if (P[id] && P[id].length) return P[id]; if (!it) return P._deal; if (it.cat === 'pizza' || it.cat === 'build') return P._pizza; return P['_' + ({ pastas: 'pasta', calzones: 'calzone', subs: 'sub', desserts: 'dessert', beverages: 'drink' })[D.mcat(it)]] || P._pizza; };
-// "Make it a combo": n add-ons that go with what was chosen. At least one comes from the owner's list for it (its own, else
-// its kind's); the rest are picked at random from that list, its kind's list and the add-ons for any bag. The pick stays
-// put for the visit and changes with the next visit or order (B)
-let MIX = 0;
-const mixSeed = () => { if (!MIX) { try { MIX = +(sessionStorage.getItem('sp:mix') || 0); if (!MIX) { MIX = 1 + Math.floor(Math.random() * 1e9); sessionStorage.setItem('sp:mix', String(MIX)); } } catch (e) { MIX = 1 + Math.floor(Math.random() * 1e9); } } return MIX + ((S && S.orders && S.orders.length) || 0) * 7919; };
-const mixRank = (id: string) => { let h = mixSeed() >>> 0; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 2654435761) >>> 0; return h; };
-export const combosFor = (ids, n = 3) => {
+// "Make it a combo": n add-ons picked at random from the group that goes with what was chosen: its own list (else its
+// kind's), its kind's list and the add-ons for any bag (Settings). One always comes from its own list. Each time a dish opens
+// the pick is new, and never the same few as the last time that dish opened, on this visit or the one before (B). The bag's
+// row (keep: true) picks again each time the bag opens or changes, and stays put while it is on screen.
+const MIXV = 1 + Math.floor(Math.random() * 2147483646);
+let ROUND = 0;
+const mixHash = (s: string, seed: number) => { let h = seed >>> 0; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 2654435761) >>> 0; h ^= h >>> 15; return Math.imul(h, 2246822507) >>> 0; };
+const LAST = 'sp:combo-last';
+let BAGR = 0; const bagMemo = { k: '', v: [] as string[] };
+export const newBagRound = () => ++BAGR;   // the bag opened: its combo row picks again (BagBody, once when it appears)
+const lastPicks = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(LAST) || '{}') || {}; } catch (e) { return {}; } };
+export const combosFor = (ids: string[], n = 3, o: { keep?: boolean } = {}) => {
   const seen: string[] = [], ok = (a: string) => ITEM[a] && !ITEM[a].off && !D.soldOut(ITEM[a], S.store) && here(ITEM[a]) && !seen.includes(a) && !ids.includes(a) && !S.cart.some(l => l.id === a);
-  const take = (list: string[]) => list.filter(a => ok(a) && seen.push(a) > 0), mix = (a: string[]) => a.sort((x, y) => mixRank(x) - mixRank(y));
-  const own = mix(take(ids.flatMap(pairsOf)));
-  if (own.length > n) return own.slice(0, n);   // the owner listed more than fit: only theirs, a different few each visit
-  const fill = take([...ids.flatMap(kindPairs), ...(D.addons || [])]);
-  return [...own.slice(0, 1), ...mix([...own.slice(1), ...fill])].slice(0, n);   // always one of theirs, the rest at random
+  const take = (list: string[]) => list.filter(a => ok(a) && seen.push(a) > 0);
+  const own = take(ids.flatMap(pairsOf)), rest = own.length > n ? [] : take([...ids.flatMap(kindPairs), ...(D.addons || [])]);
+  if (!own.length && !rest.length) return [];
+  const key = o.keep ? 'bag' : [...ids].sort().join('+'), last = lastPicks(), memo = BAGR + '|' + [...ids].sort().join('+') + '|' + seen.join();
+  if (o.keep && bagMemo.k === memo) return bagMemo.v;
+  const roll = (seed: number) => {
+    const by = (a: string[]) => [...a].sort((x, y) => mixHash(x, seed) - mixHash(y, seed));
+    const first = by(own).slice(0, 1), pick = [...first, ...by([...own, ...rest].filter(a => !first.includes(a)))].slice(0, n);
+    return by(pick);   // the dish's own pick lands anywhere in the row
+  };
+  const base = o.keep ? (MIXV + BAGR * 7919) ^ mixHash(memo, 7) : MIXV + ++ROUND * 7919;
+  let got = roll(base);
+  for (let t = 1; t < 8 && own.length + rest.length > n && [...got].sort().join() === last[key]; t++) got = roll(base + t * 104729);
+  try { last[key] = [...got].sort().join(); const ks = Object.keys(last); if (ks.length > 60) delete last[ks[0]]; localStorage.setItem(LAST, JSON.stringify(last)); } catch (e) { /* the pick still works without it */ }
+  if (o.keep) { bagMemo.k = memo; bagMemo.v = got; }
+  return got;
 };
 // the list for a dish's kind of food, when it has a list of its own (pairsOf gives that one)
 const kindPairs = (id: string): string[] => { const P = D.pairs, it = ITEM[id]; if (!it) return P._deal || []; if (it.cat === 'pizza' || it.cat === 'build') return P._pizza || []; return P['_' + ({ pastas: 'pasta', calzones: 'calzone', subs: 'sub', desserts: 'dessert', beverages: 'drink' } as any)[D.mcat(it)]] || P._pizza || []; };

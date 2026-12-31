@@ -3,8 +3,9 @@
 // the ready time, notes about an old bag or a store switch, the lines, sold-out swaps, deal hints, the reward, combos,
 // the code box, the deal that is on, and the bill. Markup and class names as bagBody() in the old site/js/app.js.
 import type { MouseEvent, ReactNode } from 'react';
+import { useState } from 'react';
 import {
-  S, D, R, ITEM, DEAL, STORE, P, money, totals, dealHints, dealStop, stoppedDeals, typedCodes, dropCode, unit, lineTitle, lsrc, lineMark, sig, favOf, combosFor, fromPrice, comboOff,
+  S, D, R, ITEM, DEAL, STORE, P, money, totals, dealHints, dealStop, stoppedDeals, typedCodes, dropCode, unit, lineTitle, lsrc, lineMark, sig, favOf, combosFor, newBagRound, fromPrice, comboOff,
   soldLines, outLine, subFor, quickLine, swapCfg, bagDay, dropN, RECHECK, asapOK, readyAt, fmtT, rwGift, QTY_MAX,
 } from '@/lib/order/engine';
 import { ui } from '@/lib/order/ui';
@@ -78,9 +79,10 @@ function CodeBox() {
 }
 
 // C7: three add-ons at most, and they can be waved away
-export const bagSugg = (): string[] => comboOff() ? [] : [...new Set<string>([...combosFor(S.cart.map((l: any) => l.id), 3), ...D.addons.filter((id: string) => !S.cart.some((l: any) => l.id === id))])].slice(0, 3);
+export const bagSugg = (): string[] => comboOff() ? [] : [...new Set<string>([...combosFor(S.cart.map((l: any) => l.id), 3, { keep: true }), ...D.addons.filter((id: string) => !S.cart.some((l: any) => l.id === id))])].slice(0, 3);
 
 export default function BagBody({ pane, sheet }: { pane?: boolean; sheet?: boolean }) {
+  useState(newBagRound);   // a fresh combo row each time the bag opens
   const t = totals();
   if (!S.cart.length) return pane
     ? <><div className="empty" style={{ padding: '20px 0' }}><img src={img('cheese')} alt="" style={{ width: 120 }} /><p>{W("Your bag is empty. Tap + on anything to add it.")}</p></div>{S.store && ui.route.name !== 'order' && !sheet ? <PromiseCard /> : null}</>
