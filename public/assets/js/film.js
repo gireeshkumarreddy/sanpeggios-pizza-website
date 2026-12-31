@@ -11,6 +11,7 @@ const fin = (x, y) => [OX + x * K2, OY + y * K2];
 const mx = x => 640 + (x - 640) * LAY.kx;
 const CT = 590;                                                            // counter top
 const PIV = { L: [640, 566], M: [828, 566], R: [1075, 590] };
+const GRIPX = { L: [446, 742], R: [912, 1162] };                          // where the side chefs' hands hold the counter (as lib/crew-grip.ts)
 const HATP = { L: [585, 372], M: [852, 318], R: [1150, 418] };
 const FEAT = { L: { brows: ['L-brow1', 'L-brow2'], eye: 'L-eye' }, M: { brows: ['M-brow1', 'M-brow2'], eye: 'M-eye' }, R: { brows: ['R-brow1', 'R-brow2'], eye: 'R-eye' } };
 const ARMP = [914, 484];
@@ -279,10 +280,16 @@ function draw(t, from) {
   }
 
   chef('R', R); chef('M', M); chef('L', L);
-
   // counter
   const cy = kf(t, [[7.20, CT], [7.62, 790, 'in'], [10, 790]]);
   if (cy < 780) { ctx.fillStyle = C.green; ctx.fillRect(-6000, cy, 14000, 6000); ctx.fillStyle = C.ink; ctx.fillRect(-6000, cy - 2.5, 14000, 5); }
+
+  // hands on the counter edge while the chefs arrive, as they hold the sign in the logo; they take the pizza at 3.12
+  const ch = 1 - u(t, 3.0, 3.12);
+  if (ch > 0) for (const [c, s] of [['L', L], ['R', R]]) {
+    if (!s.vis) continue;
+    for (const [i, gx] of GRIPX[c].entries()) { const ly = PIV[c][1] + (CT - s.y) / (s.s * s.sy), [x] = chefPt(c, s, gx, ly); centred('hand-L', x, CT + 4, 0, s.s, i ? -1 : 1, ch); }
+  }
 
   // steam at centre, before the pizza exists
   steam(640, CT - 6, 170, t, kf(t, [[.05, 0], [.35, 1], [1.95, 1], [2.06, 0], [10, 0]]));
@@ -317,8 +324,9 @@ function draw(t, from) {
     ctx.restore();
     if (t > 2.3 && t < 3.15) steam(P.x, P.y - P.r * P.sy - 2, 95, t, hold(t, 2.32, 3.0, .15), 3, 58);
     if (t > 5.3 && t < 6.2) steam(P.x, P.y - P.r * (P.sc || 1) - 6, 110, t, hold(t, 5.4, 6.0, .15) * .8, 3, 90);
-    const grip = hold(t, 3.12, 4.12, .05) + hold(t, 6.53, 6.98, .05);
-    if (grip > 0) { const ex = P.r * P.sx, hy = P.y - 6; centred('hand-L', P.x - ex + 16, hy, 62, .92 * grip, 1); centred('hand-L', P.x + ex - 16, hy, -62, .92 * grip, -1); }
+    // the hands stay on the pizza while it turns into the sign (until 7.26, when the sign's own hands take over)
+    const grip = hold(t, 3.12, 4.12, .05) + (t >= 6.53 ? hold(t, 6.53, 7.4, .05) : 0);
+    if (grip > 0) { const ex = t >= 7.0 ? P.rx : P.r * P.sx, hy = P.y - 6; centred('hand-L', P.x - ex + 16, hy, 62, .92 * grip, 1); centred('hand-L', P.x + ex - 16, hy, -62, .92 * grip, -1); }
   }
   // tension and impact marks
   const ten = hold(t, 3.25, 4.08, .05);
@@ -342,7 +350,7 @@ function draw(t, from) {
     ctx.save(); ctx.translate(OX, OY); ctx.scale(K2, K2);
     const sq = 1 + wob(t, 7.26, 5, 10, .05), st = wob(t, 7.80, 6, 12, .045);
     ctx.translate(803.3, 739.3); ctx.scale(sq + st, sq - st); ctx.translate(-803.3, -739.3);
-    spr('sign-blank');
+    spr('sign-blank'); spr('hand-L'); spr('hand-R');   // the logo's own hands on the sign, from the moment it is a sign
     for (let i = 0; i < SP._glyphs; i++) {
       const tg = 7.28 + i * .038, g = E.back2(u(t, tg, tg + .13)); if (g <= 0) continue;
       const m = SP['g' + i], gx = m.x + m.w / 2, gy = m.y + m.h / 2;

@@ -8,6 +8,7 @@
    When something has a good add-on, the chef suggests it ("Add breadsticks? Great combo!") and tapping the bubble adds it.
    API: Crew.react(text, { onTap, ms }), Crew.choose(id, name), Crew.added(id, name), Crew.deal(id), Crew.hush(), Crew.make(c, k) for the order tracker scene */
 import { W } from '@/lib/cms/words';
+import { startGrips, sceneGrip } from '@/lib/crew-grip';
 
 // started once by the ordering app in the browser
 export function startCrew() {
@@ -18,11 +19,11 @@ export function startCrew() {
   const P = { 'L-brow1': [611, 402, 22, 14], 'L-brow2': [572, 425, 18, 19], 'L-eye': [593, 432, 16, 27], 'L-hat': [445, 243, 238, 202], 'L-base': [420, 319, 346, 542],
     'M-brow1': [809, 340, 25, 12], 'M-brow2': [858, 347, 24, 15], 'M-eye': [856, 359, 18, 25], 'M-arm': [893, 105, 295, 417], 'M-hat': [751, 208, 265, 147], 'M-base': [637, 290, 318, 506],
     'R-brow1': [1093, 410, 26, 12], 'R-brow2': [1139, 432, 16, 28], 'R-eye': [1112, 444, 24, 23], 'R-hat': [1072, 262, 244, 211], 'R-base': [891, 365, 322, 485],
-    'hand-L': [438, 778, 96, 83], 'hand-R': [1079, 780, 55, 64] };   // the hands from the logo, so the chefs look the same everywhere
+  };   // the hands are drawn on the edge each chef stands behind (lib/crew-grip.ts), so they always show, as in the logo
   const CHEFS = {
-    L: { parts: ['L-base', 'hand-L', 'L-brow1', 'L-brow2', 'L-eye', 'L-hat'], hat: [585, 372], box: [420, 243, 346, 618], slot: .06 },
+    L: { parts: ['L-base', 'L-brow1', 'L-brow2', 'L-eye', 'L-hat'], hat: [585, 372], box: [420, 243, 346, 618], slot: .06 },
     M: { parts: ['M-base', 'M-brow1', 'M-brow2', 'M-eye', 'M-arm', 'M-hat'], hat: [852, 318], arm: [914, 484], box: [637, 105, 551, 691], slot: .36 },
-    R: { parts: ['R-base', 'hand-R', 'R-brow1', 'R-brow2', 'R-eye', 'R-hat'], hat: [1150, 418], box: [891, 262, 425, 588], slot: .7 },
+    R: { parts: ['R-base', 'R-brow1', 'R-brow2', 'R-eye', 'R-hat'], hat: [1150, 418], box: [891, 262, 425, 588], slot: .7 },
   };
   const LINES = {
     tikka: 'Chicken Tikka Masala? Spicy pick, good choice!', superduper: 'Ten toppings! You mean business.', 'mr-meaty': 'Mr. Meaty! A person of taste.',
@@ -70,7 +71,7 @@ export function startCrew() {
     if (sh && !sh.hidden && document.body.classList.contains('sheet-open')) { const r = sh.getBoundingClientRect();
       // a full-screen sheet has no edge to stand on: the chef stands beside the picture, at the bottom left of it
       const pic = sh.classList.contains('full') && sh.querySelector('.sh-pic'); if (pic) { const q = pic.getBoundingClientRect(); return { b: innerHeight - q.bottom, z: 101, l: q.left, r: q.right, peek: true, pic: true }; }
-      return { b: innerHeight - r.top - 2, z: 95, l: r.left, r: r.right, peek: r.top < 210 }; }
+      return { b: innerHeight - r.top - 2, z: 95, f: 101, l: r.left, r: r.right, peek: r.top < 210 }; }
     const t = document.querySelector('.toast.on:not(.top), .abar-toast.on');
     if (t) { const r = t.getBoundingClientRect(); return { b: innerHeight - r.top - 2, z: app ? 109 : 59, l: r.left, r: r.right, under: true }; }
     // bars pinned to the bottom of a screen (the builder's Add bar, the bag's Checkout bar): stand behind them, never over the button
@@ -88,7 +89,7 @@ export function startCrew() {
     el.style.setProperty('--k', kk); el.style.width = w + 'px'; el.style.height = CHEFS[c].box[3] * kk + 'px';
     if (x == null) x = a.l + (a.r - a.l) * CHEFS[c].slot;
     el.style.left = Math.max(a.l + 4, Math.min(a.r - w - 4, x)) + 'px';
-    layer.style.bottom = a.b + 'px'; layer.style.zIndex = a.z; layer.classList.toggle('in-pic', !!a.pic); layer.dataset.r = a.pic ? a.r : '';
+    layer.dataset.f = a.f || ''; layer.style.bottom = a.b + 'px'; layer.style.zIndex = a.z; layer.classList.toggle('in-pic', !!a.pic); layer.dataset.r = a.pic ? a.r : '';
   }
   function bubble(c, text, onTap) {
     const el = chefs[c], say = el.querySelector('.cf-say');
@@ -178,6 +179,7 @@ export function startCrew() {
       let el;
       el = puppet(c, () => { el.say(W(pick(TAPS))); el.act(Math.random() < .3 ? 'spin' : 'hop'); });
       el.classList.add('chef-scene'); el.style.setProperty('--k', kk); el.style.width = CHEFS[c].box[2] * kk + 'px'; el.style.height = CHEFS[c].box[3] * kk + 'px';
+      sceneGrip(el, c, CHEFS[c].box, kk);   // hands on the counter
       const say = el.querySelector('.cf-say');
       el.say = (t, ms = 2600) => { say.textContent = t; say.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => say.classList.remove('on'), ms); };
       el.act = cls => { el.classList.remove('talk', 'hop', 'spin'); void el.offsetWidth; el.classList.add('talk', cls || 'hop'); };
@@ -191,6 +193,7 @@ export function startCrew() {
     layer = document.createElement('div'); layer.id = 'crew'; layer.setAttribute('role', 'region'); layer.setAttribute('aria-label', 'The Sanpeggio’s chefs');
     for (const c of ['L', 'M', 'R']) { chefs[c] = puppet(c); chefs[c].classList.add('is-hide'); layer.append(chefs[c]); }
     document.body.append(layer); ready = true;
+    startGrips(layer, chefs, c => CHEFS[c].box);   // their hands, in front of the edge they stand behind
     const a = anchor(); ['L', 'M', 'R'].forEach(c => place(c, a));
     addEventListener('resize', () => { const a2 = anchor(); ['L', 'M', 'R'].forEach(c => { if (!chefs[c].classList.contains('walking')) place(c, a2); }); });
   }
